@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v187";
+  var APP_VERSION = "v188";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -9877,6 +9877,12 @@
   "Wapsi ki tareekh": "Return date",
   "Udhaar ho to kab wapas milna hai — yaad-dihani ke liye.": "If it's a loan, when is it due back — for a reminder.",
   "Bill ki photo": "Bill photo",
+  "⬇ Save karein": "⬇ Save", // v188
+  "Photo save ho gayi — Downloads mein dekhein.": "Photo saved — check your Downloads.", // v188
+  "Photo save nahi hui — dobara try karein.": "Photo could not be saved — please try again.", // v188
+  "Photo share ho gayi.": "Photo shared.", // v188
+  "Share nahi ho raha — Save se download karein.": "Sharing is not available here — use Save to download it.", // v188
+  "Nayi photo — abhi save nahi hui": "New photo — not saved yet", // v188
   "Online": "Online", // v156: map online status (donon zabanon mein yahi lafz)
   "Offline": "Offline", // v156
   "Ye HEIC photo hai — phone ki settings se JPG chunein ya photo dobara JPG mein save kar ke lagayein.": "This is a HEIC photo — choose JPG in your phone settings or save the photo as JPG and try again.", // v156
@@ -11251,18 +11257,144 @@
     if (!t.photo) return "";
     return '<img class="txn-photo-thumb" src="' + esc(t.photo) + '" alt="Bill ki photo" data-photo-txn="' + esc(t.id) + '">';
   }
-  // v113: bill photo poori dikhayein (Blob URL — data URL seedha open nahi hota).
-  function openPhotoDataUrl(url) {
+  // v188: bill-photo viewer — pehle window.open(blob) se browser ka khaali
+  // image view khulta tha (koi caption, zoom ya save nahi). Ab app ke andar
+  // hi professional viewer: photo + zoom + record caption + Save/Share.
+  // v131 L13 rule barkarar: stored MIME par bharosa na karo — sirf image
+  // data URLs kholo.
+  var PHOTO_ZOOMS = [1, 1.5, 2, 3];
+  var photoViewerState = { url: null, fileName: "easy-khata-bill.jpg", zoomIdx: 0, pushed: false };
+  function photoViewerOpen() { var ov = $("photoViewerOverlay"); return !!(ov && !ov.hidden); }
+  function dataUrlToBlob(url) {
+    var parts = String(url || "").split(",");
+    var mime = "image/jpeg";
+    var mm = /^data:image\/(jpeg|png|webp|gif);base64,/.exec((parts[0] || "") + ",");
+    if (mm) mime = "image/" + mm[1];
+    var bin = atob(parts[1] || "");
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+  function photoViewerCaptionFor(t) {
+    if (!t) return "";
+    var me = myId();
+    var other = t.payer_id === me ? t.receiver_id : t.payer_id;
+    var bits = [profileName(other), fmtDateLong(t.txn_date)];
+    var ts = fmtTime(t.created_at); if (ts) bits.push(ts);
+    bits.push(fmtRs(t.amount));
+    if (t.note) bits.push(t.note);
+    if (t.category) bits.push("(" + t.category + ")");
+    return bits.join(" · ");
+  }
+  function setPhotoViewerZoom(idx) {
+    var i = Math.max(0, Math.min(PHOTO_ZOOMS.length - 1, idx));
+    photoViewerState.zoomIdx = i;
+    var z = PHOTO_ZOOMS[i];
+    var img = $("photoViewerImg");
+    if (img) {
+      if (z === 1) { img.style.width = ""; img.style.maxWidth = "100%"; }
+      else { img.style.width = (z * 100) + "%"; img.style.maxWidth = "none"; }
+    }
+    var zl = $("photoViewerZoomLabel");
+    if (zl) zl.textContent = Math.round(z * 100) + "%";
+  }
+  function setPhotoViewerMsg(msg, ok) {
+    var el = $("photoViewerMsg");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "msg photo-viewer-msg" + (ok === true ? " ok" : ok === false ? " err" : "");
+  }
+  function openPhotoViewer(url, meta) {
+    if (!/^data:image\/(jpeg|png|webp|gif);base64,/.test(String(url || ""))) return;
+    meta = meta || {};
+    var ov = $("photoViewerOverlay");
+    if (!ov) return;
+    var wasOpen = photoViewerOpen();
+    photoViewerState.url = url;
+    photoViewerState.fileName = meta.fileName || ("easy-khata-bill-" + (meta.date || todayLocal()) + ".jpg");
+    var img = $("photoViewerImg");
+    var err = $("photoViewerError");
+    if (err) err.hidden = true;
+    if (img) { img.style.width = ""; img.style.maxWidth = "100%"; img.hidden = false; img.src = url; }
+    var cap = $("photoViewerCaption");
+    if (cap) cap.textContent = meta.caption || (meta.txn ? photoViewerCaptionFor(meta.txn) : "");
+    var shareBtn = $("photoViewerShareBtn");
+    if (shareBtn) shareBtn.hidden = !(navigator && typeof navigator.share === "function");
+    setPhotoViewerMsg("");
+    setPhotoViewerZoom(0);
+    ov.hidden = false;
+    document.body.classList.add("dialog-open");
+    if (!wasOpen) {
+      try { history.pushState({ ekPhoto: 1 }, ""); photoViewerState.pushed = true; }
+      catch (e) { photoViewerState.pushed = false; }
+    }
+  }
+  function closePhotoViewer(fromBack) {
+    var ov = $("photoViewerOverlay");
+    if (!ov || ov.hidden) return;
+    ov.hidden = true;
+    document.body.classList.remove("dialog-open");
+    var img = $("photoViewerImg");
+    if (img) img.removeAttribute("src");
+    photoViewerState.url = null;
+    if (!fromBack && photoViewerState.pushed) {
+      photoViewerState.pushed = false;
+      try { history.back(); } catch (e) { /* ignore */ }
+    } else {
+      photoViewerState.pushed = false;
+    }
+  }
+  function photoViewerSave() {
+    if (!photoViewerState.url) return;
+    // v188 APK: WebView blob: downloads kaam nahi karte — native bridge
+    // (APK v2.5 savePhoto) base64 le kar Downloads mein likhta hai aur
+    // Toast se natija batata hai; is surat mein viewer khud kuch nahi kehta.
     try {
-      // v131 L13: stored MIME par bharosa na karo — sirf image data URLs kholo.
-      if (!/^data:image\/(jpeg|png|webp|gif);base64,/.test(String(url || ""))) return;
-      var parts = String(url || "").split(",");
-      var mime = "image/jpeg";
-      var bin = atob(parts[1] || "");
-      var arr = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      window.open(URL.createObjectURL(new Blob([arr], { type: mime })), "_blank");
-    } catch (e) { /* ignore */ }
+      var nb = window.EasyKhataNative;
+      if (nb && typeof nb.savePhoto === "function") {
+        var parts0 = String(photoViewerState.url || "").split(",");
+        var mime0 = "image/jpeg";
+        var mm0 = /^data:image\/(jpeg|png|webp|gif);base64,/.exec((parts0[0] || "") + ",");
+        if (mm0) mime0 = "image/" + mm0[1];
+        nb.savePhoto(parts0[1] || "", photoViewerState.fileName, mime0);
+        return;
+      }
+    } catch (e) { /* neeche web fallback */ }
+    try {
+      var blob = dataUrlToBlob(photoViewerState.url);
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = photoViewerState.fileName;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      setPhotoViewerMsg(tr("Photo save ho gayi — Downloads mein dekhein."), true);
+    } catch (e) {
+      setPhotoViewerMsg(tr("Photo save nahi hui — dobara try karein."), false);
+    }
+  }
+  function photoViewerShare() {
+    if (!photoViewerState.url) return;
+    if (!navigator || typeof navigator.share !== "function") {
+      setPhotoViewerMsg(tr("Share nahi ho raha — Save se download karein."), false);
+      return;
+    }
+    try {
+      var blob = dataUrlToBlob(photoViewerState.url);
+      var file = new File([blob], photoViewerState.fileName, { type: blob.type });
+      if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+        setPhotoViewerMsg(tr("Share nahi ho raha — Save se download karein."), false);
+        return;
+      }
+      navigator.share({ files: [file], title: tr("Bill ki photo") }).then(function () {
+        setPhotoViewerMsg(tr("Photo share ho gayi."), true);
+      }, function (err) {
+        if (err && err.name === "AbortError") return; // user ne cancel kiya — khamoshi
+        setPhotoViewerMsg(tr("Share nahi ho raha — Save se download karein."), false);
+      });
+    } catch (e) {
+      setPhotoViewerMsg(tr("Share nahi ho raha — Save se download karein."), false);
+    }
   }
   function resetTxnForm() {
     setSplitMode(false);
@@ -11950,8 +12082,15 @@
   $("txnPhotoRemoveBtn").addEventListener("click", function () {
     txnPhotoDataUrl = null; $("txnPhoto").value = ""; setTxnPhotoPreview(null); setTxnPhotoName(""); setTxnMsg(""); // v157: hatane par photo-error bhi saaf
   });
-  // v126: form preview par tap — poori photo kholein (thumbnail compact hai).
-  $("txnPhotoPreview").addEventListener("click", function () { if (txnPhotoDataUrl) openPhotoDataUrl(txnPhotoDataUrl); });
+  // v126: form preview par tap — poori photo viewer mein kholein (thumbnail compact hai).
+  $("txnPhotoPreview").addEventListener("click", function () {
+    if (!txnPhotoDataUrl) return;
+    var nm = $("txnPhotoName") ? $("txnPhotoName").textContent : "";
+    openPhotoViewer(txnPhotoDataUrl, {
+      caption: nm ? nm : tr("Nayi photo — abhi save nahi hui"),
+      fileName: nm || undefined
+    });
+  });
   // v156: preview <img> agar data URL load na kar sake (toota/corrupt
   // stored photo) to black/broken box dikhane ke bajaye preview chhupayein
   // aur saaf message dikhayein. txnPhotoDataUrl ko haath nahi lagate —
@@ -11961,13 +12100,31 @@
     setTxnPhotoPreview(null); setTxnPhotoName("");
     setTxnMsg(tr("Photo load nahi hui — dobara try karein."), false);
   });
-  // v113: bill-photo thumbnail par click — poori photo kholein.
+  // v113: bill-photo thumbnail par click — viewer mein poori photo kholein.
+  // v188: viewer (caption + zoom + Save/Share) — browser ka khaali image view nahi.
   document.addEventListener("click", function (e) {
     var img = e.target && e.target.closest ? e.target.closest(".txn-photo-thumb") : null;
     if (!img) return;
     var id = img.getAttribute("data-photo-txn");
     var rec = null; txns.forEach(function (x) { if (x.id === id) rec = x; });
-    if (rec && rec.photo) openPhotoDataUrl(rec.photo);
+    if (rec && rec.photo) openPhotoViewer(rec.photo, { txn: rec, date: String(rec.txn_date || "").slice(0, 10) });
+  });
+  // v188: photo viewer buttons + band karne ke tareeqe (X, ESC, Android back).
+  $("photoViewerCloseBtn").addEventListener("click", function () { closePhotoViewer(false); });
+  $("photoViewerZoomInBtn").addEventListener("click", function () { setPhotoViewerZoom(photoViewerState.zoomIdx + 1); });
+  $("photoViewerZoomOutBtn").addEventListener("click", function () { setPhotoViewerZoom(photoViewerState.zoomIdx - 1); });
+  $("photoViewerSaveBtn").addEventListener("click", photoViewerSave);
+  $("photoViewerShareBtn").addEventListener("click", photoViewerShare);
+  $("photoViewerImg").addEventListener("dblclick", function () { setPhotoViewerZoom(photoViewerState.zoomIdx === 0 ? 2 : 0); });
+  $("photoViewerImg").addEventListener("error", function () {
+    var im = $("photoViewerImg"); if (im) im.hidden = true;
+    var er = $("photoViewerError"); if (er) er.hidden = false;
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && photoViewerOpen()) closePhotoViewer(false);
+  });
+  window.addEventListener("popstate", function () {
+    if (photoViewerOpen()) closePhotoViewer(true);
   });
   $("txnForm").addEventListener("submit", addTxn);
   // v87: repeat form — tick karte hi din ki options + hint banein.
