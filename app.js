@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v188";
+  var APP_VERSION = "v189";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -9883,6 +9883,7 @@
   "Photo share ho gayi.": "Photo shared.", // v188
   "Share nahi ho raha — Save se download karein.": "Sharing is not available here — use Save to download it.", // v188
   "Nayi photo — abhi save nahi hui": "New photo — not saved yet", // v188
+  "Pinch se zoom karein • Double-tap se 2x": "Pinch to zoom • Double-tap for 2x", // v189
   "Online": "Online", // v156: map online status (donon zabanon mein yahi lafz)
   "Offline": "Offline", // v156
   "Ye HEIC photo hai — phone ki settings se JPG chunein ya photo dobara JPG mein save kar ke lagayein.": "This is a HEIC photo — choose JPG in your phone settings or save the photo as JPG and try again.", // v156
@@ -11263,7 +11264,11 @@
   // v131 L13 rule barkarar: stored MIME par bharosa na karo — sirf image
   // data URLs kholo.
   var PHOTO_ZOOMS = [1, 1.5, 2, 3];
-  var photoViewerState = { url: null, fileName: "easy-khata-bill.jpg", zoomIdx: 0, pushed: false };
+  var PHOTO_ZOOM_MAX = 4;
+  var photoViewerState = { url: null, fileName: "easy-khata-bill.jpg", zoomIdx: 0, scale: 1, tx: 0, ty: 0, pushed: false };
+  // v189: pinch/drag gesture state — stage par pointer events se do ungli
+  // pinch zoom + zoom par aik ungli se pan. transform-origin center hai, is
+  // liye pinch ka focal point wahi rehta hai (neeche pvPinch math dekhein).
   function photoViewerOpen() { var ov = $("photoViewerOverlay"); return !!(ov && !ov.hidden); }
   function dataUrlToBlob(url) {
     var parts = String(url || "").split(",");
@@ -11286,17 +11291,118 @@
     if (t.category) bits.push("(" + t.category + ")");
     return bits.join(" · ");
   }
+  function applyPhotoViewerTransform() {
+    var img = $("photoViewerImg");
+    if (img) img.style.transform = "translate(" + photoViewerState.tx + "px, " + photoViewerState.ty + "px) scale(" + photoViewerState.scale + ")";
+    var zl = $("photoViewerZoomLabel");
+    if (zl) zl.textContent = Math.round(photoViewerState.scale * 100) + "%";
+  }
+  function animatePhotoViewerTransform() {
+    var img = $("photoViewerImg");
+    if (!img) return;
+    img.classList.add("anim");
+    applyPhotoViewerTransform();
+    setTimeout(function () { img.classList.remove("anim"); }, 200);
+  }
+  function clampPhotoViewerPan() {
+    var stage = $("photoViewerStage"), img = $("photoViewerImg");
+    if (!stage || !img) return;
+    var s = photoViewerState.scale;
+    var lx = Math.max(0, (img.offsetWidth * s - stage.clientWidth) / 2);
+    var ly = Math.max(0, (img.offsetHeight * s - stage.clientHeight) / 2);
+    photoViewerState.tx = Math.max(-lx, Math.min(lx, photoViewerState.tx));
+    photoViewerState.ty = Math.max(-ly, Math.min(ly, photoViewerState.ty));
+  }
+  function syncPhotoViewerZoomIdx() {
+    var s = photoViewerState.scale, best = 0, bd = 1e9;
+    for (var i = 0; i < PHOTO_ZOOMS.length; i++) {
+      var dd = Math.abs(PHOTO_ZOOMS[i] - s);
+      if (dd < bd) { bd = dd; best = i; }
+    }
+    photoViewerState.zoomIdx = best;
+  }
   function setPhotoViewerZoom(idx) {
     var i = Math.max(0, Math.min(PHOTO_ZOOMS.length - 1, idx));
     photoViewerState.zoomIdx = i;
-    var z = PHOTO_ZOOMS[i];
+    photoViewerState.scale = PHOTO_ZOOMS[i];
+    photoViewerState.tx = 0;
+    photoViewerState.ty = 0;
+    animatePhotoViewerTransform();
+  }
+  // v189: pinch zoom + drag pan (Pointer Events — Android WebView/Chrome).
+  // Stage par touch-action:none hai taake browser khud gesture na chheen le.
+  var pvPointers = {};
+  var pvPinch = null;
+  var pvDrag = null;
+  function pvStagePoint(clientX, clientY) {
+    var r = $("photoViewerStage").getBoundingClientRect();
+    return { x: clientX - r.left, y: clientY - r.top };
+  }
+  function pvImgCenterStage() {
+    var stage = $("photoViewerStage"), img = $("photoViewerImg");
+    var r = img.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    return {
+      x: (r.left + r.width / 2) - sr.left - photoViewerState.tx,
+      y: (r.top + r.height / 2) - sr.top - photoViewerState.ty
+    };
+  }
+  function pvPointerDown(e) {
+    if (!photoViewerOpen()) return;
+    pvPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pvPointers);
     var img = $("photoViewerImg");
-    if (img) {
-      if (z === 1) { img.style.width = ""; img.style.maxWidth = "100%"; }
-      else { img.style.width = (z * 100) + "%"; img.style.maxWidth = "none"; }
+    if (img) img.classList.remove("anim");
+    if (ids.length === 2) {
+      pvDrag = null;
+      var p1 = pvPointers[ids[0]], p2 = pvPointers[ids[1]];
+      pvPinch = {
+        d0: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+        s0: photoViewerState.scale, tx0: photoViewerState.tx, ty0: photoViewerState.ty,
+        c: pvImgCenterStage()
+      };
+    } else if (ids.length === 1 && photoViewerState.scale > 1) {
+      pvDrag = { x0: e.clientX, y0: e.clientY, tx0: photoViewerState.tx, ty0: photoViewerState.ty };
     }
-    var zl = $("photoViewerZoomLabel");
-    if (zl) zl.textContent = Math.round(z * 100) + "%";
+    try { $("photoViewerStage").setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  }
+  function pvPointerMove(e) {
+    if (!pvPointers[e.pointerId]) return;
+    pvPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pvPointers);
+    if (ids.length === 2 && pvPinch) {
+      var a = pvPointers[ids[0]], b = pvPointers[ids[1]];
+      var d = Math.hypot(b.x - a.x, b.y - a.y);
+      if (d <= 0 || pvPinch.d0 <= 0) return;
+      var s1 = Math.max(1, Math.min(PHOTO_ZOOM_MAX, pvPinch.s0 * d / pvPinch.d0));
+      var k = s1 / pvPinch.s0;
+      var f = pvStagePoint((a.x + b.x) / 2, (a.y + b.y) / 2);
+      photoViewerState.scale = s1;
+      photoViewerState.tx = f.x - pvPinch.c.x - (f.x - pvPinch.c.x - pvPinch.tx0) * k;
+      photoViewerState.ty = f.y - pvPinch.c.y - (f.y - pvPinch.c.y - pvPinch.ty0) * k;
+      clampPhotoViewerPan();
+      applyPhotoViewerTransform();
+    } else if (ids.length === 1 && pvDrag) {
+      photoViewerState.tx = pvDrag.tx0 + (e.clientX - pvDrag.x0);
+      photoViewerState.ty = pvDrag.ty0 + (e.clientY - pvDrag.y0);
+      clampPhotoViewerPan();
+      applyPhotoViewerTransform();
+    }
+  }
+  function pvPointerEnd(e) {
+    delete pvPointers[e.pointerId];
+    var ids = Object.keys(pvPointers);
+    if (ids.length < 2) pvPinch = null;
+    if (ids.length === 0) {
+      pvDrag = null;
+      photoViewerState.scale = Math.max(1, Math.min(PHOTO_ZOOM_MAX, photoViewerState.scale));
+      if (photoViewerState.scale === 1) { photoViewerState.tx = 0; photoViewerState.ty = 0; }
+      clampPhotoViewerPan();
+      syncPhotoViewerZoomIdx();
+      animatePhotoViewerTransform();
+    } else if (ids.length === 1) {
+      var p = pvPointers[ids[0]];
+      pvDrag = { x0: p.x, y0: p.y, tx0: photoViewerState.tx, ty0: photoViewerState.ty };
+    }
   }
   function setPhotoViewerMsg(msg, ok) {
     var el = $("photoViewerMsg");
@@ -11315,7 +11421,8 @@
     var img = $("photoViewerImg");
     var err = $("photoViewerError");
     if (err) err.hidden = true;
-    if (img) { img.style.width = ""; img.style.maxWidth = "100%"; img.hidden = false; img.src = url; }
+    if (img) { img.style.transform = ""; img.hidden = false; img.src = url; }
+    pvPointers = {}; pvPinch = null; pvDrag = null;
     var cap = $("photoViewerCaption");
     if (cap) cap.textContent = meta.caption || (meta.txn ? photoViewerCaptionFor(meta.txn) : "");
     var shareBtn = $("photoViewerShareBtn");
@@ -11337,6 +11444,8 @@
     var img = $("photoViewerImg");
     if (img) img.removeAttribute("src");
     photoViewerState.url = null;
+    photoViewerState.scale = 1; photoViewerState.tx = 0; photoViewerState.ty = 0;
+    pvPointers = {}; pvPinch = null; pvDrag = null;
     if (!fromBack && photoViewerState.pushed) {
       photoViewerState.pushed = false;
       try { history.back(); } catch (e) { /* ignore */ }
@@ -12116,6 +12225,12 @@
   $("photoViewerSaveBtn").addEventListener("click", photoViewerSave);
   $("photoViewerShareBtn").addEventListener("click", photoViewerShare);
   $("photoViewerImg").addEventListener("dblclick", function () { setPhotoViewerZoom(photoViewerState.zoomIdx === 0 ? 2 : 0); });
+  // v189: pinch zoom + drag pan — stage par pointer events.
+  var pvStage = $("photoViewerStage");
+  pvStage.addEventListener("pointerdown", pvPointerDown);
+  pvStage.addEventListener("pointermove", pvPointerMove);
+  pvStage.addEventListener("pointerup", pvPointerEnd);
+  pvStage.addEventListener("pointercancel", pvPointerEnd);
   $("photoViewerImg").addEventListener("error", function () {
     var im = $("photoViewerImg"); if (im) im.hidden = true;
     var er = $("photoViewerError"); if (er) er.hidden = false;
