@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v190";
+  var APP_VERSION = "v191";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -4177,7 +4177,14 @@
     if (reason === "permission-denied") return "Notifications block hain — Chrome ki site settings mein ja kar Easy Khata ke liye Notifications allow karein.";
     if (reason === "permission-default") return "Chrome ne permission ka popup nahi dikhaya — aap ne pehle kai dafa mana kiya hoga, is liye Chrome ne prompt band kar diya hai. Chrome ke address bar mein lock 🔒 icon par tap karein → Site settings → Notifications → Allow karein, phir dobara try karein.";
     if (reason === "sw-not-ready") return "Service worker ready nahi hua — app band kar ke dobara kholein, phir try karein.";
-    if (reason === "subscribe-failed") return "Subscription nahi bani" + (detail ? " (" + detail + ")" : "") + " — Chrome mein kholein (WhatsApp/Facebook ke andar wale browser se nahi), internet check karein, phir try karein.";
+    if (reason === "subscribe-failed") {
+      var d = detail || "";
+      // v191: "push service error" ka matlab browser Google push service se
+      // rabta nahi kar saka (purani tooti subscription, Play Services, ya
+      // in-app browser) — app pehle hi unsubscribe + dobara try kar chuka hai.
+      if (/push service error/i.test(d)) return "Push service se rabta nahi ho raha (Google push service) — purani subscription saaf karke dobara try kiya, phir bhi nahi bani. Chrome mein kholein (WhatsApp/Facebook ke andar wale browser se nahi), phone restart karein aur Google Play Services update check karein, phir dobara try karein.";
+      return "Subscription nahi bani" + (detail ? " (" + detail + ")" : "") + " — Chrome mein kholein (WhatsApp/Facebook ke andar wale browser se nahi), internet check karein, phir try karein.";
+    }
     if (reason === "fcm-init-failed") return "Firebase start nahi hua" + (detail ? " (" + detail + ")" : "") + " — app refresh kar ke dobara try karein.";
     if (reason === "fcm-token-failed") return "FCM token nahi mila" + (detail ? " (" + detail + ")" : "") + " — internet check karein aur app refresh kar ke dobara try karein.";
     if (reason === "save-failed") return "Internet se rabta nahi ho raha. Dobara try karein.";
@@ -4247,6 +4254,17 @@
   // v133: VAPID enable flow — FCM se alag rasta (plain pushManager.subscribe,
   // Firebase ki zaroorat nahi). enablePush ka VAPID branch aur enablePushFcm
   // ka fallback (fcmFallback) dono isi ko use karte hain.
+  // v191: aik dafa subscribe + save. Kamyabi par sub bhi wapas (purani
+  // endpoint row saaf karne ke liye).
+  function vapidSubscribeOnce(reg) {
+    return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(pushVapidKey()) }).then(function (sub) {
+      if (!sub) return { ok: false, reason: "subscribe-failed" };
+      return savePushSub(sub).then(function () {
+        pushState = "on"; updatePushToggleLabel();
+        return { ok: true, sub: sub };
+      }, function (e) { return { ok: false, reason: saveReason(e) }; });
+    }, function (e) { return { ok: false, reason: "subscribe-failed", detail: String((e && e.message) || e) }; });
+  }
   function enablePushVapid() {
     var p = (window.Notification && Notification.permission === "granted")
       ? Promise.resolve("granted")
@@ -4258,13 +4276,24 @@
       }
       return swReady(5000).then(function (reg) {
         if (!reg) return { ok: false, reason: "sw-not-ready" };
-        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(pushVapidKey()) }).then(function (sub) {
-          if (!sub) return { ok: false, reason: "subscribe-failed" };
-          return savePushSub(sub).then(function () {
-            pushState = "on"; updatePushToggleLabel();
-            return { ok: true };
-          }, function (e) { return { ok: false, reason: saveReason(e) }; });
-        }, function (e) { return { ok: false, reason: "subscribe-failed", detail: String((e && e.message) || e) }; });
+        return vapidSubscribeOnce(reg).then(function (r) {
+          if (r.ok || r.reason !== "subscribe-failed") return r;
+          // v191: purani (tooti hui) subscription subscribe() ko fail karwati
+          // hai ("Registration failed - push service error") — pehle usay
+          // unsubscribe karo, phir aik dafa fresh subscribe karo.
+          return reg.pushManager.getSubscription().then(function (old) {
+            if (!old) return r;
+            var oldEp = old.endpoint;
+            return old.unsubscribe().catch(function () {}).then(function () {
+              return vapidSubscribeOnce(reg).then(function (r2) {
+                if (r2.ok && r2.sub && oldEp && r2.sub.endpoint !== oldEp) {
+                  sb("khata_push_subs?endpoint=eq." + encodeURIComponent(oldEp) + "&user_id=eq." + encodeURIComponent(myId()), { method: "DELETE" }).catch(function () {});
+                }
+                return r2;
+              });
+            });
+          }).catch(function () { return r; });
+        });
       });
     }).catch(function () {
       return { ok: false, reason: "permission-default" };
@@ -4354,7 +4383,14 @@
       if (r.ok) {
         if (wasOn) setPushMsg("Notifications pehle se on hain ✓", true);
         else setPushMsg("Notifications on ho gayi! ✓ Ab jab koi record save karega to popup aayega — app band ho to bhi.", true);
-      } else setPushMsg(pushReasonText(r.reason, r.detail), false);
+      } else {
+        // v191: fail = On nahi — jhootha "On ✓" label na rahe. "denied"
+        // apni state rakhta hai, baaki sab "off" (dobara "On karein" dikhe).
+        if (r.reason === "permission-denied") pushState = "denied";
+        else pushState = "off";
+        updatePushToggleLabel();
+        setPushMsg(pushReasonText(r.reason, r.detail), false);
+      }
     });
   }
   // v181: local notification test (Boss order 25 Nov 15:00 PKT — "close app
