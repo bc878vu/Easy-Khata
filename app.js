@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v189";
+  var APP_VERSION = "v190";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -449,8 +449,8 @@
     renderAll();
     runRecurringDue(); // v87: guest boot par bhi due rules ke local record banein
     maybeMonthlyReport(); // v88: guest boot par bhi pichhle mahine ka report
-    maybeAutoRemind(); // v180: baaqi udhaar ki auto yaad-dihani (guest boot — loadAll yahan nahi chalta)
-    maybeShowPinLock(); // v78: PIN set ho to boot par lock screen
+    maybeShowPinLock(); // v78: PIN set ho to boot par lock screen (v190: pehle — taake yaad-dihani popup lock ke peeche na khule)
+    maybeAutoRemind(); // v180: baaqi udhaar ki auto yaad-dihani (guest boot — loadAll yahan nahi chalta; lock khula ho to popup is dafa skip)
   }
   // v24.1: reload par bhi seedha guest mode (saved hisaab ho ya naya) —
   // enterGuestMode() saved store ho to wahi load karta hai, warna naya
@@ -928,7 +928,7 @@
     startLiveLocation(); // v155: boot par sharing ON ho to live location shuru
     notifFirstLoad = true;
     loadNotifs();
-    refreshPushState().then(function () { maybeAskPushPermission(); autoEnablePush(); armPushGestureRetry(); });
+    refreshPushState().then(function () { autoEnablePush(); armPushGestureRetry(); });
     setupRealtime();
     try {
       var view = new URLSearchParams(window.location.search).get("view");
@@ -4236,23 +4236,12 @@
       });
     }).catch(function () { return pushState; });
   }
-  // Chrome's own notification permission popup appears as soon as the app opens.
-  // In-app banner removed (2026-11-05) — the browser asks itself.
-  // Once per fresh open (session guard); doesn't ask again after Block.
-  // v22: sirf "on" hone par skip karein — "unknown" (SW abhi ready nahi) par
-  // bhi poochna chahiye, warna prompt kabhi nahi aata.
-  function maybeAskPushPermission() {
-    if (nativeFcmReady()) return; // v187: APK — browser permission nahi, APK launch par mangta hai
-    if (!pushSupported) return;
-    if (!window.Notification || Notification.permission !== "default") return;
-    if (pushState === "on") return;
-    try { if (window.sessionStorage.getItem("easykhata_push_asked") === "1") return; } catch (e) {}
-    try { window.sessionStorage.setItem("easykhata_push_asked", "1"); } catch (e) {}
-    Notification.requestPermission().then(function (perm) {
-      if (perm !== "granted") { pushState = "denied"; updatePushToggleLabel(); return; }
-      enablePush();
-    }).catch(function () {});
-  }
+  // v190: boot par notification permission KABHI nahi poochte — Chrome ka
+  // popup khulte hi aata tha, aur dismiss karne par permission "default"
+  // rehti hai, is liye har dafa app kholne par popup wapas aata tha.
+  // Permission sirf Settings mein Notifications toggle dabane par mangte hain
+  // (enablePushFromButton → enablePush — user ka apna action). Boot-time
+  // poochne wala maybeAskPushPermission hata diya (dead code na chhodein).
   // v23: enablePush ab {ok, reason, detail} batata hai — kaunsa step fail
   // hua, ye chhupaya nahi jata. FCM configured ho to FCM path, warna VAPID.
   // v133: VAPID enable flow — FCM se alag rasta (plain pushManager.subscribe,
@@ -5712,6 +5701,10 @@
   }
   function showAutoRemindPopup(rows) {
     var ov = $("autoRemindOverlay"); if (!ov) return;
+    // v190: koi aur dialog khula ho (PIN lock, save popup...) to is dafa na
+    // dikhao — peeche chhupa popup bekaar hai; agli muddat par phir aayega.
+    var others = document.querySelectorAll(".app-dialog-overlay:not([hidden])");
+    for (var i = 0; i < others.length; i++) { if (others[i] !== ov) return; }
     var list = $("autoRemindList"); if (!list) return;
     var html = "";
     rows.forEach(function (r) {
@@ -12338,6 +12331,7 @@
   $("saveSuccessOkBtn").addEventListener("click", hideSaveSuccessPopup); // v180
   $("saveSuccessOverlay").addEventListener("click", function (e) { if (e.target === $("saveSuccessOverlay")) hideSaveSuccessPopup(); });
   $("autoRemindOkBtn").addEventListener("click", hideAutoRemindPopup); // v180
+  $("autoRemindCloseBtn").addEventListener("click", hideAutoRemindPopup); // v190: X se bhi band
   $("autoRemindOverlay").addEventListener("click", function (e) {
     if (e.target === $("autoRemindOverlay")) { hideAutoRemindPopup(); return; }
     var row = e.target && e.target.closest ? e.target.closest("[data-remind-person]") : null;
@@ -12434,7 +12428,7 @@
   $("diaryJumpBtn").addEventListener("click", jumpToDiary); // v123: Diary button → calendar kholein
   $("diaryCloseBtn").addEventListener("click", closeDiaryModal); // v124: modal band karein
   $("diaryModal").addEventListener("click", function (e) { if (e.target === $("diaryModal")) closeDiaryModal(); }); // v124: backdrop tap = band
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeDiaryModal(); closeDrawer(); } }); // v124: Escape = band (v154: drawer bhi)
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeDiaryModal(); closeDrawer(); hideAutoRemindPopup(); hideSaveSuccessPopup(); } }); // v124: Escape = band (v154: drawer bhi; v190: yaad-dihani + save popup bhi)
   // v125: tools toolbar + tool modals.
   $("householdJumpBtn").addEventListener("click", jumpToHousehold);
   $("dueJumpBtn").addEventListener("click", jumpToDue);

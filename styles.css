@@ -2262,7 +2262,8 @@ input,select,textarea,button{max-width:100%}
 .biz-table tfoot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
 
 /* ---------- v180: save-success popup + auto-remind popup + split paid inputs ---------- */
-.save-success-dialog{text-align:center}
+.save-success-dialog{text-align:center;position:relative}
+.auto-remind-close{position:absolute;top:10px;right:10px}
 .save-success-check{width:64px;height:64px;margin:2px auto 14px;display:grid;place-items:center;border-radius:50%;background:var(--green-soft);color:var(--green);font-size:32px;font-weight:800;animation:saveSuccessPop .3s ease-out}
 @keyframes saveSuccessPop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 .save-success-dialog h2{margin-bottom:6px}

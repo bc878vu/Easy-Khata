@@ -35,7 +35,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=146">
+<link rel="stylesheet" href="styles.css?v=147">
 </head>
 <body>
 
@@ -1256,7 +1256,7 @@ window.addEventListener("error", function (e) {
 <div id="goalModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle"><div class="tool-modal-head"><h2 id="goalModalTitle" data-i18n="goal">🎯 Bachat Goal</h2><button id="goalCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="goalCard"><p class="muted" data-i18n="Kuch khaas ke liye bachat karein — target set karein aur progress dekhein.">Kuch khaas ke liye bachat karein — target set karein aur progress dekhein.</p><div id="goalBody"></div><div class="goal-set-row"><input id="goalNameInput" type="text" placeholder="Goal ka naam (e.g. Bike)" data-i18n-ph="Goal ka naam (e.g. Bike)"><input id="goalTargetInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Target (Rs)" data-i18n-ph="Target (Rs)"><button id="goalSaveBtn" class="btn btn-soft" type="button" data-i18n="Goal Save">Goal Save</button></div><div class="goal-set-row"><input id="goalAddInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Bachat add karein (Rs)" data-i18n-ph="Bachat add karein (Rs)"><button id="goalAddBtn" class="btn btn-primary" type="button" data-i18n="Add">Add</button></div><p id="goalMsg" class="msg" role="status"></p></div></section></div>
 <!-- v180: record save success popup + auto-reminder popup -->
 <div id="saveSuccessOverlay" class="app-dialog-overlay" hidden><section class="app-dialog save-success-dialog card" role="dialog" aria-modal="true" aria-labelledby="saveSuccessTitle"><div class="save-success-check" aria-hidden="true">✓</div><h2 id="saveSuccessTitle" data-i18n="Record save ho gaya!">Record save ho gaya!</h2><p id="saveSuccessDetail" class="save-success-detail"></p><button id="saveSuccessOkBtn" class="btn btn-primary btn-block" type="button" data-i18n="Theek hai">Theek hai</button></section></div>
-<div id="autoRemindOverlay" class="app-dialog-overlay" hidden><section class="app-dialog save-success-dialog card" role="dialog" aria-modal="true" aria-labelledby="autoRemindTitle"><div class="save-success-check remind-check" aria-hidden="true">🔔</div><h2 id="autoRemindTitle" data-i18n="Udhaar ki yaad-dihani">Udhaar ki yaad-dihani</h2><p class="muted" data-i18n="Ye hisaab abhi baaqi hai.">Ye hisaab abhi baaqi hai.</p><div id="autoRemindList" class="remind-list"></div><button id="autoRemindOkBtn" class="btn btn-primary btn-block" type="button" data-i18n="Theek hai">Theek hai</button></section></div>
+<div id="autoRemindOverlay" class="app-dialog-overlay" hidden><section class="app-dialog save-success-dialog card" role="dialog" aria-modal="true" aria-labelledby="autoRemindTitle"><button id="autoRemindCloseBtn" class="icon-btn auto-remind-close" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button><div class="save-success-check remind-check" aria-hidden="true">🔔</div><h2 id="autoRemindTitle" data-i18n="Udhaar ki yaad-dihani">Udhaar ki yaad-dihani</h2><p class="muted" data-i18n="Ye hisaab abhi baaqi hai.">Ye hisaab abhi baaqi hai.</p><div id="autoRemindList" class="remind-list"></div><button id="autoRemindOkBtn" class="btn btn-primary btn-block" type="button" data-i18n="Theek hai">Theek hai</button></section></div>
 <button id="fabAdd" class="fab" type="button" title="New record" hidden data-i18n-title="New record">+</button>
 
 <script id="supabaseSdk" async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
@@ -1336,6 +1336,6 @@ window.addEventListener("error", function (e) {
     </section>
   </div>
 
-<script src="app.js?v=186"></script>
+<script src="app.js?v=187"></script>
 </body>
 </html>
