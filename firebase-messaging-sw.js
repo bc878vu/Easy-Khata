@@ -24,8 +24,14 @@ var messaging = firebase.messaging();
 messaging.onBackgroundMessage(function (payload) {
   var d = (payload && payload.data) || {};
   var title = d.title || "Easy Khata";
+  // v195: show WHEN the notification was sent. The server sets sentAt
+  // (ms epoch, string in FCM data) at send time; invalid/missing falls
+  // back to arrival time so the card never shows a stale or blank time.
+  var sentAtNum = Number(d.sentAt);
+  var ts = (sentAtNum > 0) ? sentAtNum : Date.now();
   var options = {
     body: d.body || "A new record arrived.",
+    timestamp: ts,
     vibrate: [180, 90, 180, 90, 260],
     renotify: true,
     icon: "icons/icon.svg",

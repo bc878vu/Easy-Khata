@@ -145,9 +145,12 @@ export default async function handler(req, res) {
     } catch (err) { /* ignore */ }
   };
 
-  const payload = JSON.stringify({ title: title, body: text, url: "/?view=notifs", tag: "easy-khata" });
+  // v195: send time (ms epoch) rides with the payload so every
+  // notification shows WHEN it was sent. FCM data values are strings only.
+  const sentAt = Date.now();
+  const payload = JSON.stringify({ title: title, body: text, url: "/?view=notifs", tag: "easy-khata", sentAt: sentAt });
   // FCM data payload — strings only; the background handler shows the notification.
-  const fcmData = { title: title, body: text, url: "/?view=notifs", tag: "easy-khata" };
+  const fcmData = { title: title, body: text, url: "/?view=notifs", tag: "easy-khata", sentAt: String(sentAt) };
   const messaging = getFcmMessaging();
   let sent = 0, failed = 0, expired = 0, fcmSent = 0, fcmFailed = 0, fcmSkipped = 0;
   await Promise.all(subs.map(async (s) => {

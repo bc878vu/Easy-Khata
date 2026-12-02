@@ -3,13 +3,13 @@
    cache fallback (last-synced balance is visible offline too). Auth, POST and
    DELETE are always network-only — a record written offline is queued in the
    app's outbox (localStorage) and syncs automatically when back online. */
-var CACHE = "easy-khata-v194-0";
+var CACHE = "easy-khata-v195-0";
 var SHELL = [
   "./",
   "index.html",
-  "styles.css?v=151",
+  "styles.css?v=152",
   "config.js?v=4",
-  "app.js?v=191",
+  "app.js?v=192",
   "firebase-messaging-sw.js",
   "manifest.webmanifest",
   "icons/icon.svg",
@@ -86,8 +86,14 @@ self.addEventListener("push", function (e) {
   var data = {};
   try { data = e.data ? e.data.json() : {}; } catch (err) { data = { body: e.data ? e.data.text() : "" }; }
   var title = data.title || "Easy Khata";
+  // v195: show WHEN the notification was sent. The server sets sentAt
+  // (ms epoch) at send time; invalid/missing falls back to arrival time
+  // so the card never shows a stale or blank time.
+  var sentAtNum = Number(data.sentAt);
+  var ts = (sentAtNum > 0) ? sentAtNum : Date.now();
   var options = {
     body: data.body || "A new record arrived.",
+    timestamp: ts,
     vibrate: [180, 90, 180, 90, 260],
     renotify: true,
     icon: "icons/icon.svg",

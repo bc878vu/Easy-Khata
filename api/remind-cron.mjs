@@ -128,14 +128,18 @@ export function selectRemindTargets(nets, log, nowMs, rand) {
 // per person — both service workers showNotification with the tag, and a
 // shared tag would REPLACE the earlier notification instead of stacking,
 // so one bundled tag would still show as a single notification.
-export function buildRemindMessage(target, names) {
+// v195: each push also carries its own send time (sentAt, ms epoch) so
+// the notification shows WHEN it was sent. nowMs is injectable for
+// tests; when omitted the send time is Date.now().
+export function buildRemindMessage(target, names, nowMs) {
   var line = remindLineFor(names[target.id] || "aik dost", target.netMinor);
   var tagId = String(target.id || "").replace(/[^A-Za-z0-9_-]/g, "-");
   return {
     title: "Balance reminder",
     body: line,
     url: "/?view=notifs",
-    tag: "easy-khata-remind-" + tagId
+    tag: "easy-khata-remind-" + tagId,
+    sentAt: (typeof nowMs === "number" && nowMs > 0) ? nowMs : Date.now()
   };
 }
 
@@ -293,9 +297,11 @@ export default async function handler(req, res, senders) {
     };
     for (var ti = 0; ti < picked.targets.length; ti++) {
       var target = picked.targets[ti];
-      var msg = buildRemindMessage(target, names);
-      var payload = JSON.stringify({ title: msg.title, body: msg.body, url: msg.url, tag: msg.tag });
-      var fcmData = { title: msg.title, body: msg.body, url: msg.url, tag: msg.tag };
+      // v195: each person's push carries its own send time (ms epoch)
+      // so the notification shows WHEN it was sent, not just title + body.
+      var msg = buildRemindMessage(target, names, Date.now());
+      var payload = JSON.stringify({ title: msg.title, body: msg.body, url: msg.url, tag: msg.tag, sentAt: msg.sentAt });
+      var fcmData = { title: msg.title, body: msg.body, url: msg.url, tag: msg.tag, sentAt: String(msg.sentAt) };
       var pSent = 0, pFailed = 0, pExpired = 0, pFcmSent = 0, pFcmSkipped = 0;
       await Promise.all(userSubs.map(async function (s) {
         if (deletedSubs[s.id]) return;
