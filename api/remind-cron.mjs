@@ -1,10 +1,13 @@
-// Easy Khata — independent auto-reminder cron endpoint (v193).
+// Easy Khata — independent auto-reminder cron endpoint (v194).
 // Boss order 2026-12-02: "auto reminder ko more independent intelligent
 // kro, khud hi notification jaye." — the reminder must go out by itself,
 // even when the app is closed. Until v192 the reminder only ran on app
 // open (maybeAutoRemind in app.js): a popup for the owner + a push attempt
 // to the other person that never arrived (/api/notify needs a recent txn
 // and a txnId; maybeAutoRemind passes null, so the server answers 400).
+// v194 (Boss order 2 Dec 19:30 PKT: "Aisy aik sath message na jay. Har
+// user ka alag alag reminder ho."): every person gets their OWN push +
+// their OWN in-app row — never one combined message for all balances.
 //
 // This endpoint is the independent half: a scheduled job (Supabase pg_cron
 // + pg_net, see easy-khata-remind-v193.sql) calls it once a day, and it
@@ -23,9 +26,12 @@
 //         (khata_remind_log.next_due_at). Sort by |net| biggest first,
 //         oldest last activity first; take at most 3 — the rest wait
 //         for the next day, so the same person is never nagged daily.
-//       - send one short Roman Urdu push (FCM token rows + VAPID rows,
-//         same senders as /api/notify) with a deep link to /?view=notifs,
-//         and store one in-app notification row for the owner.
+//       - send one short Roman Urdu push PER PERSON (v194 — never one
+//         combined message; each person gets their own notification
+//         with its own tag, so they stack instead of replacing each
+//         other) via FCM token rows + VAPID rows, same senders as
+//         /api/notify, with a deep link to /?view=notifs, and store
+//         one in-app notification row per person for the owner.
 //       - only the persons actually included get a new cooldown
 //         (1-3 random days, same cadence as the client popup).
 //  3. If nothing was delivered to a user, their cooldown is NOT
@@ -116,17 +122,20 @@ export function selectRemindTargets(nets, log, nowMs, rand) {
   return { targets: targets, nextLog: nextLog };
 }
 
-// One short push: title + up to 3 lines joined with " · " (single line,
-// so the collapsed notification still reads fully on the phone).
-export function buildRemindMessage(targets, names) {
-  var lines = targets.map(function (t) {
-    return remindLineFor(names[t.id] || "aik dost", t.netMinor);
-  });
+// One short push PER PERSON (v194 — Boss order 2 Dec 19:30 PKT: "Aisy aik
+// sath message na jay. Har user ka alag alag reminder ho."): title +
+// that person's own line only, never a combined list. The tag is unique
+// per person — both service workers showNotification with the tag, and a
+// shared tag would REPLACE the earlier notification instead of stacking,
+// so one bundled tag would still show as a single notification.
+export function buildRemindMessage(target, names) {
+  var line = remindLineFor(names[target.id] || "aik dost", target.netMinor);
+  var tagId = String(target.id || "").replace(/[^A-Za-z0-9_-]/g, "-");
   return {
-    title: "Balance reminders",
-    body: lines.join(" · "),
+    title: "Balance reminder",
+    body: line,
     url: "/?view=notifs",
-    tag: "easy-khata-remind"
+    tag: "easy-khata-remind-" + tagId
   };
 }
 
@@ -223,7 +232,7 @@ export default async function handler(req, res, senders) {
   var nowMs = Date.now();
   var nowIso = new Date(nowMs).toISOString();
   var subs = await sbGet(url, key,
-    "khata_push_subs?select=user_id,endpoint,p256dh,auth,fcm_token&limit=1000");
+    "khata_push_subs?select=id,user_id,endpoint,p256dh,auth,fcm_token&limit=1000");
   var userIds = [];
   var seenUsers = {};
   subs.forEach(function (s) {
@@ -266,72 +275,89 @@ export default async function handler(req, res, senders) {
       if (c.name && c.id && !names[c.id]) names[c.id] = c.name;
       if (c.name && c.linked_profile_id && !names[c.linked_profile_id]) names[c.linked_profile_id] = c.name;
     });
-    var msg = buildRemindMessage(picked.targets, names);
-    var payload = JSON.stringify({ title: msg.title, body: msg.body, url: msg.url, tag: msg.tag });
-    var fcmData = { title: msg.title, body: msg.body, url: msg.url, tag: msg.tag };
-    var sent = 0, failed = 0, expired = 0, fcmSent = 0, fcmSkipped = 0;
+    // v194: ONE push + ONE in-app row PER PERSON — never a combined
+    // message (Boss order 2 Dec 19:30 PKT: "Aisy aik sath message na
+    // jay. Har user ka alag alag reminder ho."). Each person gets
+    // their own notification (unique tag, so they stack instead of
+    // replacing each other) and their own cooldown, advanced only
+    // when THAT person's push was actually delivered.
+    var personResults = [];
+    var userSent = 0, userFailed = 0, userExpired = 0, userFcmSent = 0, userFcmSkipped = 0;
+    var deletedSubs = {};
     var deleteSub = async function (id) {
+      if (deletedSubs[id]) return;
+      deletedSubs[id] = true;
       try {
         await sbFetch(url + "/rest/v1/khata_push_subs?id=eq." + encodeURIComponent(id), key, { method: "DELETE" });
       } catch (e) { /* ignore */ }
     };
-    await Promise.all(userSubs.map(async function (s) {
-      if (s.fcm_token) {
+    for (var ti = 0; ti < picked.targets.length; ti++) {
+      var target = picked.targets[ti];
+      var msg = buildRemindMessage(target, names);
+      var payload = JSON.stringify({ title: msg.title, body: msg.body, url: msg.url, tag: msg.tag });
+      var fcmData = { title: msg.title, body: msg.body, url: msg.url, tag: msg.tag };
+      var pSent = 0, pFailed = 0, pExpired = 0, pFcmSent = 0, pFcmSkipped = 0;
+      await Promise.all(userSubs.map(async function (s) {
+        if (deletedSubs[s.id]) return;
+        if (s.fcm_token) {
+          try {
+            await senders.sendFcm(s.fcm_token, fcmData);
+            pFcmSent++; pSent++;
+          } catch (e) {
+            var code = (e && e.code) || "";
+            if (code === "fcm_unavailable") { pFcmSkipped++; }
+            else if (code === "messaging/registration-token-not-registered" ||
+                code === "messaging/invalid-registration-token" ||
+                code === "messaging/invalid-argument") {
+              pExpired++; await deleteSub(s.id);
+            } else { pFailed++; }
+          }
+          return;
+        }
+        if (!s.endpoint) { pFailed++; return; }
         try {
-          await senders.sendFcm(s.fcm_token, fcmData);
-          fcmSent++; sent++;
+          await senders.sendVapid(s, payload);
+          pSent++;
         } catch (e) {
-          var code = (e && e.code) || "";
-          if (code === "fcm_unavailable") { fcmSkipped++; }
-          else if (code === "messaging/registration-token-not-registered" ||
-              code === "messaging/invalid-registration-token" ||
-              code === "messaging/invalid-argument") {
-            expired++; await deleteSub(s.id);
-          } else { failed++; }
+          pFailed++;
+          // 410 = subscription gone, delete it (v191 pattern). A missing
+          // VAPID setup is a server problem, never a reason to delete.
+          if (e && e.statusCode === 410) {
+            pExpired++; await deleteSub(s.id);
+          }
         }
-        return;
+      }));
+      userSent += pSent; userFailed += pFailed; userExpired += pExpired;
+      userFcmSent += pFcmSent; userFcmSkipped += pFcmSkipped;
+      if (pSent > 0) {
+        // Cooldown ONLY for this person (not the other targets).
+        var rec = picked.nextLog[target.id];
+        try {
+          await sbFetch(url + "/rest/v1/khata_remind_log?on_conflict=user_id,person_id", key, {
+            method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
+            body: [{
+              user_id: userId,
+              person_id: target.id,
+              last_sent_at: new Date(rec.lastSentMs).toISOString(),
+              next_due_at: new Date(rec.nextDueMs).toISOString(),
+              last_net_minor: target.netMinor
+            }]
+          });
+        } catch (e) { /* cooldown is best-effort; the push already went out */ }
+        // One in-app row for THIS person too, so the push deep-links
+        // to a visible reminder (title singular, body one line only).
+        try {
+          await sbFetch(url + "/rest/v1/khata_notifications", key, {
+            method: "POST", prefer: "return=minimal",
+            body: { user_id: userId, actor_id: userId, kind: "remind", title: msg.title, body: msg.body }
+          });
+        } catch (e) { /* push already sent; in-app row is a bonus */ }
       }
-      if (!s.endpoint) { failed++; return; }
-      try {
-        await senders.sendVapid(s, payload);
-        sent++;
-      } catch (e) {
-        failed++;
-        // 410 = subscription gone, delete it (v191 pattern). A missing
-        // VAPID setup is a server problem, never a reason to delete.
-        if (e && e.statusCode === 410) {
-          expired++; await deleteSub(s.id);
-        }
-      }
-    }));
-    if (sent > 0) {
-      totalSent += sent;
-      totalUsers++;
-      // Cooldown ONLY for the persons actually included in this push.
-      var logRowsUpsert = picked.targets.map(function (t) {
-        var rec = picked.nextLog[t.id];
-        return {
-          user_id: userId,
-          person_id: t.id,
-          last_sent_at: new Date(rec.lastSentMs).toISOString(),
-          next_due_at: new Date(rec.nextDueMs).toISOString(),
-          last_net_minor: t.netMinor
-        };
-      });
-      try {
-        await sbFetch(url + "/rest/v1/khata_remind_log?on_conflict=user_id,person_id", key, {
-          method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: logRowsUpsert
-        });
-      } catch (e) { /* cooldown is best-effort; the push already went out */ }
-      // One in-app row too, so the push deep-links to a visible reminder.
-      try {
-        await sbFetch(url + "/rest/v1/khata_notifications", key, {
-          method: "POST", prefer: "return=minimal",
-          body: { user_id: userId, actor_id: userId, kind: "remind", title: msg.title, body: msg.body }
-        });
-      } catch (e) { /* push already sent; in-app row is a bonus */ }
+      personResults.push({ id: target.id, sent: pSent, failed: pFailed, expired: pExpired });
     }
-    summary.push({ user: userId, sent: sent, failed: failed, expired: expired, fcmSent: fcmSent, fcmSkipped: fcmSkipped, reason: sent > 0 ? "sent" : "send_failed" });
+    if (userSent > 0) totalUsers++;
+    totalSent += userSent;
+    summary.push({ user: userId, sent: userSent, failed: userFailed, expired: userExpired, fcmSent: userFcmSent, fcmSkipped: userFcmSkipped, reason: userSent > 0 ? "sent" : "send_failed", persons: personResults });
   }
   return json(res, 200, { ok: true, checked: userIds.length, usersNotified: totalUsers, sent: totalSent, at: nowIso, summary: summary });
 }

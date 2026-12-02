@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v193";
+  var APP_VERSION = "v194";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -5719,6 +5719,26 @@
     if (net > 0) return name + " se " + amt + " lene hain";
     return name + " ko " + amt + " dene hain";
   }
+  // v194: popup ek waqt par SIRF aik shakhs dikhata hai — har user ka
+  // alag reminder (Boss order 2 Dec 19:30 PKT: "Har user ka alag alag
+  // reminder ho, pop-up ho"). Counter "1 / 3" + "Agla" button se agle
+  // shakhs par jao; aakhri par "Theek hai" se band hota hai. X / ESC /
+  // backdrop se band karna v190 jaisa hi hai.
+  var autoRemindRows = [], autoRemindIdx = 0;
+  function renderAutoRemindCurrent() {
+    var list = $("autoRemindList"); if (!list) return;
+    var r = autoRemindRows[autoRemindIdx];
+    if (!r) { hideAutoRemindPopup(); return; }
+    list.innerHTML = '<button type="button" class="remind-row" data-remind-person="' + esc(r.id) + '"><span>' + esc(r.line) + '</span><span class="remind-row-go">›</span></button>';
+    var counter = $("autoRemindCounter");
+    if (counter) counter.textContent = autoRemindRows.length > 1 ? ((autoRemindIdx + 1) + " / " + autoRemindRows.length) : "";
+    var ok = $("autoRemindOkBtn");
+    if (ok) ok.textContent = autoRemindIdx < autoRemindRows.length - 1 ? tr("Agla") : tr("Theek hai");
+  }
+  function autoRemindOkNext() {
+    if (autoRemindIdx < autoRemindRows.length - 1) { autoRemindIdx++; renderAutoRemindCurrent(); return; }
+    hideAutoRemindPopup();
+  }
   function showAutoRemindPopup(rows) {
     var ov = $("autoRemindOverlay"); if (!ov) return;
     // v190: koi aur dialog khula ho (PIN lock, save popup...) to is dafa na
@@ -5726,15 +5746,14 @@
     var others = document.querySelectorAll(".app-dialog-overlay:not([hidden])");
     for (var i = 0; i < others.length; i++) { if (others[i] !== ov) return; }
     var list = $("autoRemindList"); if (!list) return;
-    var html = "";
-    rows.forEach(function (r) {
-      html += '<button type="button" class="remind-row" data-remind-person="' + esc(r.id) + '"><span>' + esc(r.line) + '</span><span class="remind-row-go">›</span></button>';
-    });
-    list.innerHTML = html;
+    if (!rows || !rows.length) return;
+    autoRemindRows = rows;
+    autoRemindIdx = 0;
+    renderAutoRemindCurrent();
     ov.hidden = false;
     playSaveSound();
   }
-  function hideAutoRemindPopup() { var ov = $("autoRemindOverlay"); if (ov) ov.hidden = true; }
+  function hideAutoRemindPopup() { var ov = $("autoRemindOverlay"); if (ov) ov.hidden = true; autoRemindRows = []; autoRemindIdx = 0; }
   function maybeAutoRemind() {
     if (autoRemindRan) return;
     autoRemindRan = true;
@@ -10075,6 +10094,7 @@
   "Record update ho gaya!": "Record updated!",
   "Hisaab barabar ho gaya!": "Settled!",
   "Theek hai": "OK",
+  "Agla": "Next", // v194: yaad-dihani popup mein agle shakhs par jane ka button
   "%1 ko %2 diye": "%2 given to %1",
   "%1 se %2 liye": "%2 taken from %1",
   "%1 doston mein %2 baant diye": "%2 split among %1 friends",
@@ -12343,7 +12363,7 @@
   $("txnAmount").addEventListener("input", function () { if (splitMode) updateSplitHint(); });
   $("saveSuccessOkBtn").addEventListener("click", hideSaveSuccessPopup); // v180
   $("saveSuccessOverlay").addEventListener("click", function (e) { if (e.target === $("saveSuccessOverlay")) hideSaveSuccessPopup(); });
-  $("autoRemindOkBtn").addEventListener("click", hideAutoRemindPopup); // v180
+  $("autoRemindOkBtn").addEventListener("click", autoRemindOkNext); // v194: "Agla" se agla shakhs, aakhri par band
   $("autoRemindCloseBtn").addEventListener("click", hideAutoRemindPopup); // v190: X se bhi band
   $("autoRemindOverlay").addEventListener("click", function (e) {
     if (e.target === $("autoRemindOverlay")) { hideAutoRemindPopup(); return; }
