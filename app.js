@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v192";
+  var APP_VERSION = "v193";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -928,6 +928,7 @@
     startLiveLocation(); // v155: boot par sharing ON ho to live location shuru
     notifFirstLoad = true;
     loadNotifs();
+    syncRemindPrefToServer(); // v193: server ko batao reminder ON hai ya OFF (toggle ka mirror)
     refreshPushState().then(function () { autoEnablePush(); armPushGestureRetry(); });
     setupRealtime();
     try {
@@ -3318,6 +3319,21 @@
   }
   function autoRemindEnabled() {
     try { return window.localStorage.getItem(AUTO_REMIND_KEY) !== "0"; } catch (e) { return true; }
+  }
+  // v193: auto-remind toggle ka server mirror — server (pg_cron +
+  // /api/remind-cron) ko pata hona chahiye ke reminder ON hai ya OFF,
+  // warna band toggle ke bawajood push jata rahega. localStorage toggle
+  // hi source of truth hai; server sirf is ki copy rakhta hai (table
+  // khata_remind_prefs; no row = ON, wahi default jo in-app toggle ka
+  // hai). Guest mein kabhi nahi — guest ka koi login/server row nahi.
+  function syncRemindPrefToServer() {
+    if (guestMode || !session || !session.access_token) return;
+    try {
+      sb("khata_remind_prefs?on_conflict=user_id", {
+        method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
+        body: { user_id: myId(), enabled: autoRemindEnabled(), updated_at: new Date().toISOString() }
+      }).catch(function () {});
+    } catch (e) {}
   }
   function playSaveSound() {
     if (!saveSoundEnabled()) return;
@@ -12453,6 +12469,7 @@
   $("drawerRemindBtn").addEventListener("click", function () { // v180: auto yaad-dihani on/off
     try { window.localStorage.setItem(AUTO_REMIND_KEY, autoRemindEnabled() ? "0" : "1"); } catch (e) {}
     renderSaveSoundRow();
+    syncRemindPrefToServer(); // v193: server mirror bhi update karo
   });
   $("drawerBudgetBtn").addEventListener("click", function () { closeDrawer(); jumpToBudget(); });
   $("drawerGoalBtn").addEventListener("click", function () { closeDrawer(); jumpToGoal(); });
