@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v195";
+  var APP_VERSION = "v196";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -1512,7 +1512,8 @@
   function mapUserPopupHtml(r, isGuest) {
     var p = (r && r.user_id) ? profileById(r.user_id) : null;
     var nm = (p && p.name) || (r && r.name) || (r && r.display_name) || "Dost";
-    if (r && r.user_id && r.user_id === myId()) nm += " • Aap";
+    var isSelf = !!(r && r.user_id && r.user_id === myId());
+    if (isSelf) nm += " • Aap";
     var role = (p && p.business_role) || (r && r.business_role);
     var addr = (p && p.address) || (r && r.address);
     var phone = (!isGuest && p && p.phone) || "";
@@ -1527,6 +1528,9 @@
     if (isGuest) {
       html += '<p class="map-user-nophone">' + esc(tr("Call ya WhatsApp karne ke liye login karein.")) + "</p>";
       html += '<div class="map-user-actions"><a class="map-user-btn" href="#" data-map-login="1">🔑 ' + esc(tr("Login karein")) + "</a></div>";
+    } else if (isSelf) {
+      // v196: apna card — khud ko Call/WhatsApp ka button nahi dikhate.
+      html += '<p class="map-user-nophone">' + esc(tr("Aap yahan hain")) + "</p>";
     } else if (tel) {
       html += '<div class="map-user-actions">';
       html += '<a class="map-user-btn" href="tel:+' + tel + '">📞 ' + esc(tr("Call karein")) + "</a>";
@@ -1557,6 +1561,7 @@
         // v146: guest rows mein avatar view se aata hai (r.avatar_url);
         // logged-in rows mein profiles se — dono mein se jo mile.
         var marker = window.L.marker([lat, lng], { icon: locMarkerIcon(r.display_name, (r && r.avatar_url) || (prof && prof.avatar_url), isUserOnline(r && r.updated_at)) }).addTo(mapObj); // v156: online dot
+        try { marker._mapRow = r; } catch (e) {} // v196: locate ko apna pin pehchanne ke liye
         try {
           marker.bindPopup(mapUserPopupHtml(r, isGuest), { maxWidth: 260 });
         } catch (e) {}
@@ -1564,6 +1569,10 @@
         bounds.push([lat, lng]);
         count++;
       });
+      // v196: apna shared pin aa gaya ho to alag locate marker hata do —
+      // warna naam wala pin + locate marker aik hi jagah double hote hain
+      // (locate wala upar aa kar naam wale ko chhupa deta hai).
+      try { dropLocateMarkerIfOwnPin(rows); } catch (e) {}
       if (!keepView) {
         if (count === 1) mapObj.setView(bounds[0], 10); // v142: zoom 10 (sheher nazar aaye) — 13 par dobara tiles mangwani parti thiin
         else if (count > 1) { try { mapObj.fitBounds(window.L.latLngBounds(bounds).pad(0.2)); } catch (e) {} }
@@ -1729,6 +1738,46 @@
   // SIRF local hai: koi upload nahi hota (sharing toggle se bilkul alag) —
   // locate dabane se sharing ON nahi hoti. Tiles fail hon to bhi kaam karta
   // hai (marker DOM hai, tiles par depend nahi).
+  // v196: apna pin doston jaisa dikhe — neela dot nahi. Neeche ke do
+  // helper isi liye hain: apna shared pin pehle se map par ho to locate
+  // doosra marker NAHI lagata (warna naam wala pin neeche chhup jata hai).
+  function ownPinNear(lat, lng, r) {
+    if (!r) return false;
+    var rlat = Number(r.lat), rlng = Number(r.lng);
+    if (!isFinite(rlat) || !isFinite(rlng)) return false;
+    var dLa = rlat - lat, dLn = (rlng - lng) * Math.cos(lat * Math.PI / 180);
+    return Math.sqrt(dLa * dLa + dLn * dLn) < 0.001; // ~100m
+  }
+  // Render hui rows mein apna shared pin dhoondo (GPS fix ke ~100m andar).
+  function findOwnMapPin(lat, lng) {
+    try {
+      var me = myId();
+      if (!me) return null;
+      for (var i = 0; i < mapMarkers.length; i++) {
+        var mk = mapMarkers[i];
+        var r = mk && mk._mapRow;
+        if (!r || r.user_id !== me) continue;
+        if (ownPinNear(lat, lng, r)) return mk;
+      }
+    } catch (e) {}
+    return null;
+  }
+  // Pins dobara render hon par: apna shared pin aa gaya ho to alag locate
+  // marker hata do (warna aik hi jagah do marker — locate wala upar).
+  function dropLocateMarkerIfOwnPin(rows) {
+    if (!mapLocateMarker || !mapObj || !window.L) return;
+    var ll = null;
+    try { ll = mapLocateMarker.getLatLng && mapLocateMarker.getLatLng(); } catch (e) {}
+    if (!ll) return;
+    var me = myId();
+    if (!me) return;
+    (rows || []).forEach(function (r) {
+      if (r && r.user_id === me && ownPinNear(ll.lat, ll.lng, r)) {
+        try { mapObj.removeLayer(mapLocateMarker); } catch (e) {}
+        mapLocateMarker = null;
+      }
+    });
+  }
   var mapLocateMarker = null;
   function locateMe() {
     if (!mapObj || !window.L) { setMapMsg(tr("Map load nahi hua — dobara try karein.")); return Promise.resolve(false); }
@@ -1736,12 +1785,26 @@
     return getMyPosition().then(function (pos) {
       var lat = pos.coords.latitude, lng = pos.coords.longitude;
       try { if (mapLocateMarker) mapObj.removeLayer(mapLocateMarker); } catch (e) {}
+      mapLocateMarker = null;
+      // v196: apna shared pin pehle se map par hai to doosra marker nahi —
+      // bas us pin par le jao + uska card (naam • Aap) kholo.
+      var ownPin = findOwnMapPin(lat, lng);
+      if (ownPin) {
+        try {
+          if (mapObj.flyTo) mapObj.flyTo([lat, lng], 15, { duration: 1 });
+          else mapObj.setView([lat, lng], 15);
+        } catch (e) { try { mapObj.setView([lat, lng], 15); } catch (e2) {} }
+        try { ownPin.openPopup(); } catch (e) {}
+        setMapMsg("");
+        return true;
+      }
       try {
-        mapLocateMarker = window.L.marker([lat, lng], { icon: window.L.divIcon({
-          className: "map-locate", html: '<span class="map-locate-dot" aria-hidden="true"></span>',
-          iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -12]
-        }) }).addTo(mapObj);
-        mapLocateMarker.bindPopup("<strong>" + esc(tr("Aap yahan hain")) + "</strong>");
+        // v196: sharing OFF / pin abhi nahi — phir bhi naam wala pin
+        // (initial/photo + online dot), doston jaisa; neela dot nahi.
+        var meProf = profileById(myId());
+        var meName = myName() || tr("Aap");
+        mapLocateMarker = window.L.marker([lat, lng], { icon: locMarkerIcon(meName, (meProf && meProf.avatar_url) || "", true) }).addTo(mapObj);
+        mapLocateMarker.bindPopup("<strong>" + esc(meName) + "</strong><br>" + esc(tr("Aap yahan hain")), { maxWidth: 260 });
       } catch (e) {}
       try {
         if (mapObj.flyTo) mapObj.flyTo([lat, lng], 15, { duration: 1 });
