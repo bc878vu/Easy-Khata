@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v196";
+  var APP_VERSION = "v197";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -3539,6 +3539,7 @@
   }
   function notifKindMeta(kind) {
     if (kind === "remind") return { ic: "🔔", cls: "kind-remind" };
+    if (kind === "announce") return { ic: "🆕", cls: "kind-announce" };
     if (kind === "settle") return { ic: "✅", cls: "kind-settle" };
     if (kind === "admin") return { ic: "🛡️", cls: "kind-admin" };
     if (kind === "record") return { ic: "➕", cls: "kind-record" };
