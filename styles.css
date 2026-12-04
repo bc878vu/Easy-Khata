@@ -1,75 +1,93 @@
 [hidden]{display:none!important}
 :root{
   color-scheme:light;
-  --bg:#f7f8fa;
+  /* v203: lite-mood refresh (Boss order 4 Dec 12:20 PKT) — soft powder-blue
+     background, gentle friendly blue accent, muted green/red. All key pairs
+     contrast-checked >= 4.5:1 (see v203-test.js). Dono token blocks mein
+     aik jaisi values hain. */
+  --bg:#edf2f7;
   --card:#ffffff;
-  --ink:#111827;
-  --muted:#5b6675;
-  --line:#e5e7eb;
+  --surface:var(--card);
+  --ink:#1d2b3a;
+  --muted:#5a6b7e;
+  --line:#dde6ef;
   --input-bg:#ffffff;
-  --input-border:#d1d5db;
-  --tab-bg:#f3f4f6;
-  --green:#15803d;
-  --green-dark:#15803d;
-  --green-soft:#dcfce7;
-  --green-tint:#f0fdf4;
-  --red:#dc2626;
-  --red-dark:#b91c1c;
-  --red-soft:#fee2e2;
-  --accent:#005A9C;
-  --primary:#005A9C;
-  --accent-soft:#A0E0EF;
+  --input-border:#c2cfdc;
+  --tab-bg:#e5ecf3;
+  --green:#1f7a4d;
+  --green-dark:#17603c;
+  --green-soft:#ddf2e4;
+  --green-tint:#eff8f1;
+  --red:#bf3f3f;
+  --red-dark:#9c3232;
+  --red-soft:#fbe7e7;
+  --accent:#27639f;
+  --primary:#27639f;
+  --accent-soft:#d9e9f7;
   /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
-  --accent-glow:rgba(0,90,156,.45);
-  /* developer-credit gradient (light theme: navy -> blue; v149 palette) */
-  --credit-1:#1B365D;
-  --credit-2:#005A9C;
-  --credit-3:#005A9C;
+  --accent-glow:rgba(39,99,159,.38);
+  /* developer-credit gradient (light theme: soft navy -> friendly blue) */
+  --credit-1:#33506e;
+  --credit-2:#27639f;
+  --credit-3:#27639f;
+  /* Header (soft muted navy) + pale header text accent. */
+  --header-bg:#33506e;
+  --header-soft:#bcd9ef;
   /* Button backgrounds: gehre rang taa ke safed text dono themes mein saaf dikhe.
      (var(--accent)/var(--green)/var(--red) dark theme mein halke hain — safed
      text un par dhundla parta hai.) */
-  --accent-btn:#005A9C;
-  --btn-red-bg:#dc2626;
-  --btn-green-bg:#15803d;
+  --accent-btn:#27639f;
+  --btn-red-bg:#bd3b3b;
+  --btn-green-bg:#1e7a46;
+  --surface-hover:#e4ecf4;
+  --focus-ring:rgba(39,99,159,.28);
+  --overlay:rgba(29,43,58,.52);
+  --disabled-bg:#e8edf3;
+  --disabled-ink:#55677a;
   --shadow:0 1px 3px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.04);
   --radius:16px;
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  /* v169: Dark mode recolor (Boss order 23 Nov 14:03 PKT) — STANDARD modern
-     dark palette (GitHub-dark style), pehle wala navy-slate custom rang
-     (#0b1424/#18263a) hataya. v170 (Boss order 23 Nov 14:25 PKT — "zyada
-     dark hain, thora lite kro"): bg/card aik shade halke — bg #171e2e,
-     card #202b3f, border/input/tab bhi halke. Navy header #1B365D + brand
-     blues waisay hi (pehchan barkarar). Light theme chheda nahi. Dono token
-     blocks mein aik jaisi values hain. */
-  --bg:#171e2e;
-  --card:#202b3f;
-  --ink:#e6edf3;
-  --muted:#8b949e;
-  --line:#2d3d55;
-  --input-bg:#171e2e;
-  --input-border:#3a4a63;
-  --tab-bg:#28374e;
-  --green:#3fb950;
-  --green-dark:#56d364;
-  --green-soft:#14301f;
-  --green-tint:#10281a;
-  --red:#f85149;
-  --red-dark:#ff7b72;
-  --red-soft:#3a1a20;
-  --accent:#58a6ff;
-  --primary:#58a6ff;
-  --accent-soft:#1B365D;
+  /* v203: lite-mood refresh — dark theme bhi naram: softer dark slate-blue
+     (pehle wala gehra navy #171e2e halka), muted card surfaces, same soft
+     accent family taake dono themes aik family lagein. Contrast-checked
+     >= 4.5:1 (see v203-test.js). Dono token blocks mein aik jaisi values hain. */
+  --bg:#1e2938;
+  --card:#27374d;
+  --surface:var(--card);
+  --ink:#e9eff6;
+  --muted:#9dabbe;
+  --line:#354863;
+  --input-bg:#1e2938;
+  --input-border:#43586f;
+  --tab-bg:#2c3d55;
+  --green:#5cc693;
+  --green-dark:#7ddba8;
+  --green-soft:#16382a;
+  --green-tint:#122a1e;
+  --red:#f2827a;
+  --red-dark:#ffa59e;
+  --red-soft:#472428;
+  --accent:#82b4e8;
+  --primary:#82b4e8;
+  --accent-soft:#22394f;
   /* v202: heartbeat glow colour — dark theme. */
-  --accent-glow:rgba(88,166,255,.50);
-  /* developer-credit gradient (dark theme: sky -> pale -> sky; v149 palette) */
-  --credit-1:#60C1E5;
-  --credit-2:#A0E0EF;
-  --credit-3:#60C1E5;
-  --accent-btn:#005A9C;
-  --btn-red-bg:#b91c1c;
-  --btn-green-bg:#15803d;
+  --accent-glow:rgba(130,180,232,.45);
+  /* developer-credit gradient (dark theme: sky -> pale -> sky) */
+  --credit-1:#7fb3e8;
+  --credit-2:#bcd9ef;
+  --credit-3:#7fb3e8;
+  --header-bg:#2a3a4f;
+  --header-soft:#8fb8dd;
+  --accent-btn:#27639f;
+  --btn-red-bg:#b04040;
+  --btn-green-bg:#1e7a46;
+  --surface-hover:#2d3f57;
+  --focus-ring:rgba(130,180,232,.35);
+  --overlay:rgba(0,0,0,.66);
+  --disabled-bg:#2f3f55;
+  --disabled-ink:#9aabbd;
   --shadow:0 1px 3px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
 }
 *{box-sizing:border-box}
@@ -152,7 +170,7 @@ p{margin:0 0 10px}
    thi; naam lamba ho to ellipsis se kat-ta hai, ☰/pic apni jagah rehte hain. */
 .header-title-btn{flex:1;min-width:0;background:none;border:0;border-radius:10px;padding:6px 4px;color:#fff;font:inherit;font-size:1.05rem;font-weight:800;letter-spacing:.02em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .header-title-btn:hover{background:rgba(255,255,255,.1)}
-.header-title-btn:focus-visible{outline:2px solid #A0E0EF;outline-offset:2px}
+.header-title-btn:focus-visible{outline:2px solid var(--header-soft);outline-offset:2px}
 /* v158: header profile pic — button (tap → Account), sirf pic, koi naam
    nahi. Button ka apna koi rang/border nahi — avatar hi dikhta hai. */
 .header-avatar-btn{flex:none;background:none;border:0;padding:0;margin:0;cursor:pointer;border-radius:50%;line-height:0}
@@ -344,8 +362,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .seg-opt:has(input:checked){background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .seg-dir .opt-given{color:var(--red)}
 .seg-dir .opt-taken{color:var(--green)}
-.seg-dir .seg-opt:has(input[value="given"]:checked){background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;box-shadow:0 2px 8px rgba(220,38,38,.35)}
-.seg-dir .seg-opt:has(input[value="taken"]:checked){background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;box-shadow:0 2px 8px rgba(22,163,74,.35)}
+.seg-dir .seg-opt:has(input[value="given"]:checked){background:linear-gradient(135deg,#c14b4b,#a83a3a);color:#fff;box-shadow:0 2px 8px rgba(193,75,75,.35)}
+.seg-dir .seg-opt:has(input[value="taken"]:checked){background:linear-gradient(135deg,#227a4c,#17603c);color:#fff;box-shadow:0 2px 8px rgba(34,122,76,.35)}
 .check{display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer}
 .check input{width:auto;margin-top:3px}
 .split-list{display:grid;gap:8px}
@@ -706,10 +724,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .notif.unread{background:color-mix(in srgb,var(--primary) 7%,var(--card));border-left:3px solid var(--primary)}
 .notif-ic{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:12px;font-size:18px;background:var(--tab-bg)}
 .notif-ic.kind-record{background:color-mix(in srgb,var(--green) 16%,transparent)}
-.notif-ic.kind-remind{background:color-mix(in srgb,#f59e0b 16%,transparent)}
+.notif-ic.kind-remind{background:color-mix(in srgb,#dd9a1f 16%,transparent)}
 .notif-ic.kind-settle{background:color-mix(in srgb,var(--green) 16%,transparent)}
 .notif-ic.kind-admin{background:color-mix(in srgb,var(--primary) 14%,transparent)}
-.notif-ic.kind-announce{background:color-mix(in srgb,#0ea5e9 16%,transparent)}
+.notif-ic.kind-announce{background:color-mix(in srgb,#38a3d1 16%,transparent)}
 .notif-main{flex:1;min-width:0}
 .notif-title{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.92rem}
 .notif-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--primary)}
@@ -747,10 +765,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 
 /* ---------- v26 Admin Command Center ---------- */
 .admin-shell{display:grid;gap:12px;max-width:1180px;margin:0 auto}
-.admin-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:16px 18px;border-radius:20px;background:linear-gradient(120deg,#1B365D,#005A9C);color:#fff;box-shadow:0 12px 32px rgba(20,45,90,.18)}
+.admin-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:16px 18px;border-radius:20px;background:linear-gradient(120deg,var(--header-bg),var(--accent-btn));color:#fff;box-shadow:0 12px 32px rgba(51,80,110,.16)}
 .admin-hero h1{font-size:clamp(1.45rem,3vw,2.15rem);margin:3px 0 5px;letter-spacing:-.04em}
-.admin-hero p{margin:0;color:#A0E0EF;font-size:.9rem}
-.admin-eyebrow{font-size:.68rem!important;font-weight:800;letter-spacing:.14em;color:#A0E0EF!important}
+.admin-hero p{margin:0;color:var(--header-soft);font-size:.9rem}
+.admin-eyebrow{font-size:.68rem!important;font-weight:800;letter-spacing:.14em;color:var(--header-soft)!important}
 .admin-hero-actions{display:flex;gap:8px;flex-wrap:wrap}
 .admin-hero-actions .btn{white-space:nowrap}
 .admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -784,10 +802,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .admin-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:.8rem;font-weight:650}
 .admin-kpi-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:1.05rem;background:var(--accent-soft);color:var(--accent)}
 .admin-kpi-icon.green{background:var(--green-soft);color:var(--green)}
-.admin-kpi-icon.amber{background:#fff7df;color:#a16207}
-[data-theme="dark"] .admin-kpi-icon.amber{background:#493814;color:#facc15}
-.admin-kpi-icon.violet{background:#ede9fe;color:#6d28d9}
-[data-theme="dark"] .admin-kpi-icon.violet{background:#35245a;color:#c4b5fd}
+.admin-kpi-icon.amber{background:#fdf3d7;color:#8a5a0b}
+[data-theme="dark"] .admin-kpi-icon.amber{background:#3d3220;color:#f5cf6b}
+.admin-kpi-icon.violet{background:#ece7fb;color:#5e3fb8}
+[data-theme="dark"] .admin-kpi-icon.violet{background:#332a55;color:#c9b8f5}
 .admin-kpi>strong{display:block;font-size:clamp(1.15rem,2vw,1.7rem);letter-spacing:-.035em;margin:10px 0 2px;overflow-wrap:anywhere}
 .admin-kpi>small{display:block;color:var(--muted);font-size:.72rem}
 .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -803,9 +821,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .admin-bar-col{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
 .admin-bar-value{height:16px;font-size:.61rem;color:var(--muted);white-space:nowrap}
 .admin-bar-track{width:min(100%,30px);height:125px;border-radius:7px;background:var(--tab-bg);display:flex;align-items:flex-end;overflow:hidden}
-.admin-bar-track span{display:block;width:100%;min-height:3px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#60C1E5,#005A9C)}
+.admin-bar-track span{display:block;width:100%;min-height:3px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#8ec4ec,#27639f)}
 #adminMonthlyChart .admin-bar-track{width:min(100%,48px);height:125px}
-#adminMonthlyChart .admin-bar-track span{background:linear-gradient(180deg,#a78bfa,#6d5ce7)}
+#adminMonthlyChart .admin-bar-track span{background:linear-gradient(180deg,#b3a1f2,#7d6ee6)}
 .admin-bar-label{font-size:.62rem;color:var(--muted);white-space:nowrap}
 .admin-recent-list,.admin-top-users{display:grid;gap:2px}
 .admin-recent-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);min-width:0}
@@ -916,67 +934,78 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 /* Shared tokens keep every screen consistent when switching themes. */
 :root{
   color-scheme:light;
-  --bg:#f4f7fb;
+  /* v203: lite-mood refresh (Boss order 4 Dec 12:20 PKT) — soft powder-blue
+     background, gentle friendly blue accent, muted green/red. All key pairs
+     contrast-checked >= 4.5:1 (see v203-test.js). Dono token blocks mein
+     aik jaisi values hain (yeh block baad mein hai, is liye yahi live values hain). */
+  --bg:#edf2f7;
   --card:#ffffff;
-  --ink:#172235;
-  --muted:#526176;
-  --line:#dce4ee;
+  --surface:var(--card);
+  --ink:#1d2b3a;
+  --muted:#5a6b7e;
+  --line:#dde6ef;
   --input-bg:#ffffff;
-  --input-border:#bdc9d8;
-  --tab-bg:#edf2f8;
-  --accent:#005A9C;
-  --primary:#005A9C;
-  --accent-soft:#A0E0EF;
+  --input-border:#c2cfdc;
+  --tab-bg:#e5ecf3;
+  --accent:#27639f;
+  --primary:#27639f;
+  --accent-soft:#d9e9f7;
   /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
-  --accent-glow:rgba(0,90,156,.45);
-  --accent-btn:#005A9C;
-  --green:#167443;
-  --green-dark:#12643a;
-  --green-soft:#e0f5e9;
-  --green-tint:#f1fbf4;
-  --red:#c62828;
-  --red-dark:#a91f1f;
-  --red-soft:#ffebeb;
-  --surface-hover:#eaf0f7;
-  --focus-ring:rgba(0,90,156,.28);
-  --overlay:rgba(15,23,42,.52);
+  --accent-glow:rgba(39,99,159,.38);
+  --accent-btn:#27639f;
+  --green:#1f7a4d;
+  --green-dark:#17603c;
+  --green-soft:#ddf2e4;
+  --green-tint:#eff8f1;
+  --red:#bf3f3f;
+  --red-dark:#9c3232;
+  --red-soft:#fbe7e7;
+  --header-bg:#33506e;
+  --header-soft:#bcd9ef;
+  --surface-hover:#e4ecf4;
+  --focus-ring:rgba(39,99,159,.28);
+  --overlay:rgba(29,43,58,.52);
   --disabled-bg:#e8edf3;
-  --disabled-ink:#68778b;
+  --disabled-ink:#55677a;
   --shadow:0 1px 3px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.045);
   accent-color:var(--accent);
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  /* v169: Dark mode recolor — standard modern dark (GitHub-dark style).
-     v170: aik shade halka (Boss order 23 Nov 14:25 PKT). Pehla block wali
-     values yahan bhi aik jaisi hain (yeh block baad mein hai, is liye yahi
-     live values hain). */
-  --bg:#171e2e;
-  --card:#202b3f;
-  --ink:#e6edf3;
-  --muted:#8b949e;
-  --line:#2d3d55;
-  --input-bg:#171e2e;
-  --input-border:#3a4a63;
-  --tab-bg:#28374e;
-  --accent:#58a6ff;
-  --primary:#58a6ff;
-  --accent-soft:#1B365D;
+  /* v203: lite-mood refresh — dark theme bhi naram: softer dark slate-blue
+     (pehle wala gehra navy #171e2e halka), muted card surfaces, same soft
+     accent family taake dono themes aik family lagein. Contrast-checked
+     >= 4.5:1 (see v203-test.js). Pehla block wali values yahan bhi aik jaisi
+     hain (yeh block baad mein hai, is liye yahi live values hain). */
+  --bg:#1e2938;
+  --card:#27374d;
+  --surface:var(--card);
+  --ink:#e9eff6;
+  --muted:#9dabbe;
+  --line:#354863;
+  --input-bg:#1e2938;
+  --input-border:#43586f;
+  --tab-bg:#2c3d55;
+  --accent:#82b4e8;
+  --primary:#82b4e8;
+  --accent-soft:#22394f;
   /* v202: heartbeat glow colour — dark theme. */
-  --accent-glow:rgba(88,166,255,.50);
-  --accent-btn:#005A9C;
-  --green:#3fb950;
-  --green-dark:#56d364;
-  --green-soft:#14301f;
-  --green-tint:#10281a;
-  --red:#f85149;
-  --red-dark:#ff7b72;
-  --red-soft:#3a1a20;
-  --surface-hover:#27374e;
-  --focus-ring:rgba(88,166,255,.35);
-  --overlay:rgba(0,0,0,.68);
-  --disabled-bg:#2b3a50;
-  --disabled-ink:#6e7681;
+  --accent-glow:rgba(130,180,232,.45);
+  --accent-btn:#27639f;
+  --green:#5cc693;
+  --green-dark:#7ddba8;
+  --green-soft:#16382a;
+  --green-tint:#122a1e;
+  --red:#f2827a;
+  --red-dark:#ffa59e;
+  --red-soft:#472428;
+  --header-bg:#2a3a4f;
+  --header-soft:#8fb8dd;
+  --surface-hover:#2d3f57;
+  --focus-ring:rgba(130,180,232,.35);
+  --overlay:rgba(0,0,0,.66);
+  --disabled-bg:#2f3f55;
+  --disabled-ink:#9aabbd;
   --shadow:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.2);
   accent-color:var(--accent);
 }
@@ -1033,8 +1062,8 @@ small,.hint,.muted,.app-sub,.p-detail,.p-last,.d-note,.sum-label,.sum-sub,
 .btn-soft{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--accent)}
 .btn-danger{background:var(--red-soft);border-color:var(--red-soft);color:var(--red-dark)}
 .btn-neutral{background:var(--tab-bg);border-color:var(--line);color:var(--ink)}
-.btn-diye{background:var(--red);border-color:var(--red);color:#fff}
-.btn-liye{background:#167443;border-color:#167443;color:#fff}
+.btn-diye{background:var(--btn-red-bg);border-color:var(--btn-red-bg);color:#fff}
+.btn-liye{background:var(--btn-green-bg);border-color:var(--btn-green-bg);color:#fff}
 .msg.err,.error-text{color:var(--red)}
 .msg.ok,.success-text{color:var(--green)}
 .badge-blocked{color:var(--red-dark);background:var(--red-soft)}
@@ -1047,13 +1076,13 @@ small,.hint,.muted,.app-sub,.p-detail,.p-last,.d-note,.sum-label,.sum-sub,
 .nav-btn.active{color:var(--accent)}
 .fab{background:var(--accent-btn);color:#fff}
 /* Admin hero deliberately retains brand gradient; text remains high contrast. */
-.admin-hero{background:linear-gradient(120deg,#0E223F 0%,#1B365D 58%,#005A9C 100%);color:#fff}
-.admin-hero p{color:#A0E0EF}
-.admin-eyebrow{color:#A0E0EF!important}
-.admin-kpi-icon.amber{background:#fff2c8;color:#805400}
-.admin-kpi-icon.violet{background:#eee8ff;color:#5b35a8}
-[data-theme="dark"] .admin-kpi-icon.amber{background:#493814;color:#ffe08a}
-[data-theme="dark"] .admin-kpi-icon.violet{background:#35245a;color:#d4c2ff}
+.admin-hero{background:linear-gradient(120deg,var(--header-bg) 0%,var(--header-bg) 58%,var(--accent-btn) 100%);color:#fff}
+.admin-hero p{color:var(--header-soft)}
+.admin-eyebrow{color:var(--header-soft)!important}
+.admin-kpi-icon.amber{background:#fdf3d7;color:#8a5a0b}
+.admin-kpi-icon.violet{background:#ece7fb;color:#5e3fb8}
+[data-theme="dark"] .admin-kpi-icon.amber{background:#3d3220;color:#f5cf6b}
+[data-theme="dark"] .admin-kpi-icon.violet{background:#332a55;color:#c9b8f5}
 .admin-user-status.active{color:var(--green-dark);background:var(--green-soft)}
 .admin-user-status.blocked{color:var(--red-dark);background:var(--red-soft)}
 .admin-bar-label,.admin-bar-value{color:var(--muted)}
@@ -1081,9 +1110,9 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   min-height:52px;
   margin:12px 0 14px;
   padding:13px 16px;
-  border:1px solid #005A9C!important;
+  border:1px solid var(--accent-btn)!important;
   border-radius:13px;
-  background:#005A9C!important;
+  background:var(--accent-btn)!important;
   color:#ffffff!important;
   -webkit-text-fill-color:#ffffff;
   font-size:1rem;
@@ -1092,12 +1121,12 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   text-align:center;
   opacity:1!important;
   visibility:visible!important;
-  box-shadow:0 4px 12px rgba(0,90,156,.2);
+  box-shadow:0 4px 12px rgba(39,99,159,.2);
 }
-#addPersonBtn:active{background:#1B365D!important;transform:translateY(1px)}
+#addPersonBtn:active{background:var(--header-bg)!important;transform:translateY(1px)}
 [data-theme="dark"] #addPersonBtn{
-  background:#005A9C!important;
-  border-color:#60C1E5!important;
+  background:var(--accent-btn)!important;
+  border-color:var(--header-soft)!important;
   color:#ffffff!important;
   -webkit-text-fill-color:#ffffff;
   box-shadow:0 4px 14px rgba(0,0,0,.28);
@@ -1142,7 +1171,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 }
 .contact-add-trigger:hover,.contact-add-trigger.is-open{
   border-color:var(--accent);background:var(--accent-soft);
-  box-shadow:0 4px 14px rgba(0,90,156,.08);
+  box-shadow:0 4px 14px rgba(39,99,159,.08);
 }
 .contact-add-icon{
   width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;
@@ -1184,7 +1213,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .contact-field-hint{margin:6px 1px 0;color:var(--muted);font-size:.75rem;line-height:1.45}
 .contact-add-actions{display:flex;gap:9px;align-items:stretch}
 .contact-add-actions .btn{min-height:46px;flex:1;justify-content:center;font-size:.88rem;padding:10px 12px}
-#saveContactBtn{font-weight:750;box-shadow:0 4px 10px rgba(0,90,156,.16)}
+#saveContactBtn{font-weight:750;box-shadow:0 4px 10px rgba(39,99,159,.16)}
 #pickContactBtn{background:var(--card);border:1px solid var(--line);color:var(--accent)}
 #saveContactBtn:disabled{opacity:.65;cursor:wait}
 .contact-add-panel #contactMsg{margin:10px 0 0;line-height:1.4}
@@ -1264,7 +1293,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 #txnDate{font-weight:600}
 #txnForm .btn-primary{
   min-height:54px;border-radius:14px;font-size:1rem;font-weight:750;
-  box-shadow:0 7px 16px rgba(0,90,156,.2);
+  box-shadow:0 7px 16px rgba(39,99,159,.2);
 }
 #txnForm .btn-primary:active{transform:translateY(1px)}
 #txnForm .msg{margin:0}
@@ -1320,7 +1349,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 #txnNote{font-size:.9rem}
 #txnForm .contact-field-hint{padding:6px 8px;margin-top:5px;border-radius:8px;font-size:.69rem;line-height:1.35}
 #txnForm .optional-label{padding:2px 6px;font-size:.64rem}
-#txnForm .btn-primary{min-height:46px;border-radius:12px;font-size:.93rem;box-shadow:0 4px 11px rgba(0,90,156,.15)}
+#txnForm .btn-primary{min-height:46px;border-radius:12px;font-size:.93rem;box-shadow:0 4px 11px rgba(39,99,159,.15)}
 #txnForm #cancelEditBtn{min-height:40px}
 .contact-add-wrap{margin-bottom:10px}
 .contact-add-trigger{min-height:56px;gap:9px;padding:8px 11px;border-radius:13px}
@@ -1388,14 +1417,14 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .contact-add-trigger{
   width:100%;min-width:0;min-height:54px;display:flex;align-items:center;
   justify-content:center;gap:10px;padding:10px 14px;
-  border:1px solid #005A9C;border-radius:13px;
-  background:#005A9C;color:#fff;text-align:center;
-  box-shadow:0 4px 12px rgba(0,90,156,.18);
+  border:1px solid var(--accent-btn);border-radius:13px;
+  background:var(--accent-btn);color:#fff;text-align:center;
+  box-shadow:0 4px 12px rgba(39,99,159,.18);
   -webkit-tap-highlight-color:transparent;
 }
 .contact-add-trigger:hover,.contact-add-trigger.is-open{
-  border-color:#1B365D;background:#1B365D;color:#fff;
-  box-shadow:0 5px 14px rgba(0,90,156,.22);
+  border-color:var(--header-bg);background:var(--header-bg);color:#fff;
+  box-shadow:0 5px 14px rgba(39,99,159,.22);
 }
 .contact-add-trigger:active{transform:translateY(1px)}
 .contact-add-icon{
@@ -1407,10 +1436,10 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .contact-add-copy strong{font-size:.94rem;font-weight:750;line-height:1.2;color:#fff}
 .contact-add-copy small,.contact-add-chevron{display:none!important}
 [data-theme="dark"] .contact-add-trigger{
-  background:#005A9C;border-color:#60C1E5;color:#fff;
+  background:var(--accent-btn);border-color:var(--header-soft);color:#fff;
 }
 [data-theme="dark"] .contact-add-trigger:hover,
-[data-theme="dark"] .contact-add-trigger.is-open{background:#005A9C;border-color:#A0E0EF}
+[data-theme="dark"] .contact-add-trigger.is-open{background:var(--accent-btn);border-color:var(--header-soft)}
 .contact-add-panel{width:100%;min-width:0;margin-top:8px;padding:clamp(10px,2.5vw,15px)}
 .contact-add-panel input{width:100%;min-width:0}
 @media(max-width:360px){
@@ -1444,8 +1473,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .khata-stat-cell,.khata-insight-cell{min-width:0;padding:8px;border-radius:10px;background:var(--tab-bg);display:flex;flex-direction:column;gap:3px}
 .khata-stat-cell span,.khata-insight-cell>span{font-size:.67rem;color:var(--muted);line-height:1.25}
 .khata-stat-cell strong{font-size:.88rem;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
-.khata-stat-cell.is-given strong{color:var(--green,#16804a)}
-.khata-stat-cell.is-taken strong{color:var(--red,#b83232)}
+.khata-stat-cell.is-given strong{color:var(--green,#1f7a4d)}
+.khata-stat-cell.is-taken strong{color:var(--red,#bf3f3f)}
 .khata-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .khata-insight-cell strong{font-size:.82rem;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
 .khata-insight-cell small{font-size:.64rem;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
@@ -1616,11 +1645,15 @@ input,select,textarea,button{max-width:100%}
 .cm-main strong{font-size:14px;overflow-wrap:anywhere}
 .cm-main small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cm-role-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
-.cm-role-chip.role-owner{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.cm-role-chip.role-owner{background:#fdf3d7;border-color:#e3b34a;color:#8a5a0b}
 .cm-role-chip.role-admin{background:color-mix(in srgb,var(--primary) 12%,var(--bg));border-color:var(--primary);color:var(--primary)}
-.cm-role-chip.role-accountant{background:#dcfce7;border-color:#22c55e;color:#166534}
-.cm-role-chip.role-pending{background:#fef3c7;border-color:#f59e0b;color:#92400e}
-.cm-status-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;white-space:nowrap}
+.cm-role-chip.role-accountant{background:#ddf2e4;border-color:#4caf7d;color:#17603c}
+.cm-role-chip.role-pending{background:#fdf3d7;border-color:#e3b34a;color:#8a5a0b}
+.cm-status-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#fbe7e7;border:1px solid #e89a9a;color:#a83232;white-space:nowrap}
+/* v203: dark variants for the role/status chips (pehle sirf light values thay). */
+[data-theme="dark"] .cm-role-chip.role-owner,[data-theme="dark"] .cm-role-chip.role-pending{background:#3d3220;border-color:#8a6d2f;color:#f5cf6b}
+[data-theme="dark"] .cm-role-chip.role-accountant{background:#16382a;border-color:#2b7a4d;color:#7ddba8}
+[data-theme="dark"] .cm-status-chip{background:#472428;border-color:#8a4a4a;color:#ffa59e}
 .cm-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .cm-actions .member-role-select{flex:1;min-width:140px}
 .cm-actions .cd-wrap{flex:1;min-width:140px} /* v86: custom dropdown wrap member card mein bhi poori chaudi */
@@ -1764,7 +1797,7 @@ input,select,textarea,button{max-width:100%}
 /* v64: Rate Easy Khata — star picker dialog (reuses .app-dialog look). */
 .rate-stars{display:flex;gap:4px;justify-content:center;margin:20px 0 6px}
 .rate-star{font-size:36px;line-height:1;padding:2px 5px;background:none;border:0;cursor:pointer;color:var(--muted);opacity:.5}
-.rate-star.lit{color:#f59e0b;opacity:1}
+.rate-star.lit{color:#dd9a1f;opacity:1}
 .rate-star:focus-visible{outline:2px solid var(--primary);border-radius:8px}
 .rate-feedback{display:block;width:100%;min-height:84px;margin-top:14px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:15px;line-height:1.5;outline:none;resize:vertical}
 .rate-feedback:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
@@ -1776,7 +1809,7 @@ input,select,textarea,button{max-width:100%}
 .share-sheet-opt:active{transform:scale(.985)}
 .share-opt-ic{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--accent-soft);font-size:20px}
 .share-sheet-opt[data-share-kind="balance"] .share-opt-ic{background:var(--green-soft)}
-.share-sheet-opt[data-share-kind="month"] .share-opt-ic{background:color-mix(in srgb,#f59e0b 16%,var(--bg))}
+.share-sheet-opt[data-share-kind="month"] .share-opt-ic{background:color-mix(in srgb,#dd9a1f 16%,var(--bg))}
 .share-opt-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .share-opt-tx strong{font-size:15px}
 .share-opt-tx span{font-size:12.5px;color:var(--muted);line-height:1.5}
@@ -1793,8 +1826,8 @@ input,select,textarea,button{max-width:100%}
 .share-sheet-qr-box svg{display:block;width:115px;height:auto;max-width:100%}
 
 /* v113: record category / due-date / bill-photo — compact, professional */
-.txn-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--green-soft,#dcfce7);color:var(--green-dark,#15803d);font-size:.72rem;font-weight:700;letter-spacing:.02em;vertical-align:1px}
-.txn-due{display:inline-block;padding:1px 7px;border-radius:999px;background:#fff3e0;color:#8d4e00;font-size:.72rem;font-weight:700;vertical-align:1px}
+.txn-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--green-soft,#ddf2e4);color:var(--green-dark,#17603c);font-size:.72rem;font-weight:700;letter-spacing:.02em;vertical-align:1px}
+.txn-due{display:inline-block;padding:1px 7px;border-radius:999px;background:#fdf3d7;color:#8a5a0b;font-size:.72rem;font-weight:700;vertical-align:1px}
 .txn-photo-thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line);vertical-align:middle;cursor:pointer}
 .txn-photo-preview{width:100%;max-width:280px;height:140px;object-fit:cover;object-position:center;border-radius:10px;border:1px solid var(--line);margin-top:8px;display:block;cursor:pointer}
 /* v126: bill-photo picker — native "Choose file" button ki jagah styled button;
@@ -1805,7 +1838,7 @@ input,select,textarea,button{max-width:100%}
 .photo-file-name:empty{display:none}
 .photo-view-hint{margin-top:6px;font-size:.8rem}
 #txnPhoto{width:100%}
-#shareSheetOverlay .app-dialog-mark{background:linear-gradient(135deg,var(--accent-btn),#1B365D);color:#fff;box-shadow:0 6px 16px rgba(0,90,156,.35)}
+#shareSheetOverlay .app-dialog-mark{background:linear-gradient(135deg,var(--accent-btn),var(--header-bg));color:#fff;box-shadow:0 6px 16px rgba(39,99,159,.35)}
 
 /* v87: recurring rules list — compact card rows, chhoti screen par stack */
 .rec-rule{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -1833,7 +1866,7 @@ input,select,textarea,button{max-width:100%}
 .rec-how-step{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;line-height:1.45;color:var(--muted);text-align:center}
 .rec-how-num{width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:700;line-height:22px;text-align:center;flex-shrink:0}
 .rec-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:6px}
-.rec-dot.on{background:#16a34a}
+.rec-dot.on{background:#2b8a57}
 .rec-dot.off{background:#9ca3af}
 .rec-actions .btn{min-height:34px;padding:6px 12px;font-size:13px}
 @media(max-width:380px){.rec-stats{gap:6px}.rec-stat strong{font-size:14px}.rec-how{grid-template-columns:1fr;gap:6px}.rec-how-step{flex-direction:row;align-items:center;text-align:left}}
@@ -1895,18 +1928,20 @@ input,select,textarea,button{max-width:100%}
 .due-row-foot strong.pos{color:var(--green-dark)}
 .due-row-foot strong.neg{color:var(--red)}
 .due-status{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--green-soft);color:var(--green-dark)}
-.due-status.due-today{background:#fff3e0;color:#8d4e00}
-.due-status.due-over{background:#fdecea;color:var(--red)}
+.due-status.due-today{background:#fdf3d7;color:#8a5a0b}
+[data-theme="dark"] .txn-due,[data-theme="dark"] .due-status.due-today{background:#3d3220;color:#f5cf6b}
+.due-status.due-over{background:var(--red-soft);color:var(--red-dark)}
 .budget-set-row{display:flex;gap:8px;margin-bottom:8px}
 .budget-set-row input{flex:1;min-width:0}
 .budget-bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
 .budget-bar i{display:block;height:100%;background:var(--green);border-radius:6px}
-.budget-bar i.warn{background:#e6a817}
+.budget-bar i.warn{background:#d9a521}
 .budget-bar i.over{background:var(--red)}
 .budget-nums{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
 .budget-alert{font-weight:700;margin-top:8px}
 .budget-alert.ok{color:var(--green-dark)}
-.budget-alert.warn{color:#8d4e00}
+.budget-alert.warn{color:#8a5a0b}
+[data-theme="dark"] .budget-alert.warn{color:#f5cf6b}
 .budget-alert.over{color:var(--red)}
 
 /* v117: Bachat Goal + JazzCash/Easypaisa settle */
@@ -1919,8 +1954,8 @@ input,select,textarea,button{max-width:100%}
 .detail-pay{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
 .detail-pay-row{display:flex;gap:8px;margin-top:6px}
 .detail-pay-row .btn{flex:1}
-.btn-jazz{background:#e11b22;color:#fff}
-.btn-easy{background:#f7b500;color:#222}
+.btn-jazz{background:#d43d3f;color:#fff}
+.btn-easy{background:#eab616;color:#222}
 
 /* ---------- v122: full dynamic / responsive / compact audit ---------- */
 /* (A) ≤400px header: avatar/buttons chhote. (v158: naam/subtitle header se
@@ -1980,15 +2015,15 @@ input,select,textarea,button{max-width:100%}
 .map-head .page-title{margin-bottom:6px}
 .map-sub{font-size:.82rem;color:var(--muted);margin:0 0 8px;text-align:right;flex:1;min-width:140px}
 /* v155: Live location badge — map header mein chhota sabz pill + dhadakta dot */
-.map-live{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--btn-green-bg,#15803d);margin:0 0 8px}
+.map-live{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--btn-green-bg,#1e7a46);margin:0 0 8px}
 .map-live[hidden]{display:none}
-.map-live-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);animation:map-live-pulse 1.6s ease-in-out infinite}
+.map-live-dot{width:8px;height:8px;border-radius:50%;background:#3fb97a;box-shadow:0 0 0 3px rgba(63,185,122,.25);animation:map-live-pulse 1.6s ease-in-out infinite}
 @keyframes map-live-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.map-live-dot{animation:none}}
 .map-card{padding:12px}
 .map-wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 10px}
-.map-box{height:clamp(300px,58vh,460px);overflow:hidden;background:var(--surface,#e8e8e8);touch-action:none;z-index:0}
-.map-box .leaflet-container{font:inherit;background:var(--surface,#e8e8e8)}
+.map-box{height:clamp(300px,58vh,460px);overflow:hidden;background:var(--tab-bg);touch-action:none;z-index:0}
+.map-box .leaflet-container{font:inherit;background:var(--tab-bg)}
 .map-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--surface);color:var(--muted);font-size:.9rem;z-index:1000}
 .map-loading[hidden],.map-empty[hidden],.map-note-warn[hidden]{display:none}
 .map-spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:map-spin .8s linear infinite}
@@ -1998,7 +2033,7 @@ input,select,textarea,button{max-width:100%}
 .map-empty h3{margin:8px 0 4px;font-size:1rem}
 .map-empty p{margin:0 auto 12px;max-width:340px;color:var(--muted);font-size:.88rem}
 .map-empty .btn{min-width:200px}
-.map-note-warn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid var(--line);border-color:color-mix(in srgb,#f59e0b 45%,transparent);border-radius:10px;padding:8px 10px;font-size:.85rem;margin:0 0 10px}
+.map-note-warn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);background:color-mix(in srgb,#dd9a1f 12%,transparent);border:1px solid var(--line);border-color:color-mix(in srgb,#dd9a1f 45%,transparent);border-radius:10px;padding:8px 10px;font-size:.85rem;margin:0 0 10px}
 .map-note-warn .btn{flex:none}
 .map-actions{display:flex;margin:0 0 10px}
 .map-actions .btn{flex:1}
@@ -2047,11 +2082,11 @@ input,select,textarea,button{max-width:100%}
 .map-user-nophone{margin:8px 0 0;font-size:.82rem;color:var(--muted)}
 .map-user-time{margin:8px 0 0;font-size:.75rem;color:var(--muted)}
 /* v156: online status — pin par green dot + popup mein status line. */
-.map-pin-online-dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);z-index:2}
+.map-pin-online-dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#2b8a57;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);z-index:2}
 .map-user-status{margin:8px 0 0;font-size:.8rem;font-weight:700;display:flex;align-items:center;gap:6px}
 .map-user-status-dot{width:9px;height:9px;border-radius:50%;flex:none}
-.map-user-online{color:#15803d}
-.map-user-online .map-user-status-dot{background:#16a34a}
+.map-user-online{color:var(--green-dark)}
+.map-user-online .map-user-status-dot{background:#2b8a57}
 .map-user-offline{color:var(--muted)}
 .map-user-offline .map-user-status-dot{background:#9ca3af}
 /* Leaflet overrides ko harane wale scoped guarantees (specificity (0,3,1) vs Leaflet (0,1,1)): */
@@ -2079,16 +2114,14 @@ input,select,textarea,button{max-width:100%}
 .suggest-dismiss{border:0;cursor:pointer;background:transparent;color:var(--muted);font-size:.85rem;line-height:1;padding:2px 6px;border-radius:8px}
 .suggest-dismiss:hover{color:var(--ink);background:var(--surface)}
 
-/* v149: ColorHunt palette theme — deep navy header (Boss order 19 Nov 17:31 PKT).
-   Palette: #1B365D deep navy, #005A9C blue, #60C1E5 sky, #A0E0EF pale blue.
-   Contrast (computed): white on #005A9C 7.1:1, white on #1B365D 12.1:1,
-   #60C1E5 on #1B365D 5.9:1, #005A9C on #A0E0EF 4.9:1 — all >= 4.5:1.
-   Sky/pale blues NEVER pair with white text or a white background in light
-   theme — is liye light footer gradient sirf navy->blue hai (sky sirf dark
-   theme mein text ke liye). Header navy DONO themes mein waisa hi hai. */
-.app-header{background:#1B365D;border-bottom-color:#1B365D}
-.app-header .live-updating{color:#A0E0EF}
-.app-header .login-btn{color:#fff;background:#005A9C;border-color:#60C1E5}
+/* v203: lite-mood refresh — soft muted navy header (was deep navy #1B365D).
+   Palette: #33506e soft navy, #27639f friendly blue, #d9e9f7 powder blue,
+   #bcd9ef pale blue. Contrast (computed): white on #27639f 6.2:1, white on
+   #33506e 8.4:1, #bcd9ef on #33506e 5.7:1 — all >= 4.5:1. Header uses
+   --header-bg/--header-soft tokens (per theme). */
+.app-header{background:var(--header-bg);border-bottom-color:var(--header-bg)}
+.app-header .live-updating{color:var(--header-soft)}
+.app-header .login-btn{color:#fff;background:var(--accent-btn);border-color:var(--header-soft)}
 .app-header .icon-btn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
 .app-header .icon-btn.light{background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
 
@@ -2101,15 +2134,15 @@ input,select,textarea,button{max-width:100%}
    v164: asli card jaisa navy identity band (v149 palette, header jaisi navy)
    taake Khata Card profile card se alag dikhe, duplicate na lage. Safed
    text navy par (white on #1B365D 12.1:1, v149) — dono themes mein waisa hi. */
-.khata-card-preview{background:linear-gradient(135deg,#1B365D,#005A9C);border-radius:12px;padding:14px;color:#fff}
+.khata-card-preview{background:linear-gradient(135deg,var(--header-bg),var(--accent-btn));border-radius:12px;padding:14px;color:#fff}
 .khata-card-preview .map-user-top{margin-bottom:2px}
 .khata-card-preview .map-user-name{color:#fff}
 .khata-card-preview .acct-biz{display:block;color:#fff}
-.khata-card-preview .map-user-addr{color:#A0E0EF}
-.khata-card-preview .acct-bio{color:#A0E0EF}
+.khata-card-preview .map-user-addr{color:var(--header-soft)}
+.khata-card-preview .acct-bio{color:var(--header-soft)}
 .khata-card-preview .map-user-avatar{border-color:rgba(255,255,255,.65)}
 .khata-card-preview .map-user-role{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.35)}
-.khata-card-preview .map-user-role-none{background:transparent;color:#A0E0EF;border-color:transparent}
+.khata-card-preview .map-user-role-none{background:transparent;color:var(--header-soft);border-color:transparent}
 .khata-card-preview .bharosa-chip{margin-top:6px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)}
 .khata-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .khata-card-qr{margin-top:12px;text-align:center}
@@ -2165,7 +2198,7 @@ input,select,textarea,button{max-width:100%}
 .map-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-bottom:10px}
 .map-head .page-title{margin:0;flex:none}
 .map-head .map-live{margin:0 0 0 auto;order:2;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:999px;padding:3px 10px}
-[data-theme="dark"] .map-head .map-live{color:#56d364;background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.45)}
+[data-theme="dark"] .map-head .map-live{color:#7ddba8;background:rgba(92,198,147,.16);border-color:rgba(92,198,147,.45)}
 .map-head .map-sub{flex:1 1 100%;order:3;text-align:left;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Segmented control: halka track, active = solid accent + shadow. */
 .map-view-toggle{background:color-mix(in srgb,var(--line) 35%,transparent);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
@@ -2203,7 +2236,7 @@ input,select,textarea,button{max-width:100%}
 .khata-card-head h3{margin:0;font-size:.95rem}
 .khata-card-head .icon-btn{flex:none}
 .khata-card-preview{box-shadow:var(--shadow)}
-.khata-card-preview .khata-card-phone{display:block;font-size:.82rem;color:#A0E0EF;margin-top:2px;overflow-wrap:anywhere}
+.khata-card-preview .khata-card-phone{display:block;font-size:.82rem;color:var(--header-soft);margin-top:2px;overflow-wrap:anywhere}
 .khata-card-actions{display:flex;gap:8px;margin-top:10px}
 .khata-card-actions .btn{flex:1}
 #accountView .acct-shortcuts{gap:8px;margin:12px 0 0}
@@ -2247,7 +2280,7 @@ input,select,textarea,button{max-width:100%}
 .biz-badge{font-size:.78rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
 .biz-badge-ok{background:var(--green-soft);color:var(--green-dark)}
 .biz-badge-low{background:var(--red-soft);color:var(--red-dark)}
-.biz-badge-pay{background:#e8f0fe;color:#1a56db}
+.biz-badge-pay{background:var(--accent-soft);color:var(--accent)}
 .biz-admin-sub{margin:16px 0 8px;font-size:.92rem;font-weight:700}
 .biz-admin-top{margin:4px 0 12px}
 .biz-admin-open{width:100%;min-height:44px;font-size:.95rem}
@@ -2280,16 +2313,16 @@ input,select,textarea,button{max-width:100%}
 .biz-profile strong{font-size:1rem}
 .biz-profile .muted{font-size:.85rem}
 .biz-foot-note{margin-top:4px}
-[data-theme="dark"] .biz-badge-ok{background:#14301f;color:#56d364}
-[data-theme="dark"] .biz-badge-low{background:#3a1a20;color:#ff7b72}
-[data-theme="dark"] .biz-badge-pay{background:#1c2b45;color:#8ab4f8}
+[data-theme="dark"] .biz-badge-ok{background:#16382a;color:#7ddba8}
+[data-theme="dark"] .biz-badge-low{background:#472428;color:#ffa59e}
+[data-theme="dark"] .biz-badge-pay{background:#22394f;color:#82b4e8}
 
 /* ---------- v178: universal setup + reports ---------- */
 .biz-hint{font-size:.82rem;margin-top:2px}
 .biz-unit-lbl{font-size:.78rem;color:var(--muted);font-weight:600}
 .biz-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .biz-preset{border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.82rem;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;min-height:36px}
-.biz-preset.is-active{background:var(--accent,#005A9C);border-color:var(--accent,#005A9C);color:#fff}
+.biz-preset.is-active{background:var(--accent,#27639f);border-color:var(--accent,#27639f);color:#fff}
 .biz-table-wrap{overflow-x:auto;margin-top:4px}
 .biz-table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:420px}
 .biz-table th,.biz-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
@@ -2341,7 +2374,7 @@ input,select,textarea,button{max-width:100%}
 .tool-empty p{margin:0;color:var(--muted);font-size:.92rem}
 .due-row{padding:10px 12px}
 .due-row.is-over{border-left:3px solid var(--red)}
-.due-row.is-today{border-left:3px solid #e6a817}
+.due-row.is-today{border-left:3px solid #d9a521}
 .due-row-top{display:flex;align-items:center;gap:8px}
 .due-avatar{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:.8rem}
 .due-name{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}

@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v202";
+  var APP_VERSION = "v203";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -1485,7 +1485,7 @@
     for (var i = 0; i < nm.length; i++) hue = (hue * 31 + nm.charCodeAt(i)) % 360;
     var inner;
     if (avatarUrl) inner = '<span class="map-pin-avatar">' + avatarHtml(avatarUrl, initial) + "</span>";
-    else inner = '<span class="map-pin-dot" style="background:hsl(' + hue + ',65%,45%)">' + esc(initial) + "</span>";
+    else inner = '<span class="map-pin-dot" style="background:hsl(' + hue + ',55%,50%)">' + esc(initial) + "</span>";
     if (online) inner += '<span class="map-pin-online-dot" title="' + esc(tr("Online")) + '"></span>'; // v156: online pin par green dot
     return window.L.divIcon({
       className: "map-pin",
