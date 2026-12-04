@@ -9,6 +9,12 @@
 //         message; firebase-messaging-sw.js shows it, even when the app is closed)
 //       - rows with endpoint   -> web-push (VAPID) — the older path, kept as fallback
 //     Expired subs (410 / unregistered FCM token) are deleted.
+// v199: kind "remind" mode — the profile bell. No txn, no recent-record
+// check: the sender reminds the recipient about their balance. The
+// function first inserts the in-app khata_notifications row (service-role
+// key — the client-side insert is RLS-blocked) with anti-spam (an unread
+// remind from this sender already exists -> already_sent), then sends
+// the push through the same shared path.
 //
 // Env vars (Vercel dashboard, never in the repo):
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
@@ -66,65 +72,12 @@ function alreadyNotified(key) {
   return false;
 }
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") return json(res, 405, { error: "method_not_allowed" });
-  if (!SUPABASE_URL || !SERVICE_KEY) return json(res, 500, { error: "server_not_configured" });
-
-  const auth = req.headers.authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  if (!token) return json(res, 401, { error: "missing_token" });
-
-  let sender = null;
-  try {
-    const r = await fetch(SUPABASE_URL + "/auth/v1/user", {
-      headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + token }
-    });
-    if (!r.ok) return json(res, 401, { error: "bad_token" });
-    sender = await r.json();
-  } catch (e) {
-    return json(res, 502, { error: "auth_check_failed" });
-  }
-  if (!sender || !sender.id) return json(res, 401, { error: "bad_token" });
-
-  let body = {};
-  try { body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {}); } catch (e) { body = {}; }
-  const recipientId = String(body.recipientId || "");
-  const title = String(body.title || "Easy Khata").slice(0, 80);
-  const text = String(body.body || "A new record arrived.").slice(0, 200);
-  // v75: txnId — jis record par push bheja ja raha hai. Dedupe + pinned
-  // recent-record check ke liye zaroori hai (aik record → aik push).
-  const txnId = String(body.txnId || "");
-  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  // recipientId is interpolated into a PostgREST filter expression below.
-  // Accept only canonical UUID-shaped auth user IDs to prevent filter injection.
-  if (!uuidRe.test(recipientId) || recipientId === sender.id) {
-    return json(res, 400, { error: "bad_recipient" });
-  }
-  if (!uuidRe.test(txnId)) return json(res, 400, { error: "bad_txn" });
-
-  // Verify: YEHI record abhi (last 5 min) sender aur recipient ke beech
-  // bana ho. Pehle koi bhi recent record kaafi tha — ab sirf wahi txn.
-  const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-  const q = new URLSearchParams({
-    select: "id",
-    id: "eq." + txnId,
-    created_at: "gte." + since,
-    created_by: "eq." + sender.id,
-    or: "(and(payer_id.eq." + sender.id + ",receiver_id.eq." + recipientId + "),and(payer_id.eq." + recipientId + ",receiver_id.eq." + sender.id + "))",
-    limit: "1"
-  });
-  let recent = false;
-  try {
-    const r = await fetch(SUPABASE_URL + "/rest/v1/khata_transactions?" + q.toString(), {
-      headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY }
-    });
-    if (r.ok) { const rows = await r.json(); recent = Array.isArray(rows) && rows.length > 0; }
-  } catch (e) { recent = false; }
-  if (!recent) return json(res, 403, { error: "no_recent_record" });
-  // Dedupe sirf tab mark karo jab record verify ho gaya ho — warna aik
-  // ghalat/early call asli retry ko bhi rok deta.
-  if (alreadyNotified(sender.id + ":" + txnId)) return json(res, 200, { sent: 0, reason: "already_notified" });
-
+// Shared push delivery (txn mode + v199 remind mode): recipient ki
+// subscriptions parho (service-role key) aur FCM/VAPID se bhejo.
+// Returns the counts + `subscribed` (false jab recipient ki koi push
+// subscription hi na ho — txn mode is par "recipient_not_subscribed"
+// deta hai; remind mode phir bhi row-insert ki wajah se "sent" deta hai).
+async function deliverPush(recipientId, title, text) {
   // Read the recipient's subscriptions (VAPID rows + FCM token rows).
   let subs = [];
   try {
@@ -134,7 +87,7 @@ export default async function handler(req, res) {
     );
     if (r.ok) subs = await r.json();
   } catch (e) { subs = []; }
-  if (!subs.length) return json(res, 200, { sent: 0, reason: "recipient_not_subscribed" });
+  if (!subs.length) return { sent: 0, failed: 0, expired: 0, fcmSent: 0, fcmFailed: 0, fcmSkipped: 0, subscribed: false };
 
   const deleteSub = async (id) => {
     try {
@@ -188,5 +141,102 @@ export default async function handler(req, res) {
       }
     }
   }));
-  return json(res, 200, { sent: sent, failed: failed, expired: expired, fcmSent: fcmSent, fcmFailed: fcmFailed, fcmSkipped: fcmSkipped });
+  return { sent: sent, failed: failed, expired: expired, fcmSent: fcmSent, fcmFailed: fcmFailed, fcmSkipped: fcmSkipped, subscribed: true };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return json(res, 405, { error: "method_not_allowed" });
+  if (!SUPABASE_URL || !SERVICE_KEY) return json(res, 500, { error: "server_not_configured" });
+
+  const auth = req.headers.authorization || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!token) return json(res, 401, { error: "missing_token" });
+
+  let sender = null;
+  try {
+    const r = await fetch(SUPABASE_URL + "/auth/v1/user", {
+      headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + token }
+    });
+    if (!r.ok) return json(res, 401, { error: "bad_token" });
+    sender = await r.json();
+  } catch (e) {
+    return json(res, 502, { error: "auth_check_failed" });
+  }
+  if (!sender || !sender.id) return json(res, 401, { error: "bad_token" });
+
+  let body = {};
+  try { body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {}); } catch (e) { body = {}; }
+  const recipientId = String(body.recipientId || "");
+  const title = String(body.title || "Easy Khata").slice(0, 80);
+  const text = String(body.body || "A new record arrived.").slice(0, 200);
+  // v75: txnId — jis record par push bheja ja raha hai. Dedupe + pinned
+  // recent-record check ke liye zaroori hai (aik record → aik push).
+  const txnId = String(body.txnId || "");
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  // recipientId is interpolated into a PostgREST filter expression below.
+  // Accept only canonical UUID-shaped auth user IDs to prevent filter injection.
+  if (!uuidRe.test(recipientId) || recipientId === sender.id) {
+    return json(res, 400, { error: "bad_recipient" });
+  }
+  // v199: kind "remind" — dost ki profile wali ghanti. Is mein na txnId
+  // hota hai na recent record: sender sirf recipient ko balance yaad
+  // dilata hai. JWT + recipient checks upar wale hi lagte hain. Row
+  // service-role key se insert hoti hai (client-side insert RLS rokta
+  // hai — v198 ka bug), phir wahi push path chalta hai (band-app FCM
+  // bhi — v198 mein triggerPush(null txn) hamesha 400 deta tha).
+  if (String(body.kind || "") === "remind") {
+    // Anti-spam: is sender ki unread yaad-dihani pehle se ho to dobara na bhejo.
+    let hasUnread = false;
+    try {
+      const r = await fetch(
+        SUPABASE_URL + "/rest/v1/khata_notifications?select=id&user_id=eq." + encodeURIComponent(recipientId) + "&actor_id=eq." + encodeURIComponent(sender.id) + "&kind=eq.remind&is_read=eq.false&limit=1",
+        { headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY } }
+      );
+      if (r.ok) { const rows = await r.json(); hasUnread = Array.isArray(rows) && rows.length > 0; }
+    } catch (e) { hasUnread = false; }
+    if (hasUnread) return json(res, 200, { sent: 0, reason: "already_sent" });
+    // In-app row (service-role key — RLS block nahi karta). remind-cron
+    // wahi shape insert karta hai (user_id, actor_id, kind, title, body).
+    let inserted = false;
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/khata_notifications", {
+        method: "POST",
+        headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ user_id: recipientId, actor_id: sender.id, kind: "remind", title: title, body: text })
+      });
+      inserted = r.ok;
+    } catch (e) { inserted = false; }
+    if (!inserted) return json(res, 500, { error: "insert_failed" });
+    const out = await deliverPush(recipientId, title, text);
+    return json(res, 200, { sent: out.sent, failed: out.failed, expired: out.expired, fcmSent: out.fcmSent, fcmFailed: out.fcmFailed, fcmSkipped: out.fcmSkipped, reason: "sent" });
+  }
+  if (!uuidRe.test(txnId)) return json(res, 400, { error: "bad_txn" });
+
+  // Verify: YEHI record abhi (last 5 min) sender aur recipient ke beech
+  // bana ho. Pehle koi bhi recent record kaafi tha — ab sirf wahi txn.
+  const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const q = new URLSearchParams({
+    select: "id",
+    id: "eq." + txnId,
+    created_at: "gte." + since,
+    created_by: "eq." + sender.id,
+    or: "(and(payer_id.eq." + sender.id + ",receiver_id.eq." + recipientId + "),and(payer_id.eq." + recipientId + ",receiver_id.eq." + sender.id + "))",
+    limit: "1"
+  });
+  let recent = false;
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/khata_transactions?" + q.toString(), {
+      headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY }
+    });
+    if (r.ok) { const rows = await r.json(); recent = Array.isArray(rows) && rows.length > 0; }
+  } catch (e) { recent = false; }
+  if (!recent) return json(res, 403, { error: "no_recent_record" });
+  // Dedupe sirf tab mark karo jab record verify ho gaya ho — warna aik
+  // ghalat/early call asli retry ko bhi rok deta.
+  if (alreadyNotified(sender.id + ":" + txnId)) return json(res, 200, { sent: 0, reason: "already_notified" });
+
+  // Push bhejo (shared helper — v199 remind mode bhi yahi use karta hai).
+  const out = await deliverPush(recipientId, title, text);
+  if (!out.subscribed) return json(res, 200, { sent: 0, reason: "recipient_not_subscribed" });
+  return json(res, 200, { sent: out.sent, failed: out.failed, expired: out.expired, fcmSent: out.fcmSent, fcmFailed: out.fcmFailed, fcmSkipped: out.fcmSkipped });
 }

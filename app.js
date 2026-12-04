@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v198";
+  var APP_VERSION = "v199";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -5753,14 +5753,14 @@
     if (appToastTimer) clearTimeout(appToastTimer);
     appToastTimer = setTimeout(function () { el.hidden = true; }, 2600);
   }
-  // v198: dost ki profile (detail) header wali ghanti — tap par us dost ko
-  // wahi real-time yaad-dihani jaye jo v193/v194 reminder bhejta hai:
-  // khata_notifications row (kind "remind", wahi title/body) + triggerPush
-  // (v194 client jaisa — /api/notify bina txn ke 400 deta hai, is liye
-  // band-app push is raaste se nahi aata; khula app foran popup dikhata
-  // hai — Realtime + loadNotifs — aur band app mein row + badge milta hai).
-  // Bell bhejte waqt disabled rehti hai (double-tap se duplicate nahi);
-  // sendRemindNotif ki anti-spam (unread reminder ho to skip) bhi lagti hai.
+  // v199: ghanti ab server se bhejti hai — POST /api/notify
+  // {kind:"remind"} (service-role key se row insert + push). v198 ka
+  // client-side sb() insert RLS ne roka tha ("Notification nahi ja saki"),
+  // aur triggerPush(null txn) par /api/notify 400 deta tha — dono ab
+  // theek hain: khuli app ko foran popup (Realtime + loadNotifs), band
+  // app ko FCM push + row. Bell bhejte waqt disabled rehti hai
+  // (double-tap se duplicate nahi); server ki anti-spam (unread reminder
+  // ho to already_sent) bhi lagti hai.
   function sendDetailBellNotif() {
     var id = detailPersonId;
     if (!id) return;
@@ -5774,16 +5774,21 @@
     if (btn && btn.disabled) return; // double-tap guard
     if (btn) btn.disabled = true;
     var text = autoRemindTextFor(id, s.net);
-    sendRemindNotif(id, text, function (result) {
+    if (!session || !session.access_token) { if (btn) btn.disabled = false; showAppToast(tr("Notification nahi ja saki — dobara try karein")); return; }
+    fetch("/api/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ kind: "remind", recipientId: id, title: myName() + " ne yaad dilaya", body: text })
+    }).then(function (res) {
+      return res.json().then(function (b) { return { ok: res.ok, body: b || {} }; }).catch(function () { return { ok: res.ok, body: {} }; });
+    }).then(function (r) {
       if (btn) btn.disabled = false;
-      if (result === "sent") {
-        showAppToast(tr("Notification bhej di gayi"));
-        triggerPush(id, myName() + " ne yaad dilaya", text, null);
-      } else if (result === "skipped") {
-        showAppToast(tr("Pehle se aik yaad-dihani bheji hui hai"));
-      } else {
-        showAppToast(tr("Notification nahi ja saki — dobara try karein"));
-      }
+      if (r.ok && r.body && r.body.reason === "already_sent") showAppToast(tr("Pehle se aik yaad-dihani bheji hui hai"));
+      else if (r.ok && r.body && (r.body.sent > 0 || r.body.reason === "sent")) showAppToast(tr("Notification bhej di gayi"));
+      else showAppToast(tr("Notification nahi ja saki — dobara try karein"));
+    }).catch(function () {
+      if (btn) btn.disabled = false;
+      showAppToast(tr("Notification nahi ja saki — dobara try karein"));
     });
   }
   // v180: auto yaad-dihani (Boss order 25 Nov 14:33 PKT).
