@@ -19,6 +19,8 @@
   --accent:#005A9C;
   --primary:#005A9C;
   --accent-soft:#A0E0EF;
+  /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
+  --accent-glow:rgba(0,90,156,.45);
   /* developer-credit gradient (light theme: navy -> blue; v149 palette) */
   --credit-1:#1B365D;
   --credit-2:#005A9C;
@@ -59,6 +61,8 @@
   --accent:#58a6ff;
   --primary:#58a6ff;
   --accent-soft:#1B365D;
+  /* v202: heartbeat glow colour — dark theme. */
+  --accent-glow:rgba(88,166,255,.50);
   /* developer-credit gradient (dark theme: sky -> pale -> sky; v149 palette) */
   --credit-1:#60C1E5;
   --credit-2:#A0E0EF;
@@ -765,6 +769,18 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 @keyframes adminflash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:var(--shadow)}}
 .txn-flash{animation:txnflash 1.8s ease}
 @keyframes txnflash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
+/* v202: new-record heartbeat — slow glow, then dim, slow, like a heartbeat
+   (gentle double-beat, then a long rest; ~2.6s cycle, infinite). Box-shadow
+   only, so it never fights the one-shot .txn-flash background animation
+   and never re-triggers layout. New rows also keep a soft static tint, so
+   "new" stays visible when the animation is off (reduced-motion) and after
+   the arrival flash fades. .drow has no shadow of its own; .person keeps
+   its card shadow at rest, so each gets its own keyframes. */
+.drow-new{background:var(--accent-soft);animation:heartbeat 2.6s ease-in-out infinite}
+.person-new{background:var(--accent-soft);animation:heartbeat-card 2.6s ease-in-out infinite}
+@keyframes heartbeat{0%,100%{box-shadow:0 0 0 0 transparent}12%{box-shadow:0 0 16px 3px var(--accent-glow)}24%{box-shadow:0 0 4px 0 transparent}36%{box-shadow:0 0 12px 2px var(--accent-glow)}55%{box-shadow:0 0 0 0 transparent}}
+@keyframes heartbeat-card{0%,100%{box-shadow:var(--shadow)}12%{box-shadow:var(--shadow),0 0 16px 3px var(--accent-glow)}24%{box-shadow:var(--shadow)}36%{box-shadow:var(--shadow),0 0 12px 2px var(--accent-glow)}55%{box-shadow:var(--shadow)}}
+@media (prefers-reduced-motion:reduce){.drow-new,.person-new{animation:none}}
 .admin-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:.8rem;font-weight:650}
 .admin-kpi-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:1.05rem;background:var(--accent-soft);color:var(--accent)}
 .admin-kpi-icon.green{background:var(--green-soft);color:var(--green)}
@@ -911,6 +927,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   --accent:#005A9C;
   --primary:#005A9C;
   --accent-soft:#A0E0EF;
+  /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
+  --accent-glow:rgba(0,90,156,.45);
   --accent-btn:#005A9C;
   --green:#167443;
   --green-dark:#12643a;
@@ -944,6 +962,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   --accent:#58a6ff;
   --primary:#58a6ff;
   --accent-soft:#1B365D;
+  /* v202: heartbeat glow colour — dark theme. */
+  --accent-glow:rgba(88,166,255,.50);
   --accent-btn:#005A9C;
   --green:#3fb950;
   --green-dark:#56d364;

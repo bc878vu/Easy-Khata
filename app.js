@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v201";
+  var APP_VERSION = "v202";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -6306,6 +6306,19 @@
       return;
     }
     var html = "";
+    // v202: heartbeat — a friend's row pulses when they have at least one
+    // record created in the last 24h (one pass over this workspace's txns).
+    var newByPerson = {};
+    (function () {
+      var meId = myId();
+      balanceTxns().forEach(function (t) {
+        if (!isNewTxn(t)) return;
+        var other = null;
+        if (t.payer_id === meId) other = t.receiver_id;
+        else if (t.receiver_id === meId) other = t.payer_id;
+        if (other) newByPerson[other] = true;
+      });
+    })();
     var hideAmounts = balanceHidden(); // v76: eye on ho to DOST list ki raqam bhi chhupi
     ids.forEach(function (id) {
       var p = map[id];
@@ -6320,7 +6333,7 @@
         if (dukaanMode) limitHtml += '<span class="p-limit">Limit: ' + esc(fmtRs(p.credit_limit)) + "</span>";
         if (net > p.credit_limit) limitHtml += '<span class="p-limit-warn">\u26A0\uFE0F Limit se zyada</span>';
       }
-      html += '<button class="person" type="button" data-person="' + esc(id) + '">' +
+      html += '<button class="person' + (newByPerson[id] ? ' person-new' : '') + '" type="button" data-person="' + esc(id) + '">' +
         '<span class="p-avatar">' + avatarHtml(p.avatar_url, initials(p.name)) + '</span>' +
         '<span class="p-main"><span class="p-name">' + esc(p.name) + (p.manual ? ' <span class="tag-manual">' + tr("Manual") + '</span>' : '') + '</span>' +
         '<span class="p-last">' + esc(last) + limitHtml + '</span></span>' +
@@ -6946,6 +6959,18 @@
     }
     renderDetailTxns(list);
   }
+  // v202: new-record heartbeat — a record counts as "new" while it was
+  // created within the last 24 hours (deterministic, no server change,
+  // no seen-tracking). Every such record pulses until it ages out.
+  // Exactly 24h old (or older, or future-dated) is NOT new.
+  var NEW_TXN_WINDOW_MS = 24 * 60 * 60 * 1000;
+  function isNewTxn(t, nowMs) {
+    if (!t || !t.created_at) return false;
+    var ts = Date.parse(t.created_at);
+    if (isNaN(ts)) return false;
+    var now = (typeof nowMs === "number" ? nowMs : Date.now());
+    return ts <= now && (now - ts) < NEW_TXN_WINDOW_MS;
+  }
   function renderDetailTxns(list) {
     var me = myId();
     if (!list.length) {
@@ -6990,7 +7015,7 @@
         // normal view mein aam user hai — isAdmin() branch hata di gayi.
         btns = '<span class="t-btns"><button class="btn-danger" type="button" data-del="' + esc(t.id) + '">Delete</button></span>';
       }
-      html += '<div class="drow" data-txn-id="' + esc(t.id) + '">' +
+      html += '<div class="drow' + (isNewTxn(t) ? ' drow-new' : '') + '" data-txn-id="' + esc(t.id) + '">' +
         '<div class="d-time"><span class="d-ico ' + (iGave ? "up" : "down") + '">' + (iGave ? "↑" : "↓") + '</span>' +
         '<div><div class="d-date">' + esc(fmtDateLong(t.txn_date)) + (timeStr ? " · " + esc(timeStr) : "") + '</div>' +
         '<div class="d-note">' + esc(t.note || tr("Food")) + txnExtraMarkup(t, false) + '</div>' +
