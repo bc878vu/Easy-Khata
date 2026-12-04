@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v211";
+  var APP_VERSION = "v212";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -653,7 +653,15 @@
       return hh + ":" + m + " " + ap;
     } catch (e) { return ""; }
   }
+  // v212: peopleMap aik renderAll pass mein 4 dafa chalta tha (renderSummary,
+  // renderPeople + 2 aur jagah) — har dafa poore txns par aggregation. Cache
+  // SIRF aik synchronous renderAll pass ke andar zinda rehta hai (try/finally
+  // mein band hota hai) — is liye kabhi stale balance nahi dikha sakta: pass
+  // khatam hote hi cache mita diya jata hai, aur pass ke bahar har call
+  // dobara compute karti hai.
+  var _pmCache = null, _pmActive = false;
   function peopleMap() {
+    if (_pmActive && _pmCache) return _pmCache;
     // Shared per-person totals (given/taken + first/last transaction date).
     var me = myId();
     var map = {};
@@ -712,6 +720,7 @@
       map[id].taken = moneyFromMinor(map[id].takenMinor);
       map[id].net = moneyFromMinor(map[id].givenMinor - map[id].takenMinor);
     });
+    if (_pmActive) _pmCache = map; // v212: isi renderAll pass ke liye yaad rakho
     return map;
   }
   // v154: is shakhs ki contact row dhoondo — purani rows ki id hi profile
@@ -2132,6 +2141,17 @@
       enterGuestMode();
       return;
     }
+    // v212: BOOT KABHI NETWORK PAR NA ATKE — session ho to home screen foran
+    // dikhao (showApp + loadAll cache-first), auth check peeche se background
+    // mein chale. Pehle: /auth/v1/user (60s timeout) ka jawab aane tak splash
+    // hi rehta tha — slow/offline link par app 60s tak "loading" lagta tha
+    // (6s fallback sirf splash chhupata tha, peeche login screen hoti thi).
+    // loadAll khud cache-first paint karta hai aur offline ko sambhalta hai
+    // (cache na ho to bhi khaali/offline state render hoti hai), is liye
+    // network fail par bhi home screen khulti hai — splash par atakna namumkin.
+    showApp();
+    loadAll();
+    maybeShowPinLock(); // v78: PIN set ho to lock screen (pehle — v190)
     // v137: boot check bhi 25s budget par — 8s par slow link par har reopen
     // session check fail karta tha. v138: 60s (AUTH_TIMEOUT_MS) — 0.07 KB/s
     // par 25s mein TLS hi poora nahi hota.
@@ -2149,34 +2169,22 @@
       throw new Error("expired");
     }).then(function (user) {
       if (user && session) { session.user = user; saveSession(session); }
-      showApp();
-      loadAll();
-      maybeShowPinLock(); // v78: purani session restore — PIN set ho to lock screen
+      // v212: app pehle se khula hai — dobara showApp/loadAll nahi (loadAll
+      // khud background mein taaza kar chuka hai).
       openPendingCommunityOnboarding(); // signup email confirmation ke baad bhi group setup khule
       // v74: refresh par dobara offer NAHI — sirf login/signup ke waqt (afterAuth).
     }).catch(function (e) {
       // v24.8: network fail (offline) session EXPIRE nahi hota — sirf
-      // "expired" (401 / refresh fail) par session wipe + guest. Offline
-      // ho aur cache ho to apna hisaab cache se dikhao (loadAll khud cache
-      // fallback karta hai); cache na ho to hi guest fallback.
+      // "expired" (401 / refresh fail) par session wipe + guest.
       if (e && e.message === "expired") {
         saveSession(null);
         enterGuestMode();
         return;
       }
-      if (session && session.access_token && loadCache()) {
-        showApp();
-        loadAll();
-        maybeShowPinLock(); // v78: offline cache boot — PIN set ho to lock screen
-        return;
-      }
-      // v137: network/timeout fail par session WIPE MAT KARO — sirf "expired"
-      // (server ne 401 + refresh bhi reject kiya) par wipe hota hai (upar).
-      // enterGuestMode() khud saveSession(null) karta hai (v71 privacy), is
-      // liye yahan guest NAHI — login screen dikhao; session localStorage
-      // mein mehfooz rehta hai, dobara kholne par wahi session retry hoga.
-      showAuth();
-      setAuthMsg("Internet slow hai — dobara koshish karein.", false);
+      // v212: app pehle se khula hai (cache ya offline state) — network fail
+      // par kuch na karo; loadAll khud offline badge + message dikhata hai.
+      // Session localStorage mein mehfooz rehta hai, dobara kholne par wahi
+      // session retry hoga. (Pehle yahan login screen dikhti thi.)
     });
   }
 
@@ -3175,6 +3183,9 @@
     renderTxnFilterOptions();
   }
   function renderAll() {
+    // v212: aik pass mein peopleMap aik dafa compute ho (neeche _pmActive).
+    _pmActive = true; _pmCache = null;
+    try {
     lockedCache = computeLockedIds(); // settled-history lock map, fresh on every data change
     renderSummary();
     renderMonthStats();
@@ -3199,6 +3210,7 @@
     openPendingCard(); // v151: ?card= link se aaya ho to Khata Card kholo (aik dafa)
     try { if (wizardOpen) renderWizardCard(); } catch (e) {} // v208: zaban badle to khula wizard bhi nayi zaban mein
     try { maybeShowWizard(); } catch (e) {} // v208: pehli dafa — naya user ho to wizard (kabhi crash nahi)
+    } finally { _pmActive = false; _pmCache = null; } // v212: pass khatam — cache foran mitao
   }
 
   /* ---------- notifications ---------- */
@@ -6054,21 +6066,42 @@
       confirmRecordSaved(tr("Hisaab barabar ho gaya!"), saveSuccessDetailText(tr("%1 se hisaab barabar — %2"), profileName(id), fmtRs(amount)));
       return;
     }
+    // v212: OPTIMISTIC SETTLE — settlement record foran dikhao (unshift +
+    // renderAll — settled-lock bhi foran lagta hai, guest path jaisa), POST
+    // peeche se. Pehle: POST + loadAll ke baad hi "Settled" nazar aata tha.
+    txns.unshift(Object.assign({ created_at: new Date().toISOString() }, body));
+    saveCache();
+    renderAll();
+    setPeopleMsg(tr("Hisaab barabar ho gaya!"), true);
+    confirmRecordSaved(tr("Hisaab barabar ho gaya!"), saveSuccessDetailText(tr("%1 se hisaab barabar — %2"), profileName(id), fmtRs(amount)));
     sb("khata_transactions", { method: "POST", prefer: "return=representation", body: body })
       .then(function (res) {
         if (!res.ok) {
-          if(isTransientResponse(res)){markConnectionIssue();offlineTxnInsert(body);setPeopleMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + ". " + tr("Hisaab phone mein save ho gaya; thodi der mein khud update ho jayega."),true);confirmRecordSaved(tr("Hisaab barabar ho gaya!"), saveSuccessDetailText(tr("%1 se hisaab barabar — %2"), profileName(id), fmtRs(amount)));return;}
+          if(isTransientResponse(res)){
+            markConnectionIssue();
+            // v212: row pehle se local hai — sirf outbox mein queue karo.
+            queueOp({ key: newUuid(), op: "insert", table: "khata_transactions", id: body.id, body: body, ts: Date.now() });
+            saveCache();
+            setPeopleMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + ". " + tr("Hisaab phone mein save ho gaya; thodi der mein khud update ho jayega."), true);
+            return;
+          }
+          // v212: rollback — settlement record wapas lo (lock bhi khul jayega).
+          txns = txns.filter(function (x) { return x.id !== body.id; });
+          saveCache();
+          renderAll();
           setPeopleMsg(tr("Hisaab barabar nahi ho saka") + saveErrDetail(res) + " — " + tr("dobara try karein."), false); return;
         }
         var created = res.body && res.body[0];
-        if (created) { triggerPush(id, tr("Hisaab barabar ho gaya"), notifBodyFor(created, id), created.id, "settle"); }
-        setPeopleMsg(tr("Hisaab barabar ho gaya!"), true);
-        confirmRecordSaved(tr("Hisaab barabar ho gaya!"), saveSuccessDetailText(tr("%1 se hisaab barabar — %2"), profileName(id), fmtRs(amount)));
-        loadAll();
+        if (created) {
+          for (var j = 0; j < txns.length; j++) { if (txns[j].id === body.id) { txns[j] = created; break; } }
+          saveCache();
+          triggerPush(id, tr("Hisaab barabar ho gaya"), notifBodyFor(created, id), created.id, "settle");
+        }
       }).catch(function () {
-        offlineTxnInsert(body);
+        // v212: network fail = aarzi — row local rehti hai, sirf queue karo.
+        queueOp({ key: newUuid(), op: "insert", table: "khata_transactions", id: body.id, body: body, ts: Date.now() });
+        saveCache();
         setPeopleMsg(tr("Hisaab save ho gaya. Internet aate hi update ho jayega."), true);
-        confirmRecordSaved(tr("Hisaab barabar ho gaya!"), saveSuccessDetailText(tr("%1 se hisaab barabar — %2"), profileName(id), fmtRs(amount)));
       });
   }
   function shareAll() {
@@ -12144,7 +12177,11 @@
     ids.forEach(function (id, idx) {
       var net = calc.nets[idx];
       if (!net.netMinor) return; // hissa barabar — koi record nahi
-      jobs.push({ id: id, netMinor: net.netMinor, paidMinor: net.paidMinor, shareMinor: net.shareMinor });
+      var amt = moneyFromMinor(Math.abs(net.netMinor));
+      jobs.push({ id: id, netMinor: net.netMinor, paidMinor: net.paidMinor, shareMinor: net.shareMinor,
+        recBody: { id: newUuid(), workspace_id: currentWorkspaceId,
+          payer_id: net.netMinor > 0 ? me : id, receiver_id: net.netMinor > 0 ? id : me, amount: amt,
+          note: note, txn_date: date, category: category || null, created_by: me } }); // v113
     });
     btn.disabled = true;
     if (!jobs.length) {
@@ -12154,33 +12191,48 @@
       confirmRecordSaved(tr("Record save ho gaya!"), tr("Sab ne apna hissa de diya — koi udhaar nahi bana."));
       return;
     }
+    // v212: OPTIMISTIC SPLIT — saare records foran dikhao (unshift + renderAll),
+    // POSTs peeche se, aik aik karke. Pehle: har POST + aakhir mein loadAll —
+    // doston ko apna hissa sab POSTs + reload ke baad hi nazar aata tha.
+    jobs.forEach(function (job) { txns.unshift(Object.assign({ created_at: new Date().toISOString() }, job.recBody)); });
+    saveCache();
+    renderAll();
+    resetTxnForm();
+    setTxnMsg(jobs.length + " records save ho gaye (barabar baant diye)!", true);
+    confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(amount)));
+    btn.disabled = false;
     var done = 0, failed = 0, i = 0, offlineSaved = false;
     function next() {
       if (i >= jobs.length) {
-        btn.disabled = false;
-        // v68: loadAll() pehle — woh shuru mein txnMsg saaf karta hai,
-        // is liye confirmation message us ke BAAD lagao, warna foran mit jata hai.
-        loadAll();
         if (failed) setTxnMsg(done + " records save ho gaye, " + failed + " fail — dobara check karein.", false);
-        else if (offlineSaved) { setTxnMsg(jobs.length + " records phone mein save ho gaye. Internet aate hi update ho jayenge!", true); resetTxnForm(); confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(amount))); }
-        else { setTxnMsg(jobs.length + " records save ho gaye (barabar baant diye)!", true); resetTxnForm(); confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(amount))); }
+        else if (offlineSaved) setTxnMsg(jobs.length + " records phone mein save ho gaye. Internet aate hi update ho jayenge!", true);
         return;
       }
       var job = jobs[i++];
-      var amt = moneyFromMinor(Math.abs(job.netMinor));
-      var recBody = {
-        id: newUuid(), workspace_id: currentWorkspaceId,
-        payer_id: job.netMinor > 0 ? me : job.id, receiver_id: job.netMinor > 0 ? job.id : me, amount: amt,
-        note: note, txn_date: date, category: category || null, created_by: me // v113
-      };
+      var recBody = job.recBody;
       sb("khata_transactions", { method: "POST", prefer: "return=representation", body: recBody }).then(function (res) {
-        if (res.ok) { done++; var created = res.body && res.body[0]; if (created) { var body = splitNotifBodyFor(created, job.id, job.paidMinor, job.shareMinor, totalMinor); triggerPush(job.id, myName() + " ne record add kiya", body, created.id, "record"); } }
-        else failed++;
+        if (res.ok) {
+          done++;
+          var created = res.body && res.body[0];
+          if (created) {
+            for (var j = 0; j < txns.length; j++) { if (txns[j].id === recBody.id) { txns[j] = created; break; } }
+            saveCache();
+            var body = splitNotifBodyFor(created, job.id, job.paidMinor, job.shareMinor, totalMinor);
+            triggerPush(job.id, myName() + " ne record add kiya", body, created.id, "record");
+          }
+        } else {
+          failed++;
+          // v212: rollback — is dost ka optimistic record wapas lo.
+          txns = txns.filter(function (x) { return x.id !== recBody.id; });
+          saveCache();
+          renderAll();
+        }
         next();
       })
       .catch(function () {
-        // Network error: record offline save karein, sync baad mein hoga.
-        offlineTxnInsert(recBody);
+        // Network error: row pehle se local hai — sirf outbox mein queue karo.
+        queueOp({ key: newUuid(), op: "insert", table: "khata_transactions", id: recBody.id, body: recBody, ts: Date.now() });
+        saveCache();
         done++;
         offlineSaved = true;
         next();
@@ -12342,52 +12394,80 @@
     }
     if (editingId) {
       var editId = editingId;
+      // v212: optimistic edit — purani values snapshot lo, tabdeeli foran
+      // dikhao (applyTxnUpdateLocal: saveCache + renderAll), PATCH peeche se.
+      // Kamyabi par loadAll NAHI (pehle poora reload hota tha); sakht ghalti
+      // par purani values wapas (rollback) + user ko batao.
+      var gtEdit = null;
+      txns.forEach(function (x) { if (x.id === editId) gtEdit = x; });
+      var oldBody = gtEdit ? { payer_id: gtEdit.payer_id, receiver_id: gtEdit.receiver_id, amount: gtEdit.amount, note: gtEdit.note, txn_date: gtEdit.txn_date, category: gtEdit.category, due_date: gtEdit.due_date, photo: gtEdit.photo } : null;
+      if (gtEdit) applyTxnUpdateLocal(editId, body);
+      resetTxnForm();
+      setTxnMsg("Record update ho gaya!", true);
+      confirmRecordSaved(tr("Record update ho gaya!"), saveDetail);
+      btn.disabled = false;
       sb("khata_transactions?id=eq." + encodeURIComponent(editId), { method: "PATCH", prefer: "return=minimal", body: body })
         .then(function (res) {
-          btn.disabled = false;
           if (!res.ok) {
-            if(isTransientResponse(res)){markConnectionIssue();offlineTxnUpdate(editId,body);resetTxnForm();setTxnMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Tabdeeli phone mein save ho gayi; thodi der mein khud update ho jayegi.",true);confirmRecordSaved(tr("Record update ho gaya!"), saveDetail);btn.disabled=false;return;}
+            if(isTransientResponse(res)){markConnectionIssue();offlineTxnUpdate(editId,body);setTxnMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Tabdeeli phone mein save ho gayi; thodi der mein khud update ho jayegi.",true);return;}
+            if (gtEdit && oldBody) applyTxnUpdateLocal(editId, oldBody); // v212: rollback
             setTxnMsg("Tabdeeli save nahi hui" + saveErrDetail(res) + " — dobara try karein.", false); return;
           }
-          resetTxnForm();
-          loadAll(); // v68: pehle — yeh txnMsg saaf karta hai
-          setTxnMsg("Record update ho gaya!", true);
-          confirmRecordSaved(tr("Record update ho gaya!"), saveDetail);
+          if (!gtEdit) loadAll(); // v212: record local state mein tha hi nahi (doosre device se) — taaza data lao
         }).catch(function () {
-          btn.disabled = false;
           offlineTxnUpdate(editId, body);
-          resetTxnForm();
           setTxnMsg("Tabdeeli save ho gayi. Internet aate hi update ho jayegi.", true);
-          confirmRecordSaved(tr("Record update ho gaya!"), saveDetail);
         });
       return;
     }
-    sb("khata_transactions", { method: "POST", prefer: "return=representation", body: Object.assign({ id: recId }, body) })
+    // v212: OPTIMISTIC SAVE — record tap karte hi foran dikhao (unshift +
+    // saveCache + renderAll, bilkul guest path jaisa), POST peeche se sync ho.
+    // Pehle: POST (600ms–2s) + loadAll (poora reload) ke baad hi record
+    // nazar aata tha. Ab: ~30ms mein dikhta hai. Kamyabi par loadAll NAHI —
+    // server row usi id se local row mein merge hoti hai. Aarzi ghalti
+    // (offline/timeout) par record phone mein rehta hai + outbox mein queue
+    // hota hai (flushOutbox baad mein bhejta hai). Sakht ghalti (400/403)
+    // par record wapas liya jata hai (rollback) + user ko bataya jata hai.
+    var optimistic = Object.assign({ id: recId, created_at: new Date().toISOString() }, body);
+    txns.unshift(optimistic);
+    saveCache();
+    renderAll();
+    maybeCreateRecurringRule(body); // v87: repeat tick ho to rule bane
+    clearRepeatBox();
+    $("txnAmount").value = "";
+    $("txnNote").value = "";
+    clearTxnExtraFields(); // v113
+    setTxnMsg("Record save ho gaya!", true);
+    confirmRecordSaved(tr("Record save ho gaya!"), saveDetail);
+    btn.disabled = false;
+    sb("khata_transactions", { method: "POST", prefer: "return=representation", body: optimistic })
       .then(function (res) {
-        btn.disabled = false;
         if (!res.ok) {
-          if(isTransientResponse(res)){markConnectionIssue();offlineTxnInsert(Object.assign({id:recId},body));maybeCreateRecurringRule(body);clearRepeatBox();$("txnAmount").value="";$("txnNote").value="";clearTxnExtraFields();setTxnMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Record phone mein save ho gaya; thodi der mein khud update ho jayega.",true);confirmRecordSaved(tr("Record save ho gaya!"), saveDetail);btn.disabled=false;return;}
+          if(isTransientResponse(res)){
+            markConnectionIssue();
+            // v212: row pehle se local hai — sirf outbox mein queue karo (offlineTxnInsert dobara unshift kar deta, duplicate ban jata).
+            queueOp({ key: newUuid(), op: "insert", table: "khata_transactions", id: recId, body: optimistic, ts: Date.now() });
+            saveCache();
+            setTxnMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Record phone mein save ho gaya; thodi der mein khud update ho jayega.", true);
+            return;
+          }
+          // v212: rollback — optimistic record wapas lo, user ko batao.
+          txns = txns.filter(function (x) { return x.id !== recId; });
+          saveCache();
+          renderAll();
           setTxnMsg("Record save nahi hua" + saveErrDetail(res) + " — dobara try karein.", false); return;
         }
         var created = res.body && res.body[0];
-        if (created) { triggerPush(person, myName() + " ne record add kiya", notifBodyFor(created, person), created.id, "record"); }
-        $("txnAmount").value = "";
-        $("txnNote").value = "";
-        clearTxnExtraFields(); // v113
-        maybeCreateRecurringRule(body); // v87: repeat tick ho to rule bane
-        clearRepeatBox();
-        loadAll(); // v68: pehle — yeh txnMsg saaf karta hai
-        setTxnMsg("Record save ho gaya!", true);
-        confirmRecordSaved(tr("Record save ho gaya!"), saveDetail);
+        if (created) {
+          for (var j = 0; j < txns.length; j++) { if (txns[j].id === recId) { txns[j] = created; break; } }
+          saveCache();
+          triggerPush(person, myName() + " ne record add kiya", notifBodyFor(created, person), created.id, "record");
+        }
       }).catch(function () {
-        btn.disabled = false;
-        offlineTxnInsert(Object.assign({ id: recId }, body));
-        maybeCreateRecurringRule(body); // v87: offline bhi rule queue ho
-        clearRepeatBox();
-        $("txnAmount").value = "";
-        $("txnNote").value = "";
+        // v212: network fail = aarzi — row local rehti hai, sirf queue karo.
+        queueOp({ key: newUuid(), op: "insert", table: "khata_transactions", id: recId, body: optimistic, ts: Date.now() });
+        saveCache();
         setTxnMsg("Record save ho gaya. Internet aate hi update ho jayega.", true);
-        confirmRecordSaved(tr("Record save ho gaya!"), saveDetail);
       });
   }
 
@@ -12511,7 +12591,11 @@
   $("headerTitleBtn").addEventListener("click", function () { showView("khata"); window.scrollTo(0, 0); }); // v168: header title → Ledger home
   $("navAdminBtn").addEventListener("click", showAdminView);
   $("adminBackBtn").addEventListener("click", function () { showView("account"); });
-  $("peopleSearch").addEventListener("input", function (e) { peopleSearchText = e.target.value; renderPeople(); renderSuggestions(); }); // v147: search karte waqt suggestions chhup jati hain
+  // v212: search type karte waqt har keystroke par poori list dobara render
+  // hoti thi — tez type karne par bekaar renders. 120ms debounce: rukne par
+  // aik dafa render ho (list wahi, bas kam kaam).
+  var peopleSearchTimer = null;
+  $("peopleSearch").addEventListener("input", function (e) { peopleSearchText = e.target.value; if (peopleSearchTimer) clearTimeout(peopleSearchTimer); peopleSearchTimer = setTimeout(function () { peopleSearchTimer = null; renderPeople(); renderSuggestions(); }, 120); }); // v147: search karte waqt suggestions chhup jati hain
   $("detailBackBtn").addEventListener("click", function () { showView("khata"); });
   // v152: History — All Records kholo (taaza render) / wapas Khata par jao. (v150 correction: doston ki list main page par wapas, History mein sirf records.)
   $("historyJumpBtn").addEventListener("click", function () { showView("history"); renderTxnFilterOptions(); renderTxns(); });
@@ -12746,7 +12830,8 @@
   $("cropOverlay").addEventListener("click", function (e) { if (e.target === $("cropOverlay")) closeCropEditor(); });
   cropWireDrag();
   window.addEventListener("resize", function () { if (cropState) cropApply(); });
-  $("txnSearch").addEventListener("input", function (e) { txnSearchText = e.target.value; renderTxns(); });
+  var txnSearchTimer = null; // v212: debounce (upar peopleSearch jaisa)
+  $("txnSearch").addEventListener("input", function (e) { txnSearchText = e.target.value; if (txnSearchTimer) clearTimeout(txnSearchTimer); txnSearchTimer = setTimeout(function () { txnSearchTimer = null; renderTxns(); }, 120); });
   $("txnFilterPerson").addEventListener("change", function (e) { txnFilterPerson = e.target.value; renderTxns(); });
   // Live date filters (v21): date chunte hi list update ho — change ke saath
   // input bhi sunte hain, taaki date picker ke har badlav par filter chal jaye.
@@ -12808,7 +12893,8 @@
     var del = e.target.closest ? e.target.closest("[data-admin-txn-del]") : null;
     if (del) adminDeleteTxn(del.getAttribute("data-admin-txn-del"));
   });
-  $("adminUserSearch").addEventListener("input",function(e){adminUserSearchText=e.target.value||"";adminUserShown=20;renderAdminUserList();});
+  var adminUserSearchTimer = null; // v212: debounce (upar jaisa)
+  $("adminUserSearch").addEventListener("input",function(e){adminUserSearchText=e.target.value||"";adminUserShown=20;if(adminUserSearchTimer)clearTimeout(adminUserSearchTimer);adminUserSearchTimer=setTimeout(function(){adminUserSearchTimer=null;renderAdminUserList();},120);});
   $("adminUserStatus").addEventListener("change",function(e){adminUserStatusFilter=e.target.value||"all";adminUserShown=20;renderAdminUserList();});
   $("adminUserSort").addEventListener("change",function(e){adminUserSortMode=e.target.value||"recent";adminUserShown=20;renderAdminUserList();});
   $("adminRefreshBtn").addEventListener("click",function(){loadAll();renderAdmin();});
