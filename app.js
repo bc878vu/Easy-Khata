@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v199";
+  var APP_VERSION = "v200";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -929,7 +929,7 @@
     notifFirstLoad = true;
     loadNotifs();
     syncRemindPrefToServer(); // v193: server ko batao reminder ON hai ya OFF (toggle ka mirror)
-    refreshPushState().then(function () { autoEnablePush(); armPushGestureRetry(); });
+    refreshPushState().then(function () { autoEnablePush(false); armPushGestureRetry(); });
     setupRealtime();
     try {
       var view = new URLSearchParams(window.location.search).get("view");
@@ -2704,8 +2704,7 @@
               var other = op.body.payer_id === myId() ? op.body.receiver_id : op.body.payer_id;
               if (other && other !== myId()) {
                 var isSettle = String(op.body.note || "").indexOf("Settled up") === 0;
-                sendNotif(other, isSettle ? "settle" : "record", op.body);
-                triggerPush(other, isSettle ? "Hisaab barabar ho gaya" : myName() + " ne record add kiya", notifBodyFor(op.body, other), op.body.id);
+                triggerPush(other, isSettle ? "Hisaab barabar ho gaya" : myName() + " ne record add kiya", notifBodyFor(op.body, other), op.body.id, isSettle ? "settle" : "record");
               }
             } catch (e) {}
           }
@@ -3316,19 +3315,12 @@
     if (t.payer_id === recipientId) return "Aap ne " + other + " ko " + a + " diye — " + note + " · " + date;
     return actor + " ne aap ko " + a + " diye — " + note + " · " + date;
   }
-  function sendNotif(userId, kind, txn, bodyOverride) {
-    if (!userId || userId === myId() || !txn) return;
-    var real = false;
-    profiles.forEach(function (p) { if (p.id === userId) real = true; });
-    if (!real) return; // a manual contact has no account — no notification can go to them
-    var title = kind === "settle" ? "Hisaab barabar ho gaya"
-      : kind === "admin" ? "Admin ne record add kiya"
-      : myName() + " ne record add kiya";
-    sb("khata_notifications", { method: "POST", body: {
-      user_id: userId, actor_id: myId(), txn_id: txn.id || null, kind: kind,
-      title: title, body: bodyOverride || notifBodyFor(txn, userId)
-    } }).catch(function () {});
-  }
+  // v200: sendNotif HATA DIYA — client-side sb() POST khata_notifications
+  // mein user_id=dost hota hai aur RLS cross-user INSERT rokta hai (v198
+  // bell wala bug). Record-save ki notification isi liye kabhi nahi aati
+  // thi — .catch() chup chaap fail nigal jata tha. Ab triggerPush (neeche)
+  // kind bhi bhejta hai aur /api/notify (txn mode) row server-side
+  // (service-role key) insert karta hai, phir push bhejta hai.
   // v180: split record ki notification mein diye hue + baaki udhaar bhi.
   // t: banaya hua net record; paidMinor/shareMinor/totalMinor: paisa.
   // payer === recipient matlab dost ne hissa se zyada diye — mujhe dene hain.
@@ -3767,7 +3759,7 @@
           if (created) {
             txns.unshift(created);
             var other = rule.payer_id === myId() ? rule.receiver_id : rule.payer_id;
-            if (other && other !== myId()) { sendNotif(other, "record", created); triggerPush(other, myName() + " ne record add kiya", notifBodyFor(created, other), created.id); }
+            if (other && other !== myId()) { triggerPush(other, myName() + " ne record add kiya", notifBodyFor(created, other), created.id, "record"); }
           }
           return 1;
         }
@@ -4427,13 +4419,27 @@
   // tap par. Guest mode mein kabhi nahi (push wahan band hai).
   var pushAutoTries = 0;
   var pushAutoBusy = false;
-  function autoEnablePush() {
+  var pushNativeRetryArmed = false;
+  // v200: default-ON — notifications khud on honi chahiye, user ko
+  // settings mein dhoondna na pare. allowPrompt=true sirf user gesture
+  // (pehla tap) se aata hai — boot par bina gesture prompt nahi (Chrome
+  // bina gesture prompt chhupa deta hai). "denied" par kabhi prompt nahi
+  // (woh sirf browser settings se on hoga).
+  function autoEnablePush(allowPrompt) {
     if (guestMode) return;
+    // v200: APK — Firebase abhi init ho raha ho to aik dafa 5s baad dobara
+    // dekho (native token tab tak aa jata hai); baar baar timer nahi.
+    if (!nativeFcmReady() && window.EasyKhataNative && !pushNativeRetryArmed) {
+      pushNativeRetryArmed = true;
+      setTimeout(function () { autoEnablePush(allowPrompt); }, 5000);
+    }
     // v187: APK — browser permission ka intezar nahi; native token se
     // seedha enable karo.
     if (!nativeFcmReady()) {
       if (!pushSupported) return;
-      if (!window.Notification || Notification.permission !== "granted") return;
+      if (!window.Notification) return;
+      if (Notification.permission === "denied") return;
+      if (Notification.permission !== "granted" && !allowPrompt) return;
     }
     if (pushState === "on" || pushState === "denied" || pushState === "unsupported") return;
     if (pushAutoBusy || pushAutoTries >= 2) return;
@@ -4447,7 +4453,7 @@
     pushGestureHookDone = true;
     document.addEventListener("click", function onFirstPushGesture() {
       document.removeEventListener("click", onFirstPushGesture);
-      autoEnablePush();
+      autoEnablePush(true);
     });
   }
   function enablePushFromButton() {
@@ -4472,17 +4478,25 @@
       }
     });
   }
-  function triggerPush(recipientId, title, text, txnId) {
+  // v200: /api/notify ka ABSOLUTE URL — APK file:// origin par relative
+  // "/api/notify" file:///api/notify ban jata hai aur fetch fail ho jata
+  // hai (is liye APK se record-save push kabhi nahi gaya; v199 ki ghanti
+  // bhi APK par isi liye fail hoti thi). APP_URL live site hai — web par
+  // bhi same origin, is liye hamesha absolute istemal karo.
+  function notifyApiUrl() { return APP_URL + "/api/notify"; }
+  function triggerPush(recipientId, title, text, txnId, kind) {
     // Fire-and-forget: the server function sends the push to the recipient.
-    // The save flow never waits on this.
+    // v200: kind bhi bhejo — server ab in-app khata_notifications row bhi
+    // khud insert karta hai (service-role key; client-side insert RLS
+    // rokta hai). The save flow never waits on this.
     if (!recipientId || recipientId === myId() || !session || !session.access_token) return;
     var real = false;
     profiles.forEach(function (p) { if (p.id === recipientId) real = true; });
     if (!real) return; // a manual contact has no account
-    fetch("/api/notify", {
+    fetch(notifyApiUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
-      body: JSON.stringify({ recipientId: recipientId, title: title, body: text, txnId: txnId || null })
+      body: JSON.stringify({ recipientId: recipientId, title: title, body: text, txnId: txnId || null, kind: kind || "record" })
     }).catch(function () {});
   }
 
@@ -4511,6 +4525,25 @@
       return '<div class="admin-bar-col"><div class="admin-bar-value">' + (showValues ? esc(formatter(value)) : '') + '</div><div class="admin-bar-track"><span style="height:' + height + '%"></span></div><div class="admin-bar-label" title="' + esc(fullLabel) + '"><span class="admin-bar-label-full">' + esc(x.label) + '</span><span class="admin-bar-label-short">' + esc(shortLabel) + '</span></div></div>';
     }).join('') + '</div>';
   }
+  // v200: KPI card se aane wala Recent-list filter — latest (default) /
+  // amount (volume: sab se barri raqam pehle) / today (aaj ki transactions).
+  var adminRecentMode = "latest";
+  // v200: KPI card tap — sab se munasib maujooda admin view par le jao
+  // (koi naya page nahi): users → User management list; records →
+  // Recent ledger activity (latest); volume → wahi list amount ke hisab
+  // se; today → wahi list sirf aaj ki transactions.
+  function adminKpiGo(key) {
+    adminRecentMode = key === "volume" ? "amount" : key === "today" ? "today" : "latest";
+    renderAdminDashboard();
+    var target = key === "users" ? $("adminUserList") : $("adminRecentActivity");
+    if (target) {
+      var panel = target.closest ? target.closest("article") : null;
+      if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      else if (target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (key === "users") { var s = $("adminUserSearch"); if (s) s.focus({ preventScroll: true }); }
+    else { var rp = $("adminRecentPanel"); if (rp) rp.focus({ preventScroll: true }); }
+  }
   function renderAdminDashboard() {
     var users = adminUsers || [], rows = txns || [];
     var blocked = users.filter(function (u) { return !!u.blocked; }).length;
@@ -4520,13 +4553,13 @@
     var today = todayLocal();
     var todayCount = rows.filter(function (t) { return adminDateKey(t.txn_date) === today; }).length;
     var kpis = [
-      {label:"Total users",value:users.length,meta:active+" active · "+blocked+" blocked",icon:"♙",tone:"blue"},
-      {label:"Ledger records",value:rows.length,meta:"Latest records loaded",icon:"▤",tone:"violet"},
-      {label:"Recorded volume",value:fmtRs(totalAmount),meta:"Across loaded records",icon:"↗",tone:"green"},
-      {label:"Today’s activity",value:todayCount,meta:"Transactions dated today",icon:"◷",tone:"amber"}
+      {key:"users",label:"Total users",value:users.length,meta:active+" active · "+blocked+" blocked",icon:"♙",tone:"blue"},
+      {key:"records",label:"Ledger records",value:rows.length,meta:"Latest records loaded",icon:"▤",tone:"violet"},
+      {key:"volume",label:"Recorded volume",value:fmtRs(totalAmount),meta:"Across loaded records",icon:"↗",tone:"green"},
+      {key:"today",label:"Today’s activity",value:todayCount,meta:"Transactions dated today",icon:"◷",tone:"amber"}
     ];
     $("adminKpis").innerHTML = kpis.map(function (k) {
-      return '<article class="admin-kpi"><div class="admin-kpi-top"><span>'+esc(k.label)+'</span><i class="admin-kpi-icon '+k.tone+'">'+k.icon+'</i></div><strong>'+esc(k.value)+'</strong><small>'+esc(k.meta)+'</small></article>';
+      return '<article class="admin-kpi" role="button" tabindex="0" data-admin-kpi="'+k.key+'" aria-label="'+esc(k.label+" — kholein")+'"><div class="admin-kpi-top"><span>'+esc(k.label)+'</span><span class="admin-kpi-top-right"><i class="admin-kpi-icon '+k.tone+'">'+k.icon+'</i><span class="admin-kpi-go" aria-hidden="true">›</span></span></div><strong>'+esc(k.value)+'</strong><small>'+esc(k.meta)+'</small></article>';
     }).join('');
     var dayItems=[];
     for(var d=13;d>=0;d--){
@@ -4546,11 +4579,21 @@
       monthItems.push({label:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][md.getMonth()],value:amount});
     }
     $("adminMonthlyChart").innerHTML=adminChartBars(monthItems,function(v){return v>=100000?(v/1000).toFixed(0)+"k":v.toLocaleString("en-US");},true);
-    var recent=rows.slice().sort(function(x,y){return String(y.created_at||y.txn_date).localeCompare(String(x.created_at||x.txn_date));}).slice(0,7);
+    // v200: KPI card se aane wala filter — latest (default) / amount (volume)
+    // / today (aaj ki transactions). "All" wapas ke liye clear button.
+    var recentAll=rows.slice().sort(function(x,y){return String(y.created_at||y.txn_date).localeCompare(String(x.created_at||x.txn_date));});
+    var recent;
+    if (adminRecentMode === "amount") recent = rows.slice().sort(function (x, y) { return moneyToMinor(y.amount) - moneyToMinor(x.amount); }).slice(0, 7);
+    else if (adminRecentMode === "today") recent = recentAll.filter(function (t) { return adminDateKey(t.txn_date) === today; }).slice(0, 7);
+    else recent = recentAll.slice(0, 7);
+    var recentSub = $("adminRecentSub");
+    if (recentSub) recentSub.textContent = adminRecentMode === "amount" ? tr("Largest amounts first") : adminRecentMode === "today" ? tr("Today's transactions") : tr("Latest transactions available in this session");
+    var recentClear = $("adminRecentClearBtn");
+    if (recentClear) recentClear.hidden = (adminRecentMode === "latest");
     $("adminRecentActivity").innerHTML=recent.length?recent.map(function(t){
       var p=profileName(t.payer_id),r=profileName(t.receiver_id);
       return '<div class="admin-recent-row"><span class="admin-activity-icon">↔</span><div class="admin-recent-main"><strong>'+esc(p)+' → '+esc(r)+'</strong><small>'+esc(t.note||"Ledger entry")+' · '+esc(fmtDate(t.txn_date))+'</small></div><b>'+esc(fmtRs(t.amount))+'</b></div>';
-    }).join(''):'<p class="empty">No recent transactions.</p>';
+    }).join(''):(adminRecentMode === "today" ? '<p class="empty">'+esc(tr("Aaj koi transaction nahi."))+'</p>' : '<p class="empty">No recent transactions.</p>');
     var top=users.slice().sort(function(x,y){return (Number(y.records)||0)-(Number(x.records)||0);}).slice(0,6);
     $("adminTopUsers").innerHTML=top.length?top.map(function(u,i){
       var count=Number(u.records)||0, max=Math.max(1,Number(top[0].records)||0);
@@ -5054,8 +5097,7 @@
         if (!res.ok) { setAdminSetMsg("Raqam set nahi hui — dobara try karein.", false); return; }
         var created = res.body && res.body[0];
         if (created) {
-          sendNotif(u.id, "admin", created);
-          triggerPush(u.id, "Admin ne record add kiya", notifBodyFor(created, u.id), created.id);
+          triggerPush(u.id, "Admin ne record add kiya", notifBodyFor(created, u.id), created.id, "admin");
           txns.unshift(created);
         }
         $("adminSetAmount").value = "";
@@ -5775,7 +5817,7 @@
     if (btn) btn.disabled = true;
     var text = autoRemindTextFor(id, s.net);
     if (!session || !session.access_token) { if (btn) btn.disabled = false; showAppToast(tr("Notification nahi ja saki — dobara try karein")); return; }
-    fetch("/api/notify", {
+    fetch(notifyApiUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
       body: JSON.stringify({ kind: "remind", recipientId: id, title: myName() + " ne yaad dilaya", body: text })
@@ -5948,7 +5990,7 @@
           setPeopleMsg(tr("Hisaab barabar nahi ho saka") + saveErrDetail(res) + " — " + tr("dobara try karein."), false); return;
         }
         var created = res.body && res.body[0];
-        if (created) { sendNotif(id, "settle", created); triggerPush(id, tr("Hisaab barabar ho gaya"), notifBodyFor(created, id), created.id); }
+        if (created) { triggerPush(id, tr("Hisaab barabar ho gaya"), notifBodyFor(created, id), created.id, "settle"); }
         setPeopleMsg(tr("Hisaab barabar ho gaya!"), true);
         confirmRecordSaved(tr("Hisaab barabar ho gaya!"), saveSuccessDetailText(tr("%1 se hisaab barabar — %2"), profileName(id), fmtRs(amount)));
         loadAll();
@@ -11885,7 +11927,7 @@
         note: note, txn_date: date, category: category || null, created_by: me // v113
       };
       sb("khata_transactions", { method: "POST", prefer: "return=representation", body: recBody }).then(function (res) {
-        if (res.ok) { done++; var created = res.body && res.body[0]; if (created) { var body = splitNotifBodyFor(created, job.id, job.paidMinor, job.shareMinor, totalMinor); sendNotif(job.id, "record", created, body); triggerPush(job.id, myName() + " ne record add kiya", body, created.id); } }
+        if (res.ok) { done++; var created = res.body && res.body[0]; if (created) { var body = splitNotifBodyFor(created, job.id, job.paidMinor, job.shareMinor, totalMinor); triggerPush(job.id, myName() + " ne record add kiya", body, created.id, "record"); } }
         else failed++;
         next();
       })
@@ -12081,7 +12123,7 @@
           setTxnMsg("Record save nahi hua" + saveErrDetail(res) + " — dobara try karein.", false); return;
         }
         var created = res.body && res.body[0];
-        if (created) { sendNotif(person, "record", created); triggerPush(person, myName() + " ne record add kiya", notifBodyFor(created, person), created.id); }
+        if (created) { triggerPush(person, myName() + " ne record add kiya", notifBodyFor(created, person), created.id, "record"); }
         $("txnAmount").value = "";
         $("txnNote").value = "";
         clearTxnExtraFields(); // v113
@@ -12524,6 +12566,19 @@
   $("adminUserSort").addEventListener("change",function(e){adminUserSortMode=e.target.value||"recent";adminUserShown=20;renderAdminUserList();});
   $("adminRefreshBtn").addEventListener("click",function(){loadAll();renderAdmin();});
   $("adminExportUsersBtn").addEventListener("click",exportAdminUsers);
+  // v200: KPI cards clickable — delegation (cards har render par dobara
+  // bante hain, is liye container par aik dafa). Enter/Space bhi.
+  $("adminKpis").addEventListener("click", function (e) {
+    var c = e.target && e.target.closest ? e.target.closest("[data-admin-kpi]") : null;
+    if (c) adminKpiGo(c.getAttribute("data-admin-kpi"));
+  });
+  $("adminKpis").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var c = e.target && e.target.closest ? e.target.closest("[data-admin-kpi]") : null;
+    if (c) { e.preventDefault(); adminKpiGo(c.getAttribute("data-admin-kpi")); }
+  });
+  var recentClearBtn = $("adminRecentClearBtn");
+  if (recentClearBtn) recentClearBtn.addEventListener("click", function () { adminRecentMode = "latest"; renderAdminDashboard(); });
   $("adminCreateCommunityBtn").addEventListener("click",function(){openCommunityModal("create");});
   $("adminCommunitySearch").addEventListener("input",function(){adminCommunityShown=20;renderAdminCommunities();});
   $("adminCommunityStatus").addEventListener("change",function(){adminCommunityShown=20;renderAdminCommunities();});

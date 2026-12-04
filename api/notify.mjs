@@ -212,15 +212,19 @@ export default async function handler(req, res) {
   }
   if (!uuidRe.test(txnId)) return json(res, 400, { error: "bad_txn" });
 
-  // Verify: YEHI record abhi (last 5 min) sender aur recipient ke beech
-  // bana ho. Pehle koi bhi recent record kaafi tha — ab sirf wahi txn.
+  // Verify: YEHI record abhi (last 5 min) sender ne banaya ho aur
+  // recipient us ka aik fareeq ho. Pehle sender ka fareeq hona bhi
+  // zaroori tha — admin kisi aur ke liye record banaye to woh fareeq
+  // nahi hota aur check fail ho jata tha (admin-add notifications isi
+  // liye kabhi nahi gayi theen). Abuse ab bhi band hai: sirf apne banaye
+  // hue record par, sirf us ke fareeq ko, 5 min ke andar.
   const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const q = new URLSearchParams({
     select: "id",
     id: "eq." + txnId,
     created_at: "gte." + since,
     created_by: "eq." + sender.id,
-    or: "(and(payer_id.eq." + sender.id + ",receiver_id.eq." + recipientId + "),and(payer_id.eq." + recipientId + ",receiver_id.eq." + sender.id + "))",
+    or: "(payer_id.eq." + recipientId + ",receiver_id.eq." + recipientId + ")",
     limit: "1"
   });
   let recent = false;
@@ -235,8 +239,23 @@ export default async function handler(req, res) {
   // ghalat/early call asli retry ko bhi rok deta.
   if (alreadyNotified(sender.id + ":" + txnId)) return json(res, 200, { sent: 0, reason: "already_notified" });
 
+  // v200: in-app row bhi server se — client-side insert (sendNotif) RLS
+  // rokta tha, is liye record-save ki in-app notification kabhi nahi
+  // banti thi. Row fail ho to bhi push bhejo — push asal delivery hai.
+  const kindAllowed = ["record", "settle", "admin"];
+  const rowKind = kindAllowed.indexOf(String(body.kind || "")) !== -1 ? String(body.kind) : "record";
+  let rowInserted = false;
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/khata_notifications", {
+      method: "POST",
+      headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ user_id: recipientId, actor_id: sender.id, txn_id: txnId, kind: rowKind, title: title, body: text })
+    });
+    rowInserted = r.ok;
+  } catch (e) { rowInserted = false; }
+
   // Push bhejo (shared helper — v199 remind mode bhi yahi use karta hai).
   const out = await deliverPush(recipientId, title, text);
-  if (!out.subscribed) return json(res, 200, { sent: 0, reason: "recipient_not_subscribed" });
-  return json(res, 200, { sent: out.sent, failed: out.failed, expired: out.expired, fcmSent: out.fcmSent, fcmFailed: out.fcmFailed, fcmSkipped: out.fcmSkipped });
+  if (!out.subscribed) return json(res, 200, { sent: 0, reason: "recipient_not_subscribed", rowInserted: rowInserted });
+  return json(res, 200, { sent: out.sent, failed: out.failed, expired: out.expired, fcmSent: out.fcmSent, fcmFailed: out.fcmFailed, fcmSkipped: out.fcmSkipped, rowInserted: rowInserted });
 }

@@ -35,7 +35,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=155">
+<link rel="stylesheet" href="styles.css?v=156">
 </head>
 <body>
 
@@ -1042,8 +1042,8 @@ window.addEventListener("error", function (e) {
           </article>
         </div>
         <div class="admin-grid admin-lower-grid">
-          <article class="admin-panel">
-            <div class="admin-panel-head"><div><h2 data-i18n="Recent ledger activity">Recent ledger activity</h2><p data-i18n="Latest transactions available in this session">Latest transactions available in this session</p></div></div>
+          <article class="admin-panel" id="adminRecentPanel" tabindex="-1">
+            <div class="admin-panel-head"><div><h2 data-i18n="Recent ledger activity">Recent ledger activity</h2><p id="adminRecentSub" data-i18n="Latest transactions available in this session">Latest transactions available in this session</p></div><button id="adminRecentClearBtn" class="btn btn-soft btn-mini" type="button" hidden>✕ Filter saaf karein</button></div>
             <div id="adminRecentActivity" class="admin-recent-list"></div>
           </article>
           <article class="admin-panel">
@@ -1337,6 +1337,6 @@ window.addEventListener("error", function (e) {
     </section>
   </div>
 
-<script src="app.js?v=196"></script>
+<script src="app.js?v=197"></script>
 </body>
 </html>

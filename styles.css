@@ -752,6 +752,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .admin-kpi,.admin-panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 .admin-kpi{padding:15px;min-width:0}
+/* v200: KPI cards clickable — button jaisa feel, design wahi. */
+.admin-kpi[role="button"]{cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
+.admin-kpi[role="button"]:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.12)}
+.admin-kpi[role="button"]:active{transform:scale(.98)}
+.admin-kpi[role="button"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.admin-kpi-top-right{display:flex;align-items:center;gap:6px}
+.admin-kpi-go{color:var(--muted);font-size:1.25rem;line-height:1}
 .admin-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:.8rem;font-weight:650}
 .admin-kpi-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:1.05rem;background:var(--accent-soft);color:var(--accent)}
 .admin-kpi-icon.green{background:var(--green-soft);color:var(--green)}
