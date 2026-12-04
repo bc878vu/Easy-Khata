@@ -1,34 +1,38 @@
 [hidden]{display:none!important}
 :root{
   color-scheme:light;
-  /* v205: colour-scheme revision with RESEARCH (Boss order 4 Dec 12:46 PKT —
-     v204 background rang theek nahi; background HALF-WHITE CREAM chahiye +
-     log jo sab se zyada like karte hain woh scheme). Research consensus
-     (Ledgerly design system, Hueflow finance palettes, Floow palette guide,
-     BudgetBuddy, Envelope "Ledger Warmth"): warm cream paper background +
-     deep teal primary + sage green (lene) + warm clay (dene). Light: cream
-     #FAF7F0, deep teal #0F766E, sage #2E7550, clay #A84530. All key pairs
-     contrast-checked >= 4.5:1 (see v205-test.js). Dono token blocks mein
-     aik jaisi values hain. */
-  --bg:#FAF7F0;
+  /* v206: colour-scheme REBALANCE (Boss order 4 Dec 13:17 PKT — v205
+     background zyada creamy ho gaya; deeply enhance/optimise, overall
+     resources se research). Research consensus (Colorhero "Clean Light
+     Mode" #FFFFFF–#F9FAFB + teal #0D9488; Revolut white canvas #FFFFFF +
+     grouped #F7F7F7 + ink #1F1F1F; Material Design 3 baseline neutrals;
+     WebOsmotic "Calm contrast" — warm light gray bg + charcoal text +
+     one deep teal accent; WhixFrame finance — deep navy + emerald):
+     BALANCED NEUTRAL background (clean soft white, whisper of warmth
+     only, no cream/yellow cast, no blue cast) + deep teal primary
+     #0F766E (kept — Boss ne teal par aitraaz nahi kiya) + sage green
+     (lene) #2E7550 + clay (dene) #A84530. Light bg #F8F7F6 (HSL sat
+     12.5%, lightness 0.969). All key pairs contrast-checked >= 4.5:1
+     (see v206-test.js). Dono token blocks mein aik jaisi values hain. */
+  --bg:#F8F7F6;
   --card:#ffffff;
   --surface:var(--card);
-  --ink:#1E2A32;
-  --muted:#56636C;
-  --line:#E3DCCB;
+  --ink:#1F2937;
+  --muted:#5B6774;
+  --line:#E5E6E8;
   --input-bg:#ffffff;
-  --input-border:#7E7A6C;
-  --tab-bg:#F1EBDD;
+  --input-border:#8A8F94;
+  --tab-bg:#EDEFF1;
   --green:#2E7550;
   --green-dark:#1E5B44;
-  --green-soft:#E4F1E9;
-  --green-tint:#EFF6EF;
+  --green-soft:#E3F1EA;
+  --green-tint:#EFF6F1;
   --red:#A84530;
   --red-dark:#7E3323;
-  --red-soft:#F8E6E1;
+  --red-soft:#F9E9E4;
   --accent:#0F766E;
   --primary:#0F766E;
-  --accent-soft:#E3F0EE;
+  --accent-soft:#E1EEEB;
   /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
   --accent-glow:rgba(15,118,110,.42);
   /* developer-credit gradient (light theme: soft navy -> friendly blue) */
@@ -44,30 +48,31 @@
   --accent-btn:#0F766E;
   --btn-red-bg:#A84530;
   --btn-green-bg:#2E7550;
-  --surface-hover:#F1EBDD;
+  --surface-hover:#EDEFF1;
   --focus-ring:rgba(15,118,110,.30);
-  --overlay:rgba(30,42,50,.55);
-  --disabled-bg:#EDE8DB;
-  --disabled-ink:#6B675C;
-  --shadow:0 1px 3px rgba(61,45,20,.06),0 4px 14px rgba(61,45,20,.04);
+  --overlay:rgba(28,31,36,.55);
+  --disabled-bg:#EDEEF0;
+  --disabled-ink:#5B6774;
+  --shadow:0 1px 3px rgba(15,23,42,.07),0 4px 14px rgba(15,23,42,.05);
   --radius:16px;
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  /* v205: colour-scheme revision — dark theme bhi warm (Ledgerly dark theme):
-     warm dark paper #12191D, dark surface #1B2429, teal accent #6FC2B6,
-     sage #7CCB9C / clay #E9917C. Cold navy nahi — cream light theme ka warm
-     complement. Contrast-checked >= 4.5:1 (see v205-test.js).
-     Dono token blocks mein aik jaisi values hain. */
-  --bg:#12191D;
-  --card:#1B2429;
+  /* v206: colour-scheme rebalance — dark theme NEUTRAL SLATE (research:
+     WhixFrame dark finance near-black slate #0F172A + mint; Colorhero
+     sophisticated dark #1F1F1F bg + #262626 surface; Revolut near-black
+     ink). Neutral charcoal bg #17191C, card #22262B — green-teal cast
+     khatam, teal accent #6FC2B6. Contrast-checked >= 4.5:1
+     (see v206-test.js). Dono token blocks mein aik jaisi values hain. */
+  --bg:#17191C;
+  --card:#22262B;
   --surface:var(--card);
-  --ink:#EDEFEA;
-  --muted:#A3AEB4;
-  --line:#2C3A40;
-  --input-bg:#12191D;
-  --input-border:#55666D;
-  --tab-bg:#1E2A30;
+  --ink:#EDEFF2;
+  --muted:#9AA3AD;
+  --line:#2E333A;
+  --input-bg:#17191C;
+  --input-border:#4A525B;
+  --tab-bg:#1F2329;
   --green:#7CCB9C;
   --green-dark:#A8DCC0;
   --green-soft:#12291E;
@@ -77,23 +82,23 @@
   --red-soft:#3A1F1A;
   --accent:#6FC2B6;
   --primary:#6FC2B6;
-  --accent-soft:#24343A;
+  --accent-soft:#1F2B2E;
   /* v202: heartbeat glow colour — dark theme. */
   --accent-glow:rgba(111,194,182,.50);
   /* developer-credit gradient (dark theme: sky -> pale -> sky) */
   --credit-1:#6FC2B6;
   --credit-2:#A9C7BC;
   --credit-3:#6FC2B6;
-  --header-bg:#0E1518;
+  --header-bg:#101216;
   --header-soft:#6FC2B6;
   --accent-btn:#0F766E;
   --btn-red-bg:#A84530;
   --btn-green-bg:#2E7550;
-  --surface-hover:#222F35;
+  --surface-hover:#262B31;
   --focus-ring:rgba(111,194,182,.40);
   --overlay:rgba(0,0,0,.66);
-  --disabled-bg:#22303A;
-  --disabled-ink:#8A979E;
+  --disabled-bg:#22272D;
+  --disabled-ink:#8A949E;
   --shadow:0 1px 3px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
 }
 *{box-sizing:border-box}
@@ -940,61 +945,61 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 /* Shared tokens keep every screen consistent when switching themes. */
 :root{
   color-scheme:light;
-  /* v205: colour-scheme revision with RESEARCH (Boss order 4 Dec 12:46 PKT).
-     Warm cream + deep teal (Ledgerly/Hueflow consensus). All key pairs
-     contrast-checked >= 4.5:1 (see v205-test.js). Dono token blocks mein
-     aik jaisi values hain (yeh block baad mein hai, is liye yahi live
-     values hain). */
-  --bg:#FAF7F0;
+  /* v206: colour-scheme rebalance (Boss order 4 Dec 13:17 PKT).
+     Balanced neutral bg #F8F7F6 + deep teal #0F766E (Colorhero/Revolut/
+     M3/WebOsmotic consensus). All key pairs contrast-checked >= 4.5:1
+     (see v206-test.js). Dono token blocks mein aik jaisi values hain
+     (yeh block baad mein hai, is liye yahi live values hain). */
+  --bg:#F8F7F6;
   --card:#ffffff;
   --surface:var(--card);
-  --ink:#1E2A32;
-  --muted:#56636C;
-  --line:#E3DCCB;
+  --ink:#1F2937;
+  --muted:#5B6774;
+  --line:#E5E6E8;
   --input-bg:#ffffff;
-  --input-border:#7E7A6C;
-  --tab-bg:#F1EBDD;
+  --input-border:#8A8F94;
+  --tab-bg:#EDEFF1;
   --accent:#0F766E;
   --primary:#0F766E;
-  --accent-soft:#E3F0EE;
+  --accent-soft:#E1EEEB;
   /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
   --accent-glow:rgba(15,118,110,.42);
   --accent-btn:#0F766E;
   --green:#2E7550;
   --green-dark:#1E5B44;
-  --green-soft:#E4F1E9;
-  --green-tint:#EFF6EF;
+  --green-soft:#E3F1EA;
+  --green-tint:#EFF6F1;
   --red:#A84530;
   --red-dark:#7E3323;
-  --red-soft:#F8E6E1;
+  --red-soft:#F9E9E4;
   --header-bg:#134E4A;
   --header-soft:#A9C7BC;
-  --surface-hover:#F1EBDD;
+  --surface-hover:#EDEFF1;
   --focus-ring:rgba(15,118,110,.30);
-  --overlay:rgba(30,42,50,.55);
-  --disabled-bg:#EDE8DB;
-  --disabled-ink:#6B675C;
-  --shadow:0 1px 3px rgba(61,45,20,.06),0 8px 24px rgba(61,45,20,.045);
+  --overlay:rgba(28,31,36,.55);
+  --disabled-bg:#EDEEF0;
+  --disabled-ink:#5B6774;
+  --shadow:0 1px 3px rgba(15,23,42,.07),0 8px 24px rgba(15,23,42,.06);
   accent-color:var(--accent);
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  /* v205: colour-scheme revision — dark theme bhi warm (Ledgerly dark theme):
-     warm dark paper, teal accent, sage/clay. Contrast-checked >= 4.5:1
-     (see v205-test.js). Pehla block wali values yahan bhi aik jaisi
-     hain (yeh block baad mein hai, is liye yahi live values hain). */
-  --bg:#12191D;
-  --card:#1B2429;
+  /* v206: colour-scheme rebalance — neutral dark slate, teal accent.
+     Contrast-checked >= 4.5:1 (see v206-test.js). Pehla block wali
+     values yahan bhi aik jaisi hain (yeh block baad mein hai, is liye
+     yahi live values hain). */
+  --bg:#17191C;
+  --card:#22262B;
   --surface:var(--card);
-  --ink:#EDEFEA;
-  --muted:#A3AEB4;
-  --line:#2C3A40;
-  --input-bg:#12191D;
-  --input-border:#55666D;
-  --tab-bg:#1E2A30;
+  --ink:#EDEFF2;
+  --muted:#9AA3AD;
+  --line:#2E333A;
+  --input-bg:#17191C;
+  --input-border:#4A525B;
+  --tab-bg:#1F2329;
   --accent:#6FC2B6;
   --primary:#6FC2B6;
-  --accent-soft:#24343A;
+  --accent-soft:#1F2B2E;
   /* v202: heartbeat glow colour — dark theme. */
   --accent-glow:rgba(111,194,182,.50);
   --accent-btn:#0F766E;
@@ -1005,13 +1010,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   --red:#E9917C;
   --red-dark:#F4B8A6;
   --red-soft:#3A1F1A;
-  --header-bg:#0E1518;
+  --header-bg:#101216;
   --header-soft:#6FC2B6;
-  --surface-hover:#222F35;
+  --surface-hover:#262B31;
   --focus-ring:rgba(111,194,182,.40);
   --overlay:rgba(0,0,0,.66);
-  --disabled-bg:#22303A;
-  --disabled-ink:#8A979E;
+  --disabled-bg:#22272D;
+  --disabled-ink:#8A949E;
   --shadow:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.2);
   accent-color:var(--accent);
 }
@@ -1653,9 +1658,9 @@ input,select,textarea,button{max-width:100%}
 .cm-role-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .cm-role-chip.role-owner{background:#F5EAD6;border-color:#C9A227;color:#6B4E12}
 .cm-role-chip.role-admin{background:color-mix(in srgb,var(--primary) 12%,var(--bg));border-color:var(--primary);color:var(--primary)}
-.cm-role-chip.role-accountant{background:#E4F1E9;border-color:#2E7550;color:#1E5B44}
+.cm-role-chip.role-accountant{background:#E3F1EA;border-color:#2E7550;color:#1E5B44}
 .cm-role-chip.role-pending{background:#F5EAD6;border-color:#C9A227;color:#6B4E12}
-.cm-status-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#F8E6E1;border:1px solid #D98A76;color:#7E3323;white-space:nowrap}
+.cm-status-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#F9E9E4;border:1px solid #D98A76;color:#7E3323;white-space:nowrap}
 /* v203: dark variants for the role/status chips (pehle sirf light values thay). */
 [data-theme="dark"] .cm-role-chip.role-owner,[data-theme="dark"] .cm-role-chip.role-pending{background:#3A2E18;border-color:#8A6D1F;color:#E8C87E}
 [data-theme="dark"] .cm-role-chip.role-accountant{background:#12291E;border-color:#2E7550;color:#A8DCC0}
@@ -1820,7 +1825,7 @@ input,select,textarea,button{max-width:100%}
 .share-opt-tx strong{font-size:15px}
 .share-opt-tx span{font-size:12.5px;color:var(--muted);line-height:1.5}
 .share-opt-radio{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--input-border);display:grid;place-items:center;color:#fff;font-size:13px;line-height:1;transition:background .15s ease,border-color .15s ease}
-.share-sheet-opt.is-active{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--bg));box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent),0 6px 16px rgba(61,45,20,.07)}
+.share-sheet-opt.is-active{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--bg));box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent),0 6px 16px rgba(15,23,42,.08)}
 .share-sheet-opt.is-active .share-opt-radio{background:var(--primary);border-color:var(--primary)}
 .share-sheet-opt.is-active .share-opt-radio::after{content:"✓";font-weight:700}
 .share-sheet-preview-label{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
@@ -1828,11 +1833,11 @@ input,select,textarea,button{max-width:100%}
 /* v108: share QR (barcode) — sirf "Sirf app link" par dikhta hai; white box + padding = scan ke liye quiet zone (dark mode mein bhi). */
 .share-sheet-qr{margin-top:8px;text-align:center}
 .share-sheet-qr-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.share-sheet-qr-box{display:inline-block;padding:8px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 6px 16px rgba(61,45,20,.07)}
+.share-sheet-qr-box{display:inline-block;padding:8px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 6px 16px rgba(15,23,42,.08)}
 .share-sheet-qr-box svg{display:block;width:115px;height:auto;max-width:100%}
 
 /* v113: record category / due-date / bill-photo — compact, professional */
-.txn-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--green-soft,#E4F1E9);color:var(--green-dark,#1E5B44);font-size:.72rem;font-weight:700;letter-spacing:.02em;vertical-align:1px}
+.txn-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--green-soft,#E3F1EA);color:var(--green-dark,#1E5B44);font-size:.72rem;font-weight:700;letter-spacing:.02em;vertical-align:1px}
 .txn-due{display:inline-block;padding:1px 7px;border-radius:999px;background:#F5EAD6;color:#6B4E12;font-size:.72rem;font-weight:700;vertical-align:1px}
 .txn-photo-thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line);vertical-align:middle;cursor:pointer}
 .txn-photo-preview{width:100%;max-width:280px;height:140px;object-fit:cover;object-position:center;border-radius:10px;border:1px solid var(--line);margin-top:8px;display:block;cursor:pointer}
@@ -2120,11 +2125,12 @@ input,select,textarea,button{max-width:100%}
 .suggest-dismiss{border:0;cursor:pointer;background:transparent;color:var(--muted);font-size:.85rem;line-height:1;padding:2px 6px;border-radius:8px}
 .suggest-dismiss:hover{color:var(--ink);background:var(--surface)}
 
-/* v205: colour-scheme revision — warm cream + deep teal header (research
-   consensus: Ledgerly/Hueflow — warm paper, deep teal primary).
-   Palette: #134E4A deep teal, #0F766E teal, #E3F0EE pale teal tint,
+/* v206: colour-scheme rebalance — balanced neutral + deep teal header
+   (research consensus: Colorhero/Revolut/M3/WebOsmotic — clean neutral
+   canvas, one deep teal accent).
+   Palette: #134E4A deep teal, #0F766E teal, #E1EEEB pale teal tint,
    #A9C7BC sage. Contrast (computed): white on #0F766E 5.5:1,
-   white on #134E4A 9.3:1, #A9C7BC on #134E4A 7.1:1 — all >= 4.5:1. Header uses
+   white on #134E4A 9.5:1, #A9C7BC on #134E4A 5.2:1 — all >= 4.5:1. Header uses
    --header-bg/--header-soft tokens (per theme). */
 .app-header{background:var(--header-bg);border-bottom-color:var(--header-bg)}
 .app-header .live-updating{color:var(--header-soft)}
@@ -2322,7 +2328,7 @@ input,select,textarea,button{max-width:100%}
 .biz-foot-note{margin-top:4px}
 [data-theme="dark"] .biz-badge-ok{background:#12291E;color:#A8DCC0}
 [data-theme="dark"] .biz-badge-low{background:#3A1F1A;color:#F4B8A6}
-[data-theme="dark"] .biz-badge-pay{background:#24343A;color:#6FC2B6}
+[data-theme="dark"] .biz-badge-pay{background:#1F2B2E;color:#6FC2B6}
 
 /* ---------- v178: universal setup + reports ---------- */
 .biz-hint{font-size:.82rem;margin-top:2px}

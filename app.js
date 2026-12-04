@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v205";
+  var APP_VERSION = "v206";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -6184,7 +6184,7 @@
         g.fillStyle = "#0F766E"; // brand teal (v205 palette)
         g.font = "bold " + nameSize + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
         g.fillText("Easy Khata", size / 2, size + nameGap + nameSize);
-        g.fillStyle = "#6B675C"; // warm grey tagline (v205)
+        g.fillStyle = "#5B6774"; // neutral grey tagline (v206)
         g.font = tagSize + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
         g.fillText("Rozmarra ka Hisaab", size / 2, size + nameGap + nameSize + tagGap + tagSize);
         return new Promise(function (resolve) {
