@@ -2440,3 +2440,22 @@ input,select,textarea,button{max-width:100%}
 /* v207: the old 34px balance-eye rule is gone — .eye-btn is a compact
    24px plain icon now (36px tap area via padding). The big pill made the
    TOTAL BALANCE row look heavy on phones. */
+
+/* v208: first-time onboarding wizard — har feature ka chhota card, aik aik
+   kar ke. Compact overlay (app-dialog pattern), dono themes mein, chhote
+   phones par bhi fit. Dots: 19 cards, active dot chaura pill. */
+.wizard-overlay{z-index:3200}
+.wizard-dialog{width:min(360px,100%);text-align:center;padding:24px 20px 18px;position:relative}
+.wizard-skip{position:absolute;top:10px;inset-inline-end:12px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 8px;cursor:pointer;border-radius:8px}
+.wizard-skip:hover{color:var(--text);background:var(--accent-soft)}
+.wizard-icon{width:56px;height:56px;margin:2px auto 12px;display:grid;place-items:center;border-radius:18px;background:var(--accent-soft);font-size:28px}
+.wizard-dialog h2{font-size:18px;margin:0 0 8px}
+.wizard-body{font-size:14px;line-height:1.6;color:var(--muted);margin:0;min-height:66px}
+.wizard-dots{display:flex;justify-content:center;gap:4px;margin:16px 0 6px;flex-wrap:wrap}
+.wizard-dot{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.wizard-dot.is-done{background:var(--accent);opacity:.45}
+.wizard-dot.is-active{width:18px;border-radius:3px;background:var(--accent)}
+.wizard-count{font-size:12px;color:var(--muted);margin:0 0 14px}
+.wizard-actions{display:flex;gap:10px}
+.wizard-actions .btn{flex:1;min-height:44px}
+@media(max-width:420px){.wizard-dialog{padding:20px 16px 16px}.wizard-body{min-height:72px}}

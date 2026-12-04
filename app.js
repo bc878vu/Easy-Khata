@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v207";
+  var APP_VERSION = "v208";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -444,6 +444,7 @@
     stopLiveWatch(); stopMapPolling(); // v155: guest mode mein live tracking kabhi nahi
     guestMode = true;
     loadGuestIntoState();
+    wizardDataReady = true; // v208: guest data sync load — wizard check ke liye tayyar
     saveGuestStore(); // pehli dafa: guest id persist ho jaye taake reload par wahi rahe
     showApp();
     renderAll();
@@ -2962,6 +2963,7 @@
       // v24: guest mode mein Refresh sirf local store dobara parhta hai —
       // server ko koi call nahi jati.
       loadGuestIntoState();
+      wizardDataReady = true; // v208: guest data sync load — wizard check ke liye tayyar
       renderAll();
       runRecurringDue(); // v87: guest rules bhi due hon to local record bane
       maybeMonthlyReport(); // v88: naye mahine mein pichhle mahine ka report
@@ -2977,6 +2979,7 @@
       var cachedFirst = loadCache(currentWorkspaceId);
       if (cachedFirst) {
         applyCacheToState(cachedFirst);
+        wizardDataReady = true; // v208: cache se data mil gaya — wizard check ke liye tayyar
         renderWorkspaceBar();
         renderAll();
         renderNotifBadge();
@@ -3021,6 +3024,7 @@
     }).then(function (rows) {
       if (!rows) return;
       txns = rows;
+      wizardDataReady = true; // v208: server se data aa gaya — wizard check ke liye tayyar
       rtLastFetch = Date.now();
       offlineMode = false;
       offlineReason = ""; // v136
@@ -3050,6 +3054,7 @@
         offlineReason = !navigator.onLine ? "offline" : (isTimeoutErr(err) ? "timeout" : "server");
         startOfflineRecheck(); // v68: 15s probe — theek hote hi badge khud hat jaye
         applyCacheToState(c);
+        wizardDataReady = true; // v208: offline cache se data mil gaya — wizard check ke liye tayyar
         renderWorkspaceBar();
         renderAll();
         renderNotifBadge();
@@ -3185,6 +3190,8 @@
     renderAdmin();
     renderRecurringList(); // v87: recurring page ki list taaza (chhoti list, sasti)
     openPendingCard(); // v151: ?card= link se aaya ho to Khata Card kholo (aik dafa)
+    try { if (wizardOpen) renderWizardCard(); } catch (e) {} // v208: zaban badle to khula wizard bhi nayi zaban mein
+    try { maybeShowWizard(); } catch (e) {} // v208: pehli dafa — naya user ho to wizard (kabhi crash nahi)
   }
 
   /* ---------- notifications ---------- */
@@ -11059,6 +11066,45 @@
   "Retail value": "Retail value",
   "Sab se bari sale": "Highest single sale",
   "Sab se chhoti sale": "Lowest single sale",
+  // v208: onboarding wizard — har feature ka chhota card (Roman Urdu key -> English).
+  // "Dost add karein", "Recurring records" aur "Notifications" pehle se hain — dobara nahi.
+  "Skip": "Skip",
+  "Shuru karein": "Get started",
+  "App ka taaruf": "App introduction",
+  "Easy Khata mein khush aamdeed": "Welcome to Easy Khata",
+  "Doston ke saath khane aur udhaar ka hisaab — sab kuch aik jagah, aasan aur mehfooz.": "Track shared meals and loans with friends — everything in one place, simple and safe.",
+  "Neeche se dost ka naam likhein aur save karein. Dost ko dhoondhne ke liye search bhi hai.": "Type a friend's name below and save it. You can also search to find a friend fast.",
+  "Record likhein — Diye / Liye": "Add a record — Gave / Took",
+  "Jab paise dein to 'Mainey Diye', jab lein to 'Mainey Liye' — raqam, tareekh aur bill ki photo bhi laga sakte hain.": "When you give money tap 'I Gave', when you take tap 'I Took' — you can add the amount, date and a bill photo too.",
+  "Total Balance — aankh se chhupayein": "Total balance — hide it with the eye",
+  "Upar dono cardon mein lene aur dene ka total dikhta hai. Aankh wala button dabayein to raqam chhup jati hai.": "The two cards on top show your total to take and to give. Tap the eye button to hide the amounts.",
+  "Dost ka poora hisaab": "A friend's full ledger",
+  "Dost par tap karein — us ki poori history, aakhri len-den aur total balance dikhega.": "Tap a friend to see their full history, last transaction and total balance.",
+  "Hisaab barabar karein": "Settle up",
+  "Jab hisaab clear ho jaye to 'Hisaab barabar' dabayein — balance zero ho jata hai, history mehfooz rehti hai.": "When the account is clear, tap 'Settle up' — the balance becomes zero and the history stays safe.",
+  "JazzCash / Easypaisa se settle karein": "Settle with JazzCash / Easypaisa",
+  "Dost ke detail mein JazzCash ya Easypaisa chun kar seedha payment karein.": "In a friend's detail, pick JazzCash or Easypaisa and pay directly.",
+  "Dost ke profile par ghanti dabayein to use yaad-dihani jati hai. Auto yaad-dihani har subah khud bhi bhejti hai.": "Tap the bell on a friend's profile to send them a reminder. The auto-reminder sends one every morning too.",
+  "Drawer (☰) se Notifications kholein — saari yaad-dihaniyan aur updates aik jagah milengi.": "Open Notifications from the drawer (☰) — all reminders and updates in one place.",
+  "Map — dost kahan hain": "Map — where friends are",
+  "Neeche Map tab se doston ki location dekhein. Apni location share karein to aap ka pin bhi dikhega.": "Use the Map tab below to see friends' locations. Share your location and your pin shows too.",
+  "Tools — Diary, Ghar, Due, Budget, Goal": "Tools — Diary, Home, Due, Budget, Goal",
+  "Kharcha Diary, Ghar ka kharcha, Due-soon, Monthly Budget aur Bachat Goal — sab home screen par hain.": "Expense Diary, household expenses, Due-soon, Monthly Budget and Savings Goal — all on the home screen.",
+  "Har mahina ya har hafta aane wala kharcha aik dafa set karein — record khud ban jayega.": "Set a monthly or weekly expense once — the record is created on its own.",
+  "Reports — PDF aur Excel": "Reports — PDF and Excel",
+  "Monthly report, PDF Report aur Excel download karein — poora hisaab aik file mein.": "Download the monthly report, PDF report or Excel — the full ledger in one file.",
+  "Backup aur Restore": "Backup and restore",
+  "Apna hisaab CSV ya JSON mein backup karein, aur kabhi bhi wapas layein — data kabhi nahi khoyega.": "Back up your ledger as CSV or JSON and restore it any time — your data is never lost.",
+  "Khata Card aur QR": "Khata Card and QR",
+  "Account se apna Khata Card aur QR dikhayein — dost scan karein aur seedha aap se jud jayein.": "Show your Khata Card and QR from Account — a friend scans it and connects with you directly.",
+  "Dukaan mode aur Business": "Shop mode and Business",
+  "Dukaan chalate hain? Dukaan mode aur Business se products, stock, sale aur khareed ka hisaab rakhein.": "Run a shop? Use Shop mode and Business to track products, stock, sales and purchases.",
+  "Settings — PIN, Theme, Language": "Settings — PIN, Theme, Language",
+  "Drawer (☰) se PIN Lock lagayein, Light/Dark theme aur Roman Urdu / English badlein.": "From the drawer (☰), set a PIN Lock, switch Light/Dark theme and Roman Urdu / English.",
+  "Guest ya Account — aap ki marzi": "Guest or account — your choice",
+  "Bina login ke bhi chala sakte hain. Account banayein to hisaab cloud mein mehfooz ho jata hai.": "You can use it without logging in. Create an account and your ledger is saved safely in the cloud.",
+  "Bas! Ab shuru karein": "That's it — let's start",
+  "Aap tayyar hain — pehla dost add karein aur apna hisaab shuru karein.": "You're ready — add your first friend and start your ledger.",
     }
   };
   // v121: tr() — translation. Naam "tr" is liye ke "t" aksar local
@@ -11127,6 +11173,96 @@
   function jumpToDue() { renderDueSoon(); openToolModal("dueModal"); }
   function jumpToBudget() { renderBudget(); openToolModal("budgetModal"); }
   function jumpToGoal() { renderSavingsGoal(); openToolModal("goalModal"); }
+
+  /* ---------- v208: first-time onboarding wizard ----------
+     Naya user pehli dafa app khole to har feature ka chhota card, aik aik
+     kar ke (Boss order 13:41 PKT 4 Dec 2026). Cards sirf ASLI features ke
+     hain (code se verify — neeche list). Compact overlay: aik icon, aik
+     chhota title, aik-do lines; Back / Next / Skip / dots / counter;
+     aakhri card par Next = "Shuru karein". Dono zabanein tr() se (Roman
+     Urdu + English), dono themes CSS tokens se.
+     RULES: (1) sirf tab khulta hai jab wizard flag na ho AUR koi dost/
+     record na ho — purana user kabhi interrupt nahi hota; (2) Skip ya
+     "Shuru karein" flag hamesha ke liye set karta hai; (3) drawer
+     (☰ → Tools → App ka taaruf) se dobara khul sakta hai, flag ke bawajood;
+     (4) wizard ki koi bhi ghalti app ko kabhi nahi torti — boot check
+     try/catch mein hai, aur open/close bhi. */
+  var WIZARD_KEY = "easykhata_wizard_seen_v1";
+  var wizardCards = [
+    { icon: "👋", title: "Easy Khata mein khush aamdeed", body: "Doston ke saath khane aur udhaar ka hisaab — sab kuch aik jagah, aasan aur mehfooz." },
+    { icon: "👥", title: "Dost add karein", body: "Neeche se dost ka naam likhein aur save karein. Dost ko dhoondhne ke liye search bhi hai." },
+    { icon: "✍️", title: "Record likhein — Diye / Liye", body: "Jab paise dein to 'Mainey Diye', jab lein to 'Mainey Liye' — raqam, tareekh aur bill ki photo bhi laga sakte hain." },
+    { icon: "💰", title: "Total Balance — aankh se chhupayein", body: "Upar dono cardon mein lene aur dene ka total dikhta hai. Aankh wala button dabayein to raqam chhup jati hai." },
+    { icon: "📒", title: "Dost ka poora hisaab", body: "Dost par tap karein — us ki poori history, aakhri len-den aur total balance dikhega." },
+    { icon: "✅", title: "Hisaab barabar karein", body: "Jab hisaab clear ho jaye to 'Hisaab barabar' dabayein — balance zero ho jata hai, history mehfooz rehti hai." },
+    { icon: "🟢", title: "JazzCash / Easypaisa se settle karein", body: "Dost ke detail mein JazzCash ya Easypaisa chun kar seedha payment karein." },
+    { icon: "🔔", title: "Yaad dilayein", body: "Dost ke profile par ghanti dabayein to use yaad-dihani jati hai. Auto yaad-dihani har subah khud bhi bhejti hai." },
+    { icon: "🔔", title: "Notifications", body: "Drawer (☰) se Notifications kholein — saari yaad-dihaniyan aur updates aik jagah milengi." },
+    { icon: "🗺️", title: "Map — dost kahan hain", body: "Neeche Map tab se doston ki location dekhein. Apni location share karein to aap ka pin bhi dikhega." },
+    { icon: "🧰", title: "Tools — Diary, Ghar, Due, Budget, Goal", body: "Kharcha Diary, Ghar ka kharcha, Due-soon, Monthly Budget aur Bachat Goal — sab home screen par hain." },
+    { icon: "🔁", title: "Recurring records", body: "Har mahina ya har hafta aane wala kharcha aik dafa set karein — record khud ban jayega." },
+    { icon: "📄", title: "Reports — PDF aur Excel", body: "Monthly report, PDF Report aur Excel download karein — poora hisaab aik file mein." },
+    { icon: "💾", title: "Backup aur Restore", body: "Apna hisaab CSV ya JSON mein backup karein, aur kabhi bhi wapas layein — data kabhi nahi khoyega." },
+    { icon: "📷", title: "Khata Card aur QR", body: "Account se apna Khata Card aur QR dikhayein — dost scan karein aur seedha aap se jud jayein." },
+    { icon: "🏪", title: "Dukaan mode aur Business", body: "Dukaan chalate hain? Dukaan mode aur Business se products, stock, sale aur khareed ka hisaab rakhein." },
+    { icon: "⚙️", title: "Settings — PIN, Theme, Language", body: "Drawer (☰) se PIN Lock lagayein, Light/Dark theme aur Roman Urdu / English badlein." },
+    { icon: "☁️", title: "Guest ya Account — aap ki marzi", body: "Bina login ke bhi chala sakte hain. Account banayein to hisaab cloud mein mehfooz ho jata hai." },
+    { icon: "🚀", title: "Bas! Ab shuru karein", body: "Aap tayyar hain — pehla dost add karein aur apna hisaab shuru karein." }
+  ];
+  var wizardIndex = 0;
+  var wizardOpen = false;
+  var wizardChecked = false; // aik page load mein sirf aik dafa check
+  var wizardDataReady = false; // data load ho gaya (guest sync / cache / server fetch)
+  function wizardSeen() { try { return window.localStorage.getItem(WIZARD_KEY) === "1"; } catch (e) { return false; } }
+  function wizardMarkSeen() { try { window.localStorage.setItem(WIZARD_KEY, "1"); } catch (e) {} }
+  function wizardHasData() { return (myContacts && myContacts.length > 0) || (txns && txns.length > 0); }
+  function maybeShowWizard() {
+    try {
+      if (wizardChecked) return;
+      if (!wizardDataReady) return; // data abhi load nahi hua — agle renderAll par dobara check
+      wizardChecked = true;
+      if (wizardSeen()) return;
+      if (wizardHasData()) return; // purana user — kabhi interrupt nahi
+      var shell = $("appShell"); if (!shell || shell.hidden) return;
+      var pin = $("pinLockOverlay"); if (pin && !pin.hidden) return; // lock khula ho to wizard nahi
+      openWizard();
+    } catch (e) {}
+  }
+  function renderWizardCard() {
+    var c = wizardCards[wizardIndex]; if (!c) return;
+    var ic = $("wizardIcon"); if (ic) ic.textContent = c.icon;
+    var t = $("wizardTitle"); if (t) t.textContent = tr(c.title);
+    var b = $("wizardBody"); if (b) b.textContent = tr(c.body);
+    var dots = $("wizardDots");
+    if (dots) {
+      var h = "";
+      for (var i = 0; i < wizardCards.length; i++) h += '<span class="wizard-dot' + (i === wizardIndex ? " is-active" : "") + (i < wizardIndex ? " is-done" : "") + '"></span>';
+      dots.innerHTML = h;
+    }
+    var cnt = $("wizardCount"); if (cnt) cnt.textContent = (wizardIndex + 1) + " / " + wizardCards.length;
+    var back = $("wizardBackBtn"); if (back) back.hidden = wizardIndex === 0;
+    var next = $("wizardNextBtn"); if (next) next.textContent = wizardIndex === wizardCards.length - 1 ? tr("Shuru karein") : tr("Agla");
+    var skip = $("wizardSkipBtn"); if (skip) skip.hidden = wizardIndex === wizardCards.length - 1;
+  }
+  function openWizard() {
+    try {
+      var ov = $("wizardOverlay"); if (!ov) return;
+      wizardIndex = 0; wizardOpen = true;
+      renderWizardCard();
+      ov.hidden = false;
+      document.body.classList.add("dialog-open");
+    } catch (e) { wizardOpen = false; }
+  }
+  function closeWizard(markSeen) {
+    try {
+      var ov = $("wizardOverlay"); if (ov) ov.hidden = true;
+      wizardOpen = false;
+      if (!document.querySelector(".app-dialog-overlay:not([hidden])")) document.body.classList.remove("dialog-open");
+      if (markSeen) wizardMarkSeen();
+    } catch (e) {}
+  }
+  function wizardNext() { if (wizardIndex >= wizardCards.length - 1) { closeWizard(true); return; } wizardIndex++; renderWizardCard(); }
+  function wizardBack() { if (wizardIndex <= 0) return; wizardIndex--; renderWizardCard(); }
   function toggleLanguage() {
     lang = lang === "ur" ? "en" : "ur";
     try { window.localStorage.setItem(LANG_KEY, lang); } catch (e) {}
@@ -12753,6 +12889,11 @@
   $("drawerDukaanBtn").addEventListener("click", function () { toggleDukaanMode(); renderDrawer(); });
   // v174: Business module — drawer entry + tabs + forms + quick actions.
   $("drawerBizBtn").addEventListener("click", function () { showView("business"); });
+  // v208: onboarding wizard — Back / Next / Skip + drawer re-open entry.
+  var wizBack = $("wizardBackBtn"); if (wizBack) wizBack.addEventListener("click", wizardBack);
+  var wizNext = $("wizardNextBtn"); if (wizNext) wizNext.addEventListener("click", wizardNext);
+  var wizSkip = $("wizardSkipBtn"); if (wizSkip) wizSkip.addEventListener("click", function () { closeWizard(true); });
+  var wizDrawer = $("drawerWizardBtn"); if (wizDrawer) wizDrawer.addEventListener("click", function () { closeDrawer(); openWizard(); });
   document.querySelectorAll("[data-biz-tab]").forEach(function (b) { b.addEventListener("click", function () { bizShowTab(b.getAttribute("data-biz-tab")); }); });
   $("bizProductForm").addEventListener("submit", bizSaveProduct);
   $("bizProductForm").addEventListener("input", function () { bizSay("", "bizPMsg"); }); // v175: type karte hi purana error saaf
