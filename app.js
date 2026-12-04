@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v210";
+  var APP_VERSION = "v211";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10104,7 +10104,7 @@
 
   /* ---------- v118: English/Urdu switch (core labels) + Home shortcuts ---------- */
   var LANG_KEY = "easykhata_lang_v1";
-  var lang = "ur";
+  var lang = "en"; // v211: default language English (pehle "ur" tha) — saved preference (LANG_KEY) ab bhi jeet-ti hai, sirf fresh user English dekhega
   try { var savedLang = window.localStorage.getItem(LANG_KEY); if (savedLang === "en" || savedLang === "ur") lang = savedLang; } catch (e) {}
   // v121: FULL-APP i18n — v118 ke 11 core labels + poora dictionary.
   // Keys: v118 semantic keys (subtitle, nav_khata, ...) + har UI string ka
