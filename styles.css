@@ -759,6 +759,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .admin-kpi[role="button"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .admin-kpi-top-right{display:flex;align-items:center;gap:6px}
 .admin-kpi-go{color:var(--muted);font-size:1.25rem;line-height:1}
+/* v201: KPI card tap par destination panel + exact record row ko briefly
+   flash karo taake saaf nazar aaye ke tap seedha sahi jagah le gaya. */
+.admin-flash{animation:adminflash 1.6s ease}
+@keyframes adminflash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:var(--shadow)}}
+.txn-flash{animation:txnflash 1.8s ease}
+@keyframes txnflash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
 .admin-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:.8rem;font-weight:650}
 .admin-kpi-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:1.05rem;background:var(--accent-soft);color:var(--accent)}
 .admin-kpi-icon.green{background:var(--green-soft);color:var(--green)}

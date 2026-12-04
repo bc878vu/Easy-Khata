@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v200";
+  var APP_VERSION = "v201";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -4528,19 +4528,67 @@
   // v200: KPI card se aane wala Recent-list filter — latest (default) /
   // amount (volume: sab se barri raqam pehle) / today (aaj ki transactions).
   var adminRecentMode = "latest";
-  // v200: KPI card tap — sab se munasib maujooda admin view par le jao
-  // (koi naya page nahi): users → User management list; records →
-  // Recent ledger activity (latest); volume → wahi list amount ke hisab
-  // se; today → wahi list sirf aaj ki transactions.
+  // v201: Recent list bhi users list jaisi Show-more pagination (20 aik dafa)
+  // — KPI card se aane par poori exact list milti hai, 7-row cap khatam.
+  var adminRecentShown = 20;
+  // v201: KPI card tap — seedha EXACT records par (card ne jo gina wahi):
+  // users → User management list (saare users); records → poori records list
+  // (latest first); volume → poori list amount ke hisab se; today → aaj ki
+  // transactions, aur agar sirf EIK record ho to seedha us record par.
+  function scrollAdminPanel(panel) {
+    if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function flashAdminPanel(panel) {
+    if (!panel || !panel.classList) return;
+    panel.classList.remove("admin-flash");
+    void panel.offsetWidth;
+    panel.classList.add("admin-flash");
+    setTimeout(function () { panel.classList.remove("admin-flash"); }, 1800);
+  }
+  function flashDetailTxn(txnId) {
+    var row = document.querySelector ? document.querySelector('[data-txn-id="' + txnId + '"]') : null;
+    if (!row) return;
+    if (row.scrollIntoView) row.scrollIntoView({ behavior: "smooth", block: "center" });
+    row.classList.remove("txn-flash");
+    void row.offsetWidth;
+    row.classList.add("txn-flash");
+    setTimeout(function () { row.classList.remove("txn-flash"); }, 2000);
+  }
+  function adminOpenSingleTxn(t) {
+    // v201: aaj ka waahid record — seedha us record par: payer/receiver mein
+    // se jo "dost" hai us ka ledger detail page kholo aur us row ko flash karo.
+    var me = myId();
+    var otherId = t.payer_id === me ? t.receiver_id : t.payer_id;
+    if (otherId && findPerson(otherId)) {
+      openPersonDetail(otherId);
+      setTimeout(function () { flashDetailTxn(t.id); }, 60);
+      return true;
+    }
+    // dost na mile to aaj ki list dikhao (khaali nahi — record yaheen hai).
+    adminRecentMode = "today"; adminRecentShown = 20;
+    renderAdminDashboard();
+    flashAdminPanel($("adminRecentPanel"));
+    scrollAdminPanel($("adminRecentPanel"));
+    return false;
+  }
   function adminKpiGo(key) {
-    adminRecentMode = key === "volume" ? "amount" : key === "today" ? "today" : "latest";
+    if (key === "today") {
+      var todayKey = todayLocal();
+      var todays = (txns || []).filter(function (t) { return adminDateKey(t.txn_date) === todayKey; });
+      if (todays.length === 1) { adminOpenSingleTxn(todays[0]); return; }
+      adminRecentMode = "today"; adminRecentShown = 20;
+      renderAdminDashboard();
+      flashAdminPanel($("adminRecentPanel"));
+      scrollAdminPanel($("adminRecentPanel"));
+      return;
+    }
+    adminRecentMode = key === "volume" ? "amount" : "latest";
+    adminRecentShown = 20;
+    if (key === "users") adminUserShown = 20;
     renderAdminDashboard();
     var target = key === "users" ? $("adminUserList") : $("adminRecentActivity");
-    if (target) {
-      var panel = target.closest ? target.closest("article") : null;
-      if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      else if (target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    var panel = target && target.closest ? target.closest("article") : null;
+    if (panel) { scrollAdminPanel(panel); flashAdminPanel(panel); }
     if (key === "users") { var s = $("adminUserSearch"); if (s) s.focus({ preventScroll: true }); }
     else { var rp = $("adminRecentPanel"); if (rp) rp.focus({ preventScroll: true }); }
   }
@@ -4581,19 +4629,24 @@
     $("adminMonthlyChart").innerHTML=adminChartBars(monthItems,function(v){return v>=100000?(v/1000).toFixed(0)+"k":v.toLocaleString("en-US");},true);
     // v200: KPI card se aane wala filter — latest (default) / amount (volume)
     // / today (aaj ki transactions). "All" wapas ke liye clear button.
+    // v201: 7-row cap khatam — poori filtered list, 20 aik dafa (Show more),
+    // subtitle mein EXACT count taake pata chale ye poori list hai.
     var recentAll=rows.slice().sort(function(x,y){return String(y.created_at||y.txn_date).localeCompare(String(x.created_at||x.txn_date));});
-    var recent;
-    if (adminRecentMode === "amount") recent = rows.slice().sort(function (x, y) { return moneyToMinor(y.amount) - moneyToMinor(x.amount); }).slice(0, 7);
-    else if (adminRecentMode === "today") recent = recentAll.filter(function (t) { return adminDateKey(t.txn_date) === today; }).slice(0, 7);
-    else recent = recentAll.slice(0, 7);
+    var recentFull;
+    if (adminRecentMode === "amount") recentFull = rows.slice().sort(function (x, y) { return moneyToMinor(y.amount) - moneyToMinor(x.amount); });
+    else if (adminRecentMode === "today") recentFull = recentAll.filter(function (t) { return adminDateKey(t.txn_date) === today; });
+    else recentFull = recentAll;
+    var recent = recentFull.slice(0, adminRecentShown);
     var recentSub = $("adminRecentSub");
-    if (recentSub) recentSub.textContent = adminRecentMode === "amount" ? tr("Largest amounts first") : adminRecentMode === "today" ? tr("Today's transactions") : tr("Latest transactions available in this session");
+    if (recentSub) recentSub.textContent = recentFull.length + (recentFull.length === 1 ? " record — " : " records — ") + (adminRecentMode === "amount" ? tr("Largest amounts first") : adminRecentMode === "today" ? tr("Today's transactions") : tr("Latest first"));
     var recentClear = $("adminRecentClearBtn");
     if (recentClear) recentClear.hidden = (adminRecentMode === "latest");
     $("adminRecentActivity").innerHTML=recent.length?recent.map(function(t){
       var p=profileName(t.payer_id),r=profileName(t.receiver_id);
       return '<div class="admin-recent-row"><span class="admin-activity-icon">↔</span><div class="admin-recent-main"><strong>'+esc(p)+' → '+esc(r)+'</strong><small>'+esc(t.note||"Ledger entry")+' · '+esc(fmtDate(t.txn_date))+'</small></div><b>'+esc(fmtRs(t.amount))+'</b></div>';
-    }).join(''):(adminRecentMode === "today" ? '<p class="empty">'+esc(tr("Aaj koi transaction nahi."))+'</p>' : '<p class="empty">No recent transactions.</p>');
+    }).join('')+(recentFull.length>recent.length?'<button class="btn btn-soft btn-block" id="adminRecentMoreBtn" type="button">Show more — '+(recentFull.length-recent.length)+' baqi</button>':""):(adminRecentMode === "today" ? '<p class="empty">'+esc(tr("Aaj koi transaction nahi."))+'</p>' : '<p class="empty">No recent transactions.</p>');
+    var recentMoreBtn = $("adminRecentMoreBtn");
+    if (recentMoreBtn) recentMoreBtn.addEventListener("click", function () { adminRecentShown += 20; renderAdminDashboard(); });
     var top=users.slice().sort(function(x,y){return (Number(y.records)||0)-(Number(x.records)||0);}).slice(0,6);
     $("adminTopUsers").innerHTML=top.length?top.map(function(u,i){
       var count=Number(u.records)||0, max=Math.max(1,Number(top[0].records)||0);
@@ -6937,7 +6990,7 @@
         // normal view mein aam user hai — isAdmin() branch hata di gayi.
         btns = '<span class="t-btns"><button class="btn-danger" type="button" data-del="' + esc(t.id) + '">Delete</button></span>';
       }
-      html += '<div class="drow">' +
+      html += '<div class="drow" data-txn-id="' + esc(t.id) + '">' +
         '<div class="d-time"><span class="d-ico ' + (iGave ? "up" : "down") + '">' + (iGave ? "↑" : "↓") + '</span>' +
         '<div><div class="d-date">' + esc(fmtDateLong(t.txn_date)) + (timeStr ? " · " + esc(timeStr) : "") + '</div>' +
         '<div class="d-note">' + esc(t.note || tr("Food")) + txnExtraMarkup(t, false) + '</div>' +
@@ -12578,7 +12631,7 @@
     if (c) { e.preventDefault(); adminKpiGo(c.getAttribute("data-admin-kpi")); }
   });
   var recentClearBtn = $("adminRecentClearBtn");
-  if (recentClearBtn) recentClearBtn.addEventListener("click", function () { adminRecentMode = "latest"; renderAdminDashboard(); });
+  if (recentClearBtn) recentClearBtn.addEventListener("click", function () { adminRecentMode = "latest"; adminRecentShown = 20; renderAdminDashboard(); });
   $("adminCreateCommunityBtn").addEventListener("click",function(){openCommunityModal("create");});
   $("adminCommunitySearch").addEventListener("input",function(){adminCommunityShown=20;renderAdminCommunities();});
   $("adminCommunityStatus").addEventListener("change",function(){adminCommunityShown=20;renderAdminCommunities();});
