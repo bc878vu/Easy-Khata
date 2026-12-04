@@ -2448,7 +2448,8 @@ input,select,textarea,button{max-width:100%}
 .wizard-dialog{width:min(360px,100%);text-align:center;padding:24px 20px 18px;position:relative}
 .wizard-skip{position:absolute;top:10px;inset-inline-end:12px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 8px;cursor:pointer;border-radius:8px}
 .wizard-skip:hover{color:var(--text);background:var(--accent-soft)}
-.wizard-icon{width:56px;height:56px;margin:2px auto 12px;display:grid;place-items:center;border-radius:18px;background:var(--accent-soft);font-size:28px}
+.wizard-icon{width:56px;height:56px;margin:2px auto 12px;display:grid;place-items:center;border-radius:18px;background:var(--accent-soft);font-size:28px;color:var(--accent)}
+.wizard-icon svg{width:28px;height:28px;display:block}
 .wizard-dialog h2{font-size:18px;margin:0 0 8px}
 .wizard-body{font-size:14px;line-height:1.6;color:var(--muted);margin:0;min-height:66px}
 .wizard-dots{display:flex;justify-content:center;gap:4px;margin:16px 0 6px;flex-wrap:wrap}

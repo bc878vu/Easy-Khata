@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v209";
+  var APP_VERSION = "v210";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -11201,24 +11201,40 @@
      (4) wizard ki koi bhi ghalti app ko kabhi nahi torti — boot check
      try/catch mein hai, aur open/close bhi. */
   var WIZARD_KEY = "easykhata_wizard_seen_v1";
+  // v210: wizard card icons — har card mein us feature ka ASLI icon (app ke
+  // apne UI se, wohi jo user ko app mein nazar aata hai). App ki icon
+  // language zyada tar emoji hai (mi-ico / nav-ico / da-ico) + aik SVG
+  // (balance eye) — is liye zyada cards mein emoji wahi hai jo UI mein hai.
+  // Badle gaye 7: (2) 👥 -> 👤 "Naya dost" panel ka avatar; (3) ✍️ -> ＋
+  // Quick Entry form ka mark; (4) 💰 -> eye-open SVG (balanceEyeBtn ka
+  // asli SVG — card aankh wale button ke baare mein hai); (6) ✅ -> ✓
+  // detailSettleBtn ka da-ico; (11) 🧰 -> 📅 pehla tool (Diary — 5 tools
+  // ke apne icons 📅🏠⏰💰🎯 hain, aik tile mein sab nahi aate);
+  // (15) 📷 -> 🪪 "Mera Khata Card" heading ka icon (QR 📷 us ka
+  // sub-action hai); (17) ⚙️ -> 🔒 PIN Lock (drawer Settings ka koi gear
+  // nahi — ⚙️ sirf Business Setup tab mein hai). (19) 🚀 waisa hi hai —
+  // aakhri card koi feature nahi, is liye us ka koi asli feature icon hai
+  // hi nahi. Baaki 11 cards ke icon pehle se hi UI se milte thay.
+  // v210: eye SVG — balanceEyeBtn (index.html) ka eye-open, wohi markup.
+  var WIZARD_EYE_ICON = '<svg class="eye-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   var wizardCards = [
     { icon: "👋", title: "Easy Khata mein khush aamdeed", body: "Doston ke saath khane aur udhaar ka hisaab — sab kuch aik jagah, aasan aur mehfooz." },
-    { icon: "👥", title: "Dost add karein", body: "Neeche se dost ka naam likhein aur save karein. Dost ko dhoondhne ke liye search bhi hai." },
-    { icon: "✍️", title: "Record likhein — Diye / Liye", body: "Jab paise dein to 'Mainey Diye', jab lein to 'Mainey Liye' — raqam, tareekh aur bill ki photo bhi laga sakte hain." },
-    { icon: "💰", title: "Total Balance — aankh se chhupayein", body: "Upar dono cardon mein lene aur dene ka total dikhta hai. Aankh wala button dabayein to raqam chhup jati hai." },
+    { icon: "👤", title: "Dost add karein", body: "Neeche se dost ka naam likhein aur save karein. Dost ko dhoondhne ke liye search bhi hai." },
+    { icon: "＋", title: "Record likhein — Diye / Liye", body: "Jab paise dein to 'Mainey Diye', jab lein to 'Mainey Liye' — raqam, tareekh aur bill ki photo bhi laga sakte hain." },
+    { icon: WIZARD_EYE_ICON, title: "Total Balance — aankh se chhupayein", body: "Upar dono cardon mein lene aur dene ka total dikhta hai. Aankh wala button dabayein to raqam chhup jati hai." },
     { icon: "📒", title: "Dost ka poora hisaab", body: "Dost par tap karein — us ki poori history, aakhri len-den aur total balance dikhega." },
-    { icon: "✅", title: "Hisaab barabar karein", body: "Jab hisaab clear ho jaye to 'Hisaab barabar' dabayein — balance zero ho jata hai, history mehfooz rehti hai." },
+    { icon: "✓", title: "Hisaab barabar karein", body: "Jab hisaab clear ho jaye to 'Hisaab barabar' dabayein — balance zero ho jata hai, history mehfooz rehti hai." },
     { icon: "🟢", title: "JazzCash / Easypaisa se settle karein", body: "Dost ke detail mein JazzCash ya Easypaisa chun kar seedha payment karein." },
     { icon: "🔔", title: "Yaad dilayein", body: "Dost ke profile par ghanti dabayein to use yaad-dihani jati hai. Auto yaad-dihani har subah khud bhi bhejti hai." },
     { icon: "🔔", title: "Notifications", body: "Drawer (☰) se Notifications kholein — saari yaad-dihaniyan aur updates aik jagah milengi." },
     { icon: "🗺️", title: "Map — dost kahan hain", body: "Neeche Map tab se doston ki location dekhein. Apni location share karein to aap ka pin bhi dikhega." },
-    { icon: "🧰", title: "Tools — Diary, Ghar, Due, Budget, Goal", body: "Kharcha Diary, Ghar ka kharcha, Due-soon, Monthly Budget aur Bachat Goal — sab home screen par hain." },
+    { icon: "📅", title: "Tools — Diary, Ghar, Due, Budget, Goal", body: "Kharcha Diary, Ghar ka kharcha, Due-soon, Monthly Budget aur Bachat Goal — sab home screen par hain." },
     { icon: "🔁", title: "Recurring records", body: "Har mahina ya har hafta aane wala kharcha aik dafa set karein — record khud ban jayega." },
     { icon: "📄", title: "Reports — PDF aur Excel", body: "Monthly report, PDF Report aur Excel download karein — poora hisaab aik file mein." },
     { icon: "💾", title: "Backup aur Restore", body: "Apna hisaab CSV ya JSON mein backup karein, aur kabhi bhi wapas layein — data kabhi nahi khoyega." },
-    { icon: "📷", title: "Khata Card aur QR", body: "Account se apna Khata Card aur QR dikhayein — dost scan karein aur seedha aap se jud jayein." },
+    { icon: "🪪", title: "Khata Card aur QR", body: "Account se apna Khata Card aur QR dikhayein — dost scan karein aur seedha aap se jud jayein." },
     { icon: "🏪", title: "Dukaan mode aur Business", body: "Dukaan chalate hain? Dukaan mode aur Business se products, stock, sale aur khareed ka hisaab rakhein." },
-    { icon: "⚙️", title: "Settings — PIN, Theme, Language", body: "Drawer (☰) se PIN Lock lagayein, Light/Dark theme aur Roman Urdu / English badlein." },
+    { icon: "🔒", title: "Settings — PIN, Theme, Language", body: "Drawer (☰) se PIN Lock lagayein, Light/Dark theme aur Roman Urdu / English badlein." },
     { icon: "☁️", title: "Guest ya Account — aap ki marzi", body: "Bina login ke bhi chala sakte hain. Account banayein to hisaab cloud mein mehfooz ho jata hai." },
     { icon: "🚀", title: "Bas! Ab shuru karein", body: "Aap tayyar hain — pehla dost add karein aur apna hisaab shuru karein." }
   ];
@@ -11243,7 +11259,7 @@
   }
   function renderWizardCard() {
     var c = wizardCards[wizardIndex]; if (!c) return;
-    var ic = $("wizardIcon"); if (ic) ic.textContent = c.icon;
+    var ic = $("wizardIcon"); if (ic) ic.innerHTML = c.icon; // v210: icon HTML hai (eye SVG) — saare icon strings apne code ke static literals hain, koi user input nahi
     var t = $("wizardTitle"); if (t) t.textContent = tr(c.title);
     var b = $("wizardBody"); if (b) b.textContent = tr(c.body);
     var dots = $("wizardDots");
