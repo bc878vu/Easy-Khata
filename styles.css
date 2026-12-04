@@ -1,93 +1,94 @@
 [hidden]{display:none!important}
 :root{
   color-scheme:light;
-  /* v203: lite-mood refresh (Boss order 4 Dec 12:20 PKT) — soft powder-blue
-     background, gentle friendly blue accent, muted green/red. All key pairs
-     contrast-checked >= 4.5:1 (see v203-test.js). Dono token blocks mein
+  /* v204: colour-scheme revision (Boss feedback 4 Dec 12:36 PKT — v203 was TOO
+     PALE) — richer, more vivid lite-mood: clearly blue-tinted background,
+     vivid blue accent, vivid green/red, deeper navy header. All key pairs
+     contrast-checked >= 4.5:1 (see v204-test.js). Dono token blocks mein
      aik jaisi values hain. */
-  --bg:#edf2f7;
+  --bg:#dbe9f6;
   --card:#ffffff;
   --surface:var(--card);
-  --ink:#1d2b3a;
-  --muted:#5a6b7e;
-  --line:#dde6ef;
+  --ink:#1a2836;
+  --muted:#4f6378;
+  --line:#c9d9e8;
   --input-bg:#ffffff;
-  --input-border:#c2cfdc;
-  --tab-bg:#e5ecf3;
-  --green:#1f7a4d;
-  --green-dark:#17603c;
-  --green-soft:#ddf2e4;
-  --green-tint:#eff8f1;
-  --red:#bf3f3f;
-  --red-dark:#9c3232;
-  --red-soft:#fbe7e7;
-  --accent:#27639f;
-  --primary:#27639f;
-  --accent-soft:#d9e9f7;
+  --input-border:#a9bfd4;
+  --tab-bg:#d3e3f2;
+  --green:#14803a;
+  --green-dark:#0d5c2b;
+  --green-soft:#d2f0db;
+  --green-tint:#e6f6ea;
+  --red:#c62828;
+  --red-dark:#9e1f1f;
+  --red-soft:#fbdcdc;
+  --accent:#1565c0;
+  --primary:#1565c0;
+  --accent-soft:#d3e6fa;
   /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
-  --accent-glow:rgba(39,99,159,.38);
+  --accent-glow:rgba(21,101,192,.42);
   /* developer-credit gradient (light theme: soft navy -> friendly blue) */
-  --credit-1:#33506e;
-  --credit-2:#27639f;
-  --credit-3:#27639f;
+  --credit-1:#16324f;
+  --credit-2:#1565c0;
+  --credit-3:#1565c0;
   /* Header (soft muted navy) + pale header text accent. */
-  --header-bg:#33506e;
-  --header-soft:#bcd9ef;
+  --header-bg:#16324f;
+  --header-soft:#a8cdea;
   /* Button backgrounds: gehre rang taa ke safed text dono themes mein saaf dikhe.
      (var(--accent)/var(--green)/var(--red) dark theme mein halke hain — safed
      text un par dhundla parta hai.) */
-  --accent-btn:#27639f;
-  --btn-red-bg:#bd3b3b;
-  --btn-green-bg:#1e7a46;
-  --surface-hover:#e4ecf4;
-  --focus-ring:rgba(39,99,159,.28);
-  --overlay:rgba(29,43,58,.52);
-  --disabled-bg:#e8edf3;
-  --disabled-ink:#55677a;
+  --accent-btn:#1565c0;
+  --btn-red-bg:#c62828;
+  --btn-green-bg:#14803a;
+  --surface-hover:#d3e3f2;
+  --focus-ring:rgba(21,101,192,.30);
+  --overlay:rgba(22,50,79,.55);
+  --disabled-bg:#dbe4ee;
+  --disabled-ink:#4e6174;
   --shadow:0 1px 3px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.04);
   --radius:16px;
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  /* v203: lite-mood refresh — dark theme bhi naram: softer dark slate-blue
-     (pehle wala gehra navy #171e2e halka), muted card surfaces, same soft
-     accent family taake dono themes aik family lagein. Contrast-checked
-     >= 4.5:1 (see v203-test.js). Dono token blocks mein aik jaisi values hain. */
-  --bg:#1e2938;
-  --card:#27374d;
+  /* v204: colour-scheme revision — dark theme bhi richer: deeper jewel-navy
+     background, vivid sky accent, saturated green/coral, jewel-toned cards
+     (grey/muddy nahi). Contrast-checked >= 4.5:1 (see v204-test.js).
+     Dono token blocks mein aik jaisi values hain. */
+  --bg:#16273d;
+  --card:#22395a;
   --surface:var(--card);
-  --ink:#e9eff6;
-  --muted:#9dabbe;
-  --line:#354863;
-  --input-bg:#1e2938;
-  --input-border:#43586f;
-  --tab-bg:#2c3d55;
-  --green:#5cc693;
-  --green-dark:#7ddba8;
-  --green-soft:#16382a;
-  --green-tint:#122a1e;
-  --red:#f2827a;
-  --red-dark:#ffa59e;
-  --red-soft:#472428;
-  --accent:#82b4e8;
-  --primary:#82b4e8;
-  --accent-soft:#22394f;
+  --ink:#eef4fb;
+  --muted:#a7bdd4;
+  --line:#3a5470;
+  --input-bg:#16273d;
+  --input-border:#4a6584;
+  --tab-bg:#2b4060;
+  --green:#3ecf8e;
+  --green-dark:#7ee2ae;
+  --green-soft:#123d28;
+  --green-tint:#0e2c1e;
+  --red:#ff7a70;
+  --red-dark:#ffa49d;
+  --red-soft:#4d2320;
+  --accent:#63a8ec;
+  --primary:#63a8ec;
+  --accent-soft:#1d3a5c;
   /* v202: heartbeat glow colour — dark theme. */
-  --accent-glow:rgba(130,180,232,.45);
+  --accent-glow:rgba(99,168,236,.50);
   /* developer-credit gradient (dark theme: sky -> pale -> sky) */
-  --credit-1:#7fb3e8;
-  --credit-2:#bcd9ef;
-  --credit-3:#7fb3e8;
-  --header-bg:#2a3a4f;
-  --header-soft:#8fb8dd;
-  --accent-btn:#27639f;
-  --btn-red-bg:#b04040;
-  --btn-green-bg:#1e7a46;
-  --surface-hover:#2d3f57;
-  --focus-ring:rgba(130,180,232,.35);
+  --credit-1:#63a8ec;
+  --credit-2:#a8cdea;
+  --credit-3:#63a8ec;
+  --header-bg:#1d3350;
+  --header-soft:#9cc4ee;
+  --accent-btn:#1565c0;
+  --btn-red-bg:#c62828;
+  --btn-green-bg:#14803a;
+  --surface-hover:#2a4060;
+  --focus-ring:rgba(99,168,236,.40);
   --overlay:rgba(0,0,0,.66);
-  --disabled-bg:#2f3f55;
-  --disabled-ink:#9aabbd;
+  --disabled-bg:#2c3e56;
+  --disabled-ink:#a3b6cb;
   --shadow:0 1px 3px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
 }
 *{box-sizing:border-box}
@@ -362,8 +363,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .seg-opt:has(input:checked){background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .seg-dir .opt-given{color:var(--red)}
 .seg-dir .opt-taken{color:var(--green)}
-.seg-dir .seg-opt:has(input[value="given"]:checked){background:linear-gradient(135deg,#c14b4b,#a83a3a);color:#fff;box-shadow:0 2px 8px rgba(193,75,75,.35)}
-.seg-dir .seg-opt:has(input[value="taken"]:checked){background:linear-gradient(135deg,#227a4c,#17603c);color:#fff;box-shadow:0 2px 8px rgba(34,122,76,.35)}
+.seg-dir .seg-opt:has(input[value="given"]:checked){background:linear-gradient(135deg,#c22e2e,#9e1f1f);color:#fff;box-shadow:0 2px 8px rgba(194,46,46,.4)}
+.seg-dir .seg-opt:has(input[value="taken"]:checked){background:linear-gradient(135deg,#1c7a45,#0d5c2b);color:#fff;box-shadow:0 2px 8px rgba(28,122,69,.4)}
 .check{display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer}
 .check input{width:auto;margin-top:3px}
 .split-list{display:grid;gap:8px}
@@ -802,10 +803,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .admin-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:.8rem;font-weight:650}
 .admin-kpi-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:1.05rem;background:var(--accent-soft);color:var(--accent)}
 .admin-kpi-icon.green{background:var(--green-soft);color:var(--green)}
-.admin-kpi-icon.amber{background:#fdf3d7;color:#8a5a0b}
-[data-theme="dark"] .admin-kpi-icon.amber{background:#3d3220;color:#f5cf6b}
-.admin-kpi-icon.violet{background:#ece7fb;color:#5e3fb8}
-[data-theme="dark"] .admin-kpi-icon.violet{background:#332a55;color:#c9b8f5}
+.admin-kpi-icon.amber{background:#fce9b8;color:#7a4d00}
+[data-theme="dark"] .admin-kpi-icon.amber{background:#4a3a17;color:#ffd84d}
+.admin-kpi-icon.violet{background:#e3dbfc;color:#4f2fb0}
+[data-theme="dark"] .admin-kpi-icon.violet{background:#3a2d63;color:#cdbcf7}
 .admin-kpi>strong{display:block;font-size:clamp(1.15rem,2vw,1.7rem);letter-spacing:-.035em;margin:10px 0 2px;overflow-wrap:anywhere}
 .admin-kpi>small{display:block;color:var(--muted);font-size:.72rem}
 .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -821,9 +822,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .admin-bar-col{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
 .admin-bar-value{height:16px;font-size:.61rem;color:var(--muted);white-space:nowrap}
 .admin-bar-track{width:min(100%,30px);height:125px;border-radius:7px;background:var(--tab-bg);display:flex;align-items:flex-end;overflow:hidden}
-.admin-bar-track span{display:block;width:100%;min-height:3px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#8ec4ec,#27639f)}
+.admin-bar-track span{display:block;width:100%;min-height:3px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#6db3f2,#1565c0)}
 #adminMonthlyChart .admin-bar-track{width:min(100%,48px);height:125px}
-#adminMonthlyChart .admin-bar-track span{background:linear-gradient(180deg,#b3a1f2,#7d6ee6)}
+#adminMonthlyChart .admin-bar-track span{background:linear-gradient(180deg,#a58ef5,#6a54e0)}
 .admin-bar-label{font-size:.62rem;color:var(--muted);white-space:nowrap}
 .admin-recent-list,.admin-top-users{display:grid;gap:2px}
 .admin-recent-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);min-width:0}
@@ -934,78 +935,77 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 /* Shared tokens keep every screen consistent when switching themes. */
 :root{
   color-scheme:light;
-  /* v203: lite-mood refresh (Boss order 4 Dec 12:20 PKT) — soft powder-blue
-     background, gentle friendly blue accent, muted green/red. All key pairs
-     contrast-checked >= 4.5:1 (see v203-test.js). Dono token blocks mein
-     aik jaisi values hain (yeh block baad mein hai, is liye yahi live values hain). */
-  --bg:#edf2f7;
+  /* v204: colour-scheme revision (Boss feedback 4 Dec 12:36 PKT — v203 too pale)
+     — richer, more vivid lite-mood. All key pairs contrast-checked >= 4.5:1
+     (see v204-test.js). Dono token blocks mein aik jaisi values hain (yeh block
+     baad mein hai, is liye yahi live values hain). */
+  --bg:#dbe9f6;
   --card:#ffffff;
   --surface:var(--card);
-  --ink:#1d2b3a;
-  --muted:#5a6b7e;
-  --line:#dde6ef;
+  --ink:#1a2836;
+  --muted:#4f6378;
+  --line:#c9d9e8;
   --input-bg:#ffffff;
-  --input-border:#c2cfdc;
-  --tab-bg:#e5ecf3;
-  --accent:#27639f;
-  --primary:#27639f;
-  --accent-soft:#d9e9f7;
+  --input-border:#a9bfd4;
+  --tab-bg:#d3e3f2;
+  --accent:#1565c0;
+  --primary:#1565c0;
+  --accent-soft:#d3e6fa;
   /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
-  --accent-glow:rgba(39,99,159,.38);
-  --accent-btn:#27639f;
-  --green:#1f7a4d;
-  --green-dark:#17603c;
-  --green-soft:#ddf2e4;
-  --green-tint:#eff8f1;
-  --red:#bf3f3f;
-  --red-dark:#9c3232;
-  --red-soft:#fbe7e7;
-  --header-bg:#33506e;
-  --header-soft:#bcd9ef;
-  --surface-hover:#e4ecf4;
-  --focus-ring:rgba(39,99,159,.28);
-  --overlay:rgba(29,43,58,.52);
-  --disabled-bg:#e8edf3;
-  --disabled-ink:#55677a;
+  --accent-glow:rgba(21,101,192,.42);
+  --accent-btn:#1565c0;
+  --green:#14803a;
+  --green-dark:#0d5c2b;
+  --green-soft:#d2f0db;
+  --green-tint:#e6f6ea;
+  --red:#c62828;
+  --red-dark:#9e1f1f;
+  --red-soft:#fbdcdc;
+  --header-bg:#16324f;
+  --header-soft:#a8cdea;
+  --surface-hover:#d3e3f2;
+  --focus-ring:rgba(21,101,192,.30);
+  --overlay:rgba(22,50,79,.55);
+  --disabled-bg:#dbe4ee;
+  --disabled-ink:#4e6174;
   --shadow:0 1px 3px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.045);
   accent-color:var(--accent);
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  /* v203: lite-mood refresh — dark theme bhi naram: softer dark slate-blue
-     (pehle wala gehra navy #171e2e halka), muted card surfaces, same soft
-     accent family taake dono themes aik family lagein. Contrast-checked
-     >= 4.5:1 (see v203-test.js). Pehla block wali values yahan bhi aik jaisi
+  /* v204: colour-scheme revision — dark theme bhi richer: deeper jewel-navy,
+     vivid sky accent, saturated green/coral, jewel-toned cards. Contrast-checked
+     >= 4.5:1 (see v204-test.js). Pehla block wali values yahan bhi aik jaisi
      hain (yeh block baad mein hai, is liye yahi live values hain). */
-  --bg:#1e2938;
-  --card:#27374d;
+  --bg:#16273d;
+  --card:#22395a;
   --surface:var(--card);
-  --ink:#e9eff6;
-  --muted:#9dabbe;
-  --line:#354863;
-  --input-bg:#1e2938;
-  --input-border:#43586f;
-  --tab-bg:#2c3d55;
-  --accent:#82b4e8;
-  --primary:#82b4e8;
-  --accent-soft:#22394f;
+  --ink:#eef4fb;
+  --muted:#a7bdd4;
+  --line:#3a5470;
+  --input-bg:#16273d;
+  --input-border:#4a6584;
+  --tab-bg:#2b4060;
+  --accent:#63a8ec;
+  --primary:#63a8ec;
+  --accent-soft:#1d3a5c;
   /* v202: heartbeat glow colour — dark theme. */
-  --accent-glow:rgba(130,180,232,.45);
-  --accent-btn:#27639f;
-  --green:#5cc693;
-  --green-dark:#7ddba8;
-  --green-soft:#16382a;
-  --green-tint:#122a1e;
-  --red:#f2827a;
-  --red-dark:#ffa59e;
-  --red-soft:#472428;
-  --header-bg:#2a3a4f;
-  --header-soft:#8fb8dd;
-  --surface-hover:#2d3f57;
-  --focus-ring:rgba(130,180,232,.35);
+  --accent-glow:rgba(99,168,236,.50);
+  --accent-btn:#1565c0;
+  --green:#3ecf8e;
+  --green-dark:#7ee2ae;
+  --green-soft:#123d28;
+  --green-tint:#0e2c1e;
+  --red:#ff7a70;
+  --red-dark:#ffa49d;
+  --red-soft:#4d2320;
+  --header-bg:#1d3350;
+  --header-soft:#9cc4ee;
+  --surface-hover:#2a4060;
+  --focus-ring:rgba(99,168,236,.40);
   --overlay:rgba(0,0,0,.66);
-  --disabled-bg:#2f3f55;
-  --disabled-ink:#9aabbd;
+  --disabled-bg:#2c3e56;
+  --disabled-ink:#a3b6cb;
   --shadow:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.2);
   accent-color:var(--accent);
 }
@@ -1079,10 +1079,10 @@ small,.hint,.muted,.app-sub,.p-detail,.p-last,.d-note,.sum-label,.sum-sub,
 .admin-hero{background:linear-gradient(120deg,var(--header-bg) 0%,var(--header-bg) 58%,var(--accent-btn) 100%);color:#fff}
 .admin-hero p{color:var(--header-soft)}
 .admin-eyebrow{color:var(--header-soft)!important}
-.admin-kpi-icon.amber{background:#fdf3d7;color:#8a5a0b}
-.admin-kpi-icon.violet{background:#ece7fb;color:#5e3fb8}
-[data-theme="dark"] .admin-kpi-icon.amber{background:#3d3220;color:#f5cf6b}
-[data-theme="dark"] .admin-kpi-icon.violet{background:#332a55;color:#c9b8f5}
+.admin-kpi-icon.amber{background:#fce9b8;color:#7a4d00}
+.admin-kpi-icon.violet{background:#e3dbfc;color:#4f2fb0}
+[data-theme="dark"] .admin-kpi-icon.amber{background:#4a3a17;color:#ffd84d}
+[data-theme="dark"] .admin-kpi-icon.violet{background:#3a2d63;color:#cdbcf7}
 .admin-user-status.active{color:var(--green-dark);background:var(--green-soft)}
 .admin-user-status.blocked{color:var(--red-dark);background:var(--red-soft)}
 .admin-bar-label,.admin-bar-value{color:var(--muted)}
@@ -1473,8 +1473,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .khata-stat-cell,.khata-insight-cell{min-width:0;padding:8px;border-radius:10px;background:var(--tab-bg);display:flex;flex-direction:column;gap:3px}
 .khata-stat-cell span,.khata-insight-cell>span{font-size:.67rem;color:var(--muted);line-height:1.25}
 .khata-stat-cell strong{font-size:.88rem;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
-.khata-stat-cell.is-given strong{color:var(--green,#1f7a4d)}
-.khata-stat-cell.is-taken strong{color:var(--red,#bf3f3f)}
+.khata-stat-cell.is-given strong{color:var(--green,#14803a)}
+.khata-stat-cell.is-taken strong{color:var(--red,#c62828)}
 .khata-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .khata-insight-cell strong{font-size:.82rem;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
 .khata-insight-cell small{font-size:.64rem;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
@@ -1645,15 +1645,15 @@ input,select,textarea,button{max-width:100%}
 .cm-main strong{font-size:14px;overflow-wrap:anywhere}
 .cm-main small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cm-role-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
-.cm-role-chip.role-owner{background:#fdf3d7;border-color:#e3b34a;color:#8a5a0b}
+.cm-role-chip.role-owner{background:#fce9b8;border-color:#d99a1f;color:#7a4d00}
 .cm-role-chip.role-admin{background:color-mix(in srgb,var(--primary) 12%,var(--bg));border-color:var(--primary);color:var(--primary)}
-.cm-role-chip.role-accountant{background:#ddf2e4;border-color:#4caf7d;color:#17603c}
-.cm-role-chip.role-pending{background:#fdf3d7;border-color:#e3b34a;color:#8a5a0b}
-.cm-status-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#fbe7e7;border:1px solid #e89a9a;color:#a83232;white-space:nowrap}
+.cm-role-chip.role-accountant{background:#d2f0db;border-color:#2f9e5f;color:#0d5c2b}
+.cm-role-chip.role-pending{background:#fce9b8;border-color:#d99a1f;color:#7a4d00}
+.cm-status-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#fbdcdc;border:1px solid #e88a8a;color:#9e1f1f;white-space:nowrap}
 /* v203: dark variants for the role/status chips (pehle sirf light values thay). */
-[data-theme="dark"] .cm-role-chip.role-owner,[data-theme="dark"] .cm-role-chip.role-pending{background:#3d3220;border-color:#8a6d2f;color:#f5cf6b}
-[data-theme="dark"] .cm-role-chip.role-accountant{background:#16382a;border-color:#2b7a4d;color:#7ddba8}
-[data-theme="dark"] .cm-status-chip{background:#472428;border-color:#8a4a4a;color:#ffa59e}
+[data-theme="dark"] .cm-role-chip.role-owner,[data-theme="dark"] .cm-role-chip.role-pending{background:#4a3a17;border-color:#a8852f;color:#ffd84d}
+[data-theme="dark"] .cm-role-chip.role-accountant{background:#123d28;border-color:#2f9e5f;color:#7ee2ae}
+[data-theme="dark"] .cm-status-chip{background:#4d2320;border-color:#a84a44;color:#ffa49d}
 .cm-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .cm-actions .member-role-select{flex:1;min-width:140px}
 .cm-actions .cd-wrap{flex:1;min-width:140px} /* v86: custom dropdown wrap member card mein bhi poori chaudi */
@@ -1826,8 +1826,8 @@ input,select,textarea,button{max-width:100%}
 .share-sheet-qr-box svg{display:block;width:115px;height:auto;max-width:100%}
 
 /* v113: record category / due-date / bill-photo — compact, professional */
-.txn-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--green-soft,#ddf2e4);color:var(--green-dark,#17603c);font-size:.72rem;font-weight:700;letter-spacing:.02em;vertical-align:1px}
-.txn-due{display:inline-block;padding:1px 7px;border-radius:999px;background:#fdf3d7;color:#8a5a0b;font-size:.72rem;font-weight:700;vertical-align:1px}
+.txn-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--green-soft,#d2f0db);color:var(--green-dark,#0d5c2b);font-size:.72rem;font-weight:700;letter-spacing:.02em;vertical-align:1px}
+.txn-due{display:inline-block;padding:1px 7px;border-radius:999px;background:#fce9b8;color:#7a4d00;font-size:.72rem;font-weight:700;vertical-align:1px}
 .txn-photo-thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line);vertical-align:middle;cursor:pointer}
 .txn-photo-preview{width:100%;max-width:280px;height:140px;object-fit:cover;object-position:center;border-radius:10px;border:1px solid var(--line);margin-top:8px;display:block;cursor:pointer}
 /* v126: bill-photo picker — native "Choose file" button ki jagah styled button;
@@ -1928,8 +1928,8 @@ input,select,textarea,button{max-width:100%}
 .due-row-foot strong.pos{color:var(--green-dark)}
 .due-row-foot strong.neg{color:var(--red)}
 .due-status{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--green-soft);color:var(--green-dark)}
-.due-status.due-today{background:#fdf3d7;color:#8a5a0b}
-[data-theme="dark"] .txn-due,[data-theme="dark"] .due-status.due-today{background:#3d3220;color:#f5cf6b}
+.due-status.due-today{background:#fce9b8;color:#7a4d00}
+[data-theme="dark"] .txn-due,[data-theme="dark"] .due-status.due-today{background:#4a3a17;color:#ffd84d}
 .due-status.due-over{background:var(--red-soft);color:var(--red-dark)}
 .budget-set-row{display:flex;gap:8px;margin-bottom:8px}
 .budget-set-row input{flex:1;min-width:0}
@@ -1940,8 +1940,8 @@ input,select,textarea,button{max-width:100%}
 .budget-nums{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
 .budget-alert{font-weight:700;margin-top:8px}
 .budget-alert.ok{color:var(--green-dark)}
-.budget-alert.warn{color:#8a5a0b}
-[data-theme="dark"] .budget-alert.warn{color:#f5cf6b}
+.budget-alert.warn{color:#7a4d00}
+[data-theme="dark"] .budget-alert.warn{color:#ffd84d}
 .budget-alert.over{color:var(--red)}
 
 /* v117: Bachat Goal + JazzCash/Easypaisa settle */
@@ -1954,7 +1954,7 @@ input,select,textarea,button{max-width:100%}
 .detail-pay{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
 .detail-pay-row{display:flex;gap:8px;margin-top:6px}
 .detail-pay-row .btn{flex:1}
-.btn-jazz{background:#d43d3f;color:#fff}
+.btn-jazz{background:#d12f30;color:#fff}
 .btn-easy{background:#eab616;color:#222}
 
 /* ---------- v122: full dynamic / responsive / compact audit ---------- */
@@ -2015,7 +2015,7 @@ input,select,textarea,button{max-width:100%}
 .map-head .page-title{margin-bottom:6px}
 .map-sub{font-size:.82rem;color:var(--muted);margin:0 0 8px;text-align:right;flex:1;min-width:140px}
 /* v155: Live location badge — map header mein chhota sabz pill + dhadakta dot */
-.map-live{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--btn-green-bg,#1e7a46);margin:0 0 8px}
+.map-live{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--btn-green-bg,#14803a);margin:0 0 8px}
 .map-live[hidden]{display:none}
 .map-live-dot{width:8px;height:8px;border-radius:50%;background:#3fb97a;box-shadow:0 0 0 3px rgba(63,185,122,.25);animation:map-live-pulse 1.6s ease-in-out infinite}
 @keyframes map-live-pulse{0%,100%{opacity:1}50%{opacity:.45}}
@@ -2114,10 +2114,10 @@ input,select,textarea,button{max-width:100%}
 .suggest-dismiss{border:0;cursor:pointer;background:transparent;color:var(--muted);font-size:.85rem;line-height:1;padding:2px 6px;border-radius:8px}
 .suggest-dismiss:hover{color:var(--ink);background:var(--surface)}
 
-/* v203: lite-mood refresh — soft muted navy header (was deep navy #1B365D).
-   Palette: #33506e soft navy, #27639f friendly blue, #d9e9f7 powder blue,
-   #bcd9ef pale blue. Contrast (computed): white on #27639f 6.2:1, white on
-   #33506e 8.4:1, #bcd9ef on #33506e 5.7:1 — all >= 4.5:1. Header uses
+/* v204: colour-scheme revision — richer, deeper navy header (v203 was too pale).
+   Palette: #16324f deep navy, #1565c0 vivid blue, #d3e6fa rich blue tint,
+   #a8cdea bright pale blue. Contrast (computed): white on #1565c0 5.8:1,
+   white on #16324f 13.1:1, #a8cdea on #16324f 7.9:1 — all >= 4.5:1. Header uses
    --header-bg/--header-soft tokens (per theme). */
 .app-header{background:var(--header-bg);border-bottom-color:var(--header-bg)}
 .app-header .live-updating{color:var(--header-soft)}
@@ -2198,7 +2198,7 @@ input,select,textarea,button{max-width:100%}
 .map-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-bottom:10px}
 .map-head .page-title{margin:0;flex:none}
 .map-head .map-live{margin:0 0 0 auto;order:2;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:999px;padding:3px 10px}
-[data-theme="dark"] .map-head .map-live{color:#7ddba8;background:rgba(92,198,147,.16);border-color:rgba(92,198,147,.45)}
+[data-theme="dark"] .map-head .map-live{color:#7ee2ae;background:rgba(62,207,142,.16);border-color:rgba(62,207,142,.45)}
 .map-head .map-sub{flex:1 1 100%;order:3;text-align:left;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Segmented control: halka track, active = solid accent + shadow. */
 .map-view-toggle{background:color-mix(in srgb,var(--line) 35%,transparent);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
@@ -2313,16 +2313,16 @@ input,select,textarea,button{max-width:100%}
 .biz-profile strong{font-size:1rem}
 .biz-profile .muted{font-size:.85rem}
 .biz-foot-note{margin-top:4px}
-[data-theme="dark"] .biz-badge-ok{background:#16382a;color:#7ddba8}
-[data-theme="dark"] .biz-badge-low{background:#472428;color:#ffa59e}
-[data-theme="dark"] .biz-badge-pay{background:#22394f;color:#82b4e8}
+[data-theme="dark"] .biz-badge-ok{background:#123d28;color:#7ee2ae}
+[data-theme="dark"] .biz-badge-low{background:#4d2320;color:#ffa49d}
+[data-theme="dark"] .biz-badge-pay{background:#1d3a5c;color:#63a8ec}
 
 /* ---------- v178: universal setup + reports ---------- */
 .biz-hint{font-size:.82rem;margin-top:2px}
 .biz-unit-lbl{font-size:.78rem;color:var(--muted);font-weight:600}
 .biz-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .biz-preset{border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.82rem;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;min-height:36px}
-.biz-preset.is-active{background:var(--accent,#27639f);border-color:var(--accent,#27639f);color:#fff}
+.biz-preset.is-active{background:var(--accent,#1565c0);border-color:var(--accent,#1565c0);color:#fff}
 .biz-table-wrap{overflow-x:auto;margin-top:4px}
 .biz-table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:420px}
 .biz-table th,.biz-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
