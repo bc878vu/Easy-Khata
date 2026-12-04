@@ -392,11 +392,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
    tinted soft pill (btn-soft jaisa combo: accent-soft bg + accent icon,
    hover par solid accent + safed icon). Chhupa ho to eye-off (slash) icon.
    Dono themes mein readable. */
-.eye-btn{width:30px;height:30px;padding:0;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft);color:var(--accent);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow);transition:transform .12s ease,background .15s ease,color .15s ease}
-.eye-btn:hover{background:var(--accent);color:#fff}
+.eye-btn{box-sizing:content-box;width:24px;height:24px;padding:6px;margin:-6px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s ease,background .15s ease,color .15s ease}
+.eye-btn:hover{background:var(--accent-soft);color:var(--accent)}
 .eye-btn:active{transform:scale(.94)}
 .eye-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-.eye-btn svg{width:18px;height:18px;display:block}
+.eye-btn svg{width:15px;height:15px;display:block}
 .eye-btn .eye-off{display:none}
 .eye-btn.is-hidden .eye-off{display:block}
 .eye-btn.is-hidden .eye-open{display:none}
@@ -2437,5 +2437,6 @@ input,select,textarea,button{max-width:100%}
      360px, placeholder truncated. 120px frees the search. */
   .biz-filter-row select{max-width:120px}
 }
-/* (4) Balance eye 30px -> 34px touch target (matches .icon-btn at <=400px). */
-.eye-btn{width:34px;height:34px}
+/* v207: the old 34px balance-eye rule is gone — .eye-btn is a compact
+   24px plain icon now (36px tap area via padding). The big pill made the
+   TOTAL BALANCE row look heavy on phones. */
