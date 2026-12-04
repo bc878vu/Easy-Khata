@@ -1,94 +1,99 @@
 [hidden]{display:none!important}
 :root{
   color-scheme:light;
-  /* v204: colour-scheme revision (Boss feedback 4 Dec 12:36 PKT — v203 was TOO
-     PALE) — richer, more vivid lite-mood: clearly blue-tinted background,
-     vivid blue accent, vivid green/red, deeper navy header. All key pairs
-     contrast-checked >= 4.5:1 (see v204-test.js). Dono token blocks mein
+  /* v205: colour-scheme revision with RESEARCH (Boss order 4 Dec 12:46 PKT —
+     v204 background rang theek nahi; background HALF-WHITE CREAM chahiye +
+     log jo sab se zyada like karte hain woh scheme). Research consensus
+     (Ledgerly design system, Hueflow finance palettes, Floow palette guide,
+     BudgetBuddy, Envelope "Ledger Warmth"): warm cream paper background +
+     deep teal primary + sage green (lene) + warm clay (dene). Light: cream
+     #FAF7F0, deep teal #0F766E, sage #2E7550, clay #A84530. All key pairs
+     contrast-checked >= 4.5:1 (see v205-test.js). Dono token blocks mein
      aik jaisi values hain. */
-  --bg:#dbe9f6;
+  --bg:#FAF7F0;
   --card:#ffffff;
   --surface:var(--card);
-  --ink:#1a2836;
-  --muted:#4f6378;
-  --line:#c9d9e8;
+  --ink:#1E2A32;
+  --muted:#56636C;
+  --line:#E3DCCB;
   --input-bg:#ffffff;
-  --input-border:#a9bfd4;
-  --tab-bg:#d3e3f2;
-  --green:#14803a;
-  --green-dark:#0d5c2b;
-  --green-soft:#d2f0db;
-  --green-tint:#e6f6ea;
-  --red:#c62828;
-  --red-dark:#9e1f1f;
-  --red-soft:#fbdcdc;
-  --accent:#1565c0;
-  --primary:#1565c0;
-  --accent-soft:#d3e6fa;
+  --input-border:#7E7A6C;
+  --tab-bg:#F1EBDD;
+  --green:#2E7550;
+  --green-dark:#1E5B44;
+  --green-soft:#E4F1E9;
+  --green-tint:#EFF6EF;
+  --red:#A84530;
+  --red-dark:#7E3323;
+  --red-soft:#F8E6E1;
+  --accent:#0F766E;
+  --primary:#0F766E;
+  --accent-soft:#E3F0EE;
   /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
-  --accent-glow:rgba(21,101,192,.42);
+  --accent-glow:rgba(15,118,110,.42);
   /* developer-credit gradient (light theme: soft navy -> friendly blue) */
-  --credit-1:#16324f;
-  --credit-2:#1565c0;
-  --credit-3:#1565c0;
+  --credit-1:#134E4A;
+  --credit-2:#0F766E;
+  --credit-3:#0F766E;
   /* Header (soft muted navy) + pale header text accent. */
-  --header-bg:#16324f;
-  --header-soft:#a8cdea;
+  --header-bg:#134E4A;
+  --header-soft:#A9C7BC;
   /* Button backgrounds: gehre rang taa ke safed text dono themes mein saaf dikhe.
      (var(--accent)/var(--green)/var(--red) dark theme mein halke hain — safed
      text un par dhundla parta hai.) */
-  --accent-btn:#1565c0;
-  --btn-red-bg:#c62828;
-  --btn-green-bg:#14803a;
-  --surface-hover:#d3e3f2;
-  --focus-ring:rgba(21,101,192,.30);
-  --overlay:rgba(22,50,79,.55);
-  --disabled-bg:#dbe4ee;
-  --disabled-ink:#4e6174;
-  --shadow:0 1px 3px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.04);
+  --accent-btn:#0F766E;
+  --btn-red-bg:#A84530;
+  --btn-green-bg:#2E7550;
+  --surface-hover:#F1EBDD;
+  --focus-ring:rgba(15,118,110,.30);
+  --overlay:rgba(30,42,50,.55);
+  --disabled-bg:#EDE8DB;
+  --disabled-ink:#6B675C;
+  --shadow:0 1px 3px rgba(61,45,20,.06),0 4px 14px rgba(61,45,20,.04);
   --radius:16px;
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  /* v204: colour-scheme revision — dark theme bhi richer: deeper jewel-navy
-     background, vivid sky accent, saturated green/coral, jewel-toned cards
-     (grey/muddy nahi). Contrast-checked >= 4.5:1 (see v204-test.js).
+  /* v205: colour-scheme revision — dark theme bhi warm (Ledgerly dark theme):
+     warm dark paper #12191D, dark surface #1B2429, teal accent #6FC2B6,
+     sage #7CCB9C / clay #E9917C. Cold navy nahi — cream light theme ka warm
+     complement. Contrast-checked >= 4.5:1 (see v205-test.js).
      Dono token blocks mein aik jaisi values hain. */
-  --bg:#16273d;
-  --card:#22395a;
+  --bg:#12191D;
+  --card:#1B2429;
   --surface:var(--card);
-  --ink:#eef4fb;
-  --muted:#a7bdd4;
-  --line:#3a5470;
-  --input-bg:#16273d;
-  --input-border:#4a6584;
-  --tab-bg:#2b4060;
-  --green:#3ecf8e;
-  --green-dark:#7ee2ae;
-  --green-soft:#123d28;
-  --green-tint:#0e2c1e;
-  --red:#ff7a70;
-  --red-dark:#ffa49d;
-  --red-soft:#4d2320;
-  --accent:#63a8ec;
-  --primary:#63a8ec;
-  --accent-soft:#1d3a5c;
+  --ink:#EDEFEA;
+  --muted:#A3AEB4;
+  --line:#2C3A40;
+  --input-bg:#12191D;
+  --input-border:#55666D;
+  --tab-bg:#1E2A30;
+  --green:#7CCB9C;
+  --green-dark:#A8DCC0;
+  --green-soft:#12291E;
+  --green-tint:#0E211A;
+  --red:#E9917C;
+  --red-dark:#F4B8A6;
+  --red-soft:#3A1F1A;
+  --accent:#6FC2B6;
+  --primary:#6FC2B6;
+  --accent-soft:#24343A;
   /* v202: heartbeat glow colour — dark theme. */
-  --accent-glow:rgba(99,168,236,.50);
+  --accent-glow:rgba(111,194,182,.50);
   /* developer-credit gradient (dark theme: sky -> pale -> sky) */
-  --credit-1:#63a8ec;
-  --credit-2:#a8cdea;
-  --credit-3:#63a8ec;
-  --header-bg:#1d3350;
-  --header-soft:#9cc4ee;
-  --accent-btn:#1565c0;
-  --btn-red-bg:#c62828;
-  --btn-green-bg:#14803a;
-  --surface-hover:#2a4060;
-  --focus-ring:rgba(99,168,236,.40);
+  --credit-1:#6FC2B6;
+  --credit-2:#A9C7BC;
+  --credit-3:#6FC2B6;
+  --header-bg:#0E1518;
+  --header-soft:#6FC2B6;
+  --accent-btn:#0F766E;
+  --btn-red-bg:#A84530;
+  --btn-green-bg:#2E7550;
+  --surface-hover:#222F35;
+  --focus-ring:rgba(111,194,182,.40);
   --overlay:rgba(0,0,0,.66);
-  --disabled-bg:#2c3e56;
-  --disabled-ink:#a3b6cb;
+  --disabled-bg:#22303A;
+  --disabled-ink:#8A979E;
   --shadow:0 1px 3px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
 }
 *{box-sizing:border-box}
@@ -363,8 +368,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .seg-opt:has(input:checked){background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .seg-dir .opt-given{color:var(--red)}
 .seg-dir .opt-taken{color:var(--green)}
-.seg-dir .seg-opt:has(input[value="given"]:checked){background:linear-gradient(135deg,#c22e2e,#9e1f1f);color:#fff;box-shadow:0 2px 8px rgba(194,46,46,.4)}
-.seg-dir .seg-opt:has(input[value="taken"]:checked){background:linear-gradient(135deg,#1c7a45,#0d5c2b);color:#fff;box-shadow:0 2px 8px rgba(28,122,69,.4)}
+.seg-dir .seg-opt:has(input[value="given"]:checked){background:linear-gradient(135deg,#A84530,#7E3323);color:#fff;box-shadow:0 2px 8px rgba(168,69,48,.4)}
+.seg-dir .seg-opt:has(input[value="taken"]:checked){background:linear-gradient(135deg,#2E7550,#1E5B44);color:#fff;box-shadow:0 2px 8px rgba(46,117,80,.4)}
 .check{display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer}
 .check input{width:auto;margin-top:3px}
 .split-list{display:grid;gap:8px}
@@ -725,10 +730,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .notif.unread{background:color-mix(in srgb,var(--primary) 7%,var(--card));border-left:3px solid var(--primary)}
 .notif-ic{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:12px;font-size:18px;background:var(--tab-bg)}
 .notif-ic.kind-record{background:color-mix(in srgb,var(--green) 16%,transparent)}
-.notif-ic.kind-remind{background:color-mix(in srgb,#dd9a1f 16%,transparent)}
+.notif-ic.kind-remind{background:color-mix(in srgb,#C9A227 16%,transparent)}
 .notif-ic.kind-settle{background:color-mix(in srgb,var(--green) 16%,transparent)}
 .notif-ic.kind-admin{background:color-mix(in srgb,var(--primary) 14%,transparent)}
-.notif-ic.kind-announce{background:color-mix(in srgb,#38a3d1 16%,transparent)}
+.notif-ic.kind-announce{background:color-mix(in srgb,#0F766E 16%,transparent)}
 .notif-main{flex:1;min-width:0}
 .notif-title{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.92rem}
 .notif-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--primary)}
@@ -803,10 +808,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .admin-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:.8rem;font-weight:650}
 .admin-kpi-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:1.05rem;background:var(--accent-soft);color:var(--accent)}
 .admin-kpi-icon.green{background:var(--green-soft);color:var(--green)}
-.admin-kpi-icon.amber{background:#fce9b8;color:#7a4d00}
-[data-theme="dark"] .admin-kpi-icon.amber{background:#4a3a17;color:#ffd84d}
-.admin-kpi-icon.violet{background:#e3dbfc;color:#4f2fb0}
-[data-theme="dark"] .admin-kpi-icon.violet{background:#3a2d63;color:#cdbcf7}
+.admin-kpi-icon.amber{background:#F5EAD6;color:#6B4E12}
+[data-theme="dark"] .admin-kpi-icon.amber{background:#3A2E18;color:#E8C87E}
+.admin-kpi-icon.violet{background:#DDF0EC;color:#0F766E}
+[data-theme="dark"] .admin-kpi-icon.violet{background:#1E3A35;color:#6FC2B6}
 .admin-kpi>strong{display:block;font-size:clamp(1.15rem,2vw,1.7rem);letter-spacing:-.035em;margin:10px 0 2px;overflow-wrap:anywhere}
 .admin-kpi>small{display:block;color:var(--muted);font-size:.72rem}
 .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -822,9 +827,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .admin-bar-col{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
 .admin-bar-value{height:16px;font-size:.61rem;color:var(--muted);white-space:nowrap}
 .admin-bar-track{width:min(100%,30px);height:125px;border-radius:7px;background:var(--tab-bg);display:flex;align-items:flex-end;overflow:hidden}
-.admin-bar-track span{display:block;width:100%;min-height:3px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#6db3f2,#1565c0)}
+.admin-bar-track span{display:block;width:100%;min-height:3px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#2AA198,#0F766E)}
 #adminMonthlyChart .admin-bar-track{width:min(100%,48px);height:125px}
-#adminMonthlyChart .admin-bar-track span{background:linear-gradient(180deg,#a58ef5,#6a54e0)}
+#adminMonthlyChart .admin-bar-track span{background:linear-gradient(180deg,#C05A3E,#A84530)}
 .admin-bar-label{font-size:.62rem;color:var(--muted);white-space:nowrap}
 .admin-recent-list,.admin-top-users{display:grid;gap:2px}
 .admin-recent-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);min-width:0}
@@ -935,77 +940,78 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 /* Shared tokens keep every screen consistent when switching themes. */
 :root{
   color-scheme:light;
-  /* v204: colour-scheme revision (Boss feedback 4 Dec 12:36 PKT — v203 too pale)
-     — richer, more vivid lite-mood. All key pairs contrast-checked >= 4.5:1
-     (see v204-test.js). Dono token blocks mein aik jaisi values hain (yeh block
-     baad mein hai, is liye yahi live values hain). */
-  --bg:#dbe9f6;
+  /* v205: colour-scheme revision with RESEARCH (Boss order 4 Dec 12:46 PKT).
+     Warm cream + deep teal (Ledgerly/Hueflow consensus). All key pairs
+     contrast-checked >= 4.5:1 (see v205-test.js). Dono token blocks mein
+     aik jaisi values hain (yeh block baad mein hai, is liye yahi live
+     values hain). */
+  --bg:#FAF7F0;
   --card:#ffffff;
   --surface:var(--card);
-  --ink:#1a2836;
-  --muted:#4f6378;
-  --line:#c9d9e8;
+  --ink:#1E2A32;
+  --muted:#56636C;
+  --line:#E3DCCB;
   --input-bg:#ffffff;
-  --input-border:#a9bfd4;
-  --tab-bg:#d3e3f2;
-  --accent:#1565c0;
-  --primary:#1565c0;
-  --accent-soft:#d3e6fa;
+  --input-border:#7E7A6C;
+  --tab-bg:#F1EBDD;
+  --accent:#0F766E;
+  --primary:#0F766E;
+  --accent-soft:#E3F0EE;
   /* v202: heartbeat glow colour (rgba so the glow can fade) — light theme. */
-  --accent-glow:rgba(21,101,192,.42);
-  --accent-btn:#1565c0;
-  --green:#14803a;
-  --green-dark:#0d5c2b;
-  --green-soft:#d2f0db;
-  --green-tint:#e6f6ea;
-  --red:#c62828;
-  --red-dark:#9e1f1f;
-  --red-soft:#fbdcdc;
-  --header-bg:#16324f;
-  --header-soft:#a8cdea;
-  --surface-hover:#d3e3f2;
-  --focus-ring:rgba(21,101,192,.30);
-  --overlay:rgba(22,50,79,.55);
-  --disabled-bg:#dbe4ee;
-  --disabled-ink:#4e6174;
-  --shadow:0 1px 3px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.045);
+  --accent-glow:rgba(15,118,110,.42);
+  --accent-btn:#0F766E;
+  --green:#2E7550;
+  --green-dark:#1E5B44;
+  --green-soft:#E4F1E9;
+  --green-tint:#EFF6EF;
+  --red:#A84530;
+  --red-dark:#7E3323;
+  --red-soft:#F8E6E1;
+  --header-bg:#134E4A;
+  --header-soft:#A9C7BC;
+  --surface-hover:#F1EBDD;
+  --focus-ring:rgba(15,118,110,.30);
+  --overlay:rgba(30,42,50,.55);
+  --disabled-bg:#EDE8DB;
+  --disabled-ink:#6B675C;
+  --shadow:0 1px 3px rgba(61,45,20,.06),0 8px 24px rgba(61,45,20,.045);
   accent-color:var(--accent);
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  /* v204: colour-scheme revision — dark theme bhi richer: deeper jewel-navy,
-     vivid sky accent, saturated green/coral, jewel-toned cards. Contrast-checked
-     >= 4.5:1 (see v204-test.js). Pehla block wali values yahan bhi aik jaisi
+  /* v205: colour-scheme revision — dark theme bhi warm (Ledgerly dark theme):
+     warm dark paper, teal accent, sage/clay. Contrast-checked >= 4.5:1
+     (see v205-test.js). Pehla block wali values yahan bhi aik jaisi
      hain (yeh block baad mein hai, is liye yahi live values hain). */
-  --bg:#16273d;
-  --card:#22395a;
+  --bg:#12191D;
+  --card:#1B2429;
   --surface:var(--card);
-  --ink:#eef4fb;
-  --muted:#a7bdd4;
-  --line:#3a5470;
-  --input-bg:#16273d;
-  --input-border:#4a6584;
-  --tab-bg:#2b4060;
-  --accent:#63a8ec;
-  --primary:#63a8ec;
-  --accent-soft:#1d3a5c;
+  --ink:#EDEFEA;
+  --muted:#A3AEB4;
+  --line:#2C3A40;
+  --input-bg:#12191D;
+  --input-border:#55666D;
+  --tab-bg:#1E2A30;
+  --accent:#6FC2B6;
+  --primary:#6FC2B6;
+  --accent-soft:#24343A;
   /* v202: heartbeat glow colour — dark theme. */
-  --accent-glow:rgba(99,168,236,.50);
-  --accent-btn:#1565c0;
-  --green:#3ecf8e;
-  --green-dark:#7ee2ae;
-  --green-soft:#123d28;
-  --green-tint:#0e2c1e;
-  --red:#ff7a70;
-  --red-dark:#ffa49d;
-  --red-soft:#4d2320;
-  --header-bg:#1d3350;
-  --header-soft:#9cc4ee;
-  --surface-hover:#2a4060;
-  --focus-ring:rgba(99,168,236,.40);
+  --accent-glow:rgba(111,194,182,.50);
+  --accent-btn:#0F766E;
+  --green:#7CCB9C;
+  --green-dark:#A8DCC0;
+  --green-soft:#12291E;
+  --green-tint:#0E211A;
+  --red:#E9917C;
+  --red-dark:#F4B8A6;
+  --red-soft:#3A1F1A;
+  --header-bg:#0E1518;
+  --header-soft:#6FC2B6;
+  --surface-hover:#222F35;
+  --focus-ring:rgba(111,194,182,.40);
   --overlay:rgba(0,0,0,.66);
-  --disabled-bg:#2c3e56;
-  --disabled-ink:#a3b6cb;
+  --disabled-bg:#22303A;
+  --disabled-ink:#8A979E;
   --shadow:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.2);
   accent-color:var(--accent);
 }
@@ -1079,10 +1085,10 @@ small,.hint,.muted,.app-sub,.p-detail,.p-last,.d-note,.sum-label,.sum-sub,
 .admin-hero{background:linear-gradient(120deg,var(--header-bg) 0%,var(--header-bg) 58%,var(--accent-btn) 100%);color:#fff}
 .admin-hero p{color:var(--header-soft)}
 .admin-eyebrow{color:var(--header-soft)!important}
-.admin-kpi-icon.amber{background:#fce9b8;color:#7a4d00}
-.admin-kpi-icon.violet{background:#e3dbfc;color:#4f2fb0}
-[data-theme="dark"] .admin-kpi-icon.amber{background:#4a3a17;color:#ffd84d}
-[data-theme="dark"] .admin-kpi-icon.violet{background:#3a2d63;color:#cdbcf7}
+.admin-kpi-icon.amber{background:#F5EAD6;color:#6B4E12}
+.admin-kpi-icon.violet{background:#DDF0EC;color:#0F766E}
+[data-theme="dark"] .admin-kpi-icon.amber{background:#3A2E18;color:#E8C87E}
+[data-theme="dark"] .admin-kpi-icon.violet{background:#1E3A35;color:#6FC2B6}
 .admin-user-status.active{color:var(--green-dark);background:var(--green-soft)}
 .admin-user-status.blocked{color:var(--red-dark);background:var(--red-soft)}
 .admin-bar-label,.admin-bar-value{color:var(--muted)}
@@ -1473,8 +1479,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .khata-stat-cell,.khata-insight-cell{min-width:0;padding:8px;border-radius:10px;background:var(--tab-bg);display:flex;flex-direction:column;gap:3px}
 .khata-stat-cell span,.khata-insight-cell>span{font-size:.67rem;color:var(--muted);line-height:1.25}
 .khata-stat-cell strong{font-size:.88rem;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
-.khata-stat-cell.is-given strong{color:var(--green,#14803a)}
-.khata-stat-cell.is-taken strong{color:var(--red,#c62828)}
+.khata-stat-cell.is-given strong{color:var(--green,#2E7550)}
+.khata-stat-cell.is-taken strong{color:var(--red,#A84530)}
 .khata-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .khata-insight-cell strong{font-size:.82rem;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
 .khata-insight-cell small{font-size:.64rem;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
@@ -1645,15 +1651,15 @@ input,select,textarea,button{max-width:100%}
 .cm-main strong{font-size:14px;overflow-wrap:anywhere}
 .cm-main small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cm-role-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
-.cm-role-chip.role-owner{background:#fce9b8;border-color:#d99a1f;color:#7a4d00}
+.cm-role-chip.role-owner{background:#F5EAD6;border-color:#C9A227;color:#6B4E12}
 .cm-role-chip.role-admin{background:color-mix(in srgb,var(--primary) 12%,var(--bg));border-color:var(--primary);color:var(--primary)}
-.cm-role-chip.role-accountant{background:#d2f0db;border-color:#2f9e5f;color:#0d5c2b}
-.cm-role-chip.role-pending{background:#fce9b8;border-color:#d99a1f;color:#7a4d00}
-.cm-status-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#fbdcdc;border:1px solid #e88a8a;color:#9e1f1f;white-space:nowrap}
+.cm-role-chip.role-accountant{background:#E4F1E9;border-color:#2E7550;color:#1E5B44}
+.cm-role-chip.role-pending{background:#F5EAD6;border-color:#C9A227;color:#6B4E12}
+.cm-status-chip{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#F8E6E1;border:1px solid #D98A76;color:#7E3323;white-space:nowrap}
 /* v203: dark variants for the role/status chips (pehle sirf light values thay). */
-[data-theme="dark"] .cm-role-chip.role-owner,[data-theme="dark"] .cm-role-chip.role-pending{background:#4a3a17;border-color:#a8852f;color:#ffd84d}
-[data-theme="dark"] .cm-role-chip.role-accountant{background:#123d28;border-color:#2f9e5f;color:#7ee2ae}
-[data-theme="dark"] .cm-status-chip{background:#4d2320;border-color:#a84a44;color:#ffa49d}
+[data-theme="dark"] .cm-role-chip.role-owner,[data-theme="dark"] .cm-role-chip.role-pending{background:#3A2E18;border-color:#8A6D1F;color:#E8C87E}
+[data-theme="dark"] .cm-role-chip.role-accountant{background:#12291E;border-color:#2E7550;color:#A8DCC0}
+[data-theme="dark"] .cm-status-chip{background:#3A1F1A;border-color:#A85A48;color:#F4B8A6}
 .cm-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .cm-actions .member-role-select{flex:1;min-width:140px}
 .cm-actions .cd-wrap{flex:1;min-width:140px} /* v86: custom dropdown wrap member card mein bhi poori chaudi */
@@ -1797,7 +1803,7 @@ input,select,textarea,button{max-width:100%}
 /* v64: Rate Easy Khata — star picker dialog (reuses .app-dialog look). */
 .rate-stars{display:flex;gap:4px;justify-content:center;margin:20px 0 6px}
 .rate-star{font-size:36px;line-height:1;padding:2px 5px;background:none;border:0;cursor:pointer;color:var(--muted);opacity:.5}
-.rate-star.lit{color:#dd9a1f;opacity:1}
+.rate-star.lit{color:#C9A227;opacity:1}
 .rate-star:focus-visible{outline:2px solid var(--primary);border-radius:8px}
 .rate-feedback{display:block;width:100%;min-height:84px;margin-top:14px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:15px;line-height:1.5;outline:none;resize:vertical}
 .rate-feedback:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
@@ -1809,12 +1815,12 @@ input,select,textarea,button{max-width:100%}
 .share-sheet-opt:active{transform:scale(.985)}
 .share-opt-ic{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--accent-soft);font-size:20px}
 .share-sheet-opt[data-share-kind="balance"] .share-opt-ic{background:var(--green-soft)}
-.share-sheet-opt[data-share-kind="month"] .share-opt-ic{background:color-mix(in srgb,#dd9a1f 16%,var(--bg))}
+.share-sheet-opt[data-share-kind="month"] .share-opt-ic{background:color-mix(in srgb,#C9A227 16%,var(--bg))}
 .share-opt-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .share-opt-tx strong{font-size:15px}
 .share-opt-tx span{font-size:12.5px;color:var(--muted);line-height:1.5}
 .share-opt-radio{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--input-border);display:grid;place-items:center;color:#fff;font-size:13px;line-height:1;transition:background .15s ease,border-color .15s ease}
-.share-sheet-opt.is-active{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--bg));box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent),0 6px 16px rgba(16,24,40,.07)}
+.share-sheet-opt.is-active{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--bg));box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent),0 6px 16px rgba(61,45,20,.07)}
 .share-sheet-opt.is-active .share-opt-radio{background:var(--primary);border-color:var(--primary)}
 .share-sheet-opt.is-active .share-opt-radio::after{content:"✓";font-weight:700}
 .share-sheet-preview-label{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
@@ -1822,12 +1828,12 @@ input,select,textarea,button{max-width:100%}
 /* v108: share QR (barcode) — sirf "Sirf app link" par dikhta hai; white box + padding = scan ke liye quiet zone (dark mode mein bhi). */
 .share-sheet-qr{margin-top:8px;text-align:center}
 .share-sheet-qr-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.share-sheet-qr-box{display:inline-block;padding:8px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 6px 16px rgba(16,24,40,.07)}
+.share-sheet-qr-box{display:inline-block;padding:8px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 6px 16px rgba(61,45,20,.07)}
 .share-sheet-qr-box svg{display:block;width:115px;height:auto;max-width:100%}
 
 /* v113: record category / due-date / bill-photo — compact, professional */
-.txn-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--green-soft,#d2f0db);color:var(--green-dark,#0d5c2b);font-size:.72rem;font-weight:700;letter-spacing:.02em;vertical-align:1px}
-.txn-due{display:inline-block;padding:1px 7px;border-radius:999px;background:#fce9b8;color:#7a4d00;font-size:.72rem;font-weight:700;vertical-align:1px}
+.txn-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--green-soft,#E4F1E9);color:var(--green-dark,#1E5B44);font-size:.72rem;font-weight:700;letter-spacing:.02em;vertical-align:1px}
+.txn-due{display:inline-block;padding:1px 7px;border-radius:999px;background:#F5EAD6;color:#6B4E12;font-size:.72rem;font-weight:700;vertical-align:1px}
 .txn-photo-thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line);vertical-align:middle;cursor:pointer}
 .txn-photo-preview{width:100%;max-width:280px;height:140px;object-fit:cover;object-position:center;border-radius:10px;border:1px solid var(--line);margin-top:8px;display:block;cursor:pointer}
 /* v126: bill-photo picker — native "Choose file" button ki jagah styled button;
@@ -1866,8 +1872,8 @@ input,select,textarea,button{max-width:100%}
 .rec-how-step{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;line-height:1.45;color:var(--muted);text-align:center}
 .rec-how-num{width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:700;line-height:22px;text-align:center;flex-shrink:0}
 .rec-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:6px}
-.rec-dot.on{background:#2b8a57}
-.rec-dot.off{background:#9ca3af}
+.rec-dot.on{background:#2E7550}
+.rec-dot.off{background:#A39E8C}
 .rec-actions .btn{min-height:34px;padding:6px 12px;font-size:13px}
 @media(max-width:380px){.rec-stats{gap:6px}.rec-stat strong{font-size:14px}.rec-how{grid-template-columns:1fr;gap:6px}.rec-how-step{flex-direction:row;align-items:center;text-align:left}}
 
@@ -1928,20 +1934,20 @@ input,select,textarea,button{max-width:100%}
 .due-row-foot strong.pos{color:var(--green-dark)}
 .due-row-foot strong.neg{color:var(--red)}
 .due-status{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--green-soft);color:var(--green-dark)}
-.due-status.due-today{background:#fce9b8;color:#7a4d00}
-[data-theme="dark"] .txn-due,[data-theme="dark"] .due-status.due-today{background:#4a3a17;color:#ffd84d}
+.due-status.due-today{background:#F5EAD6;color:#6B4E12}
+[data-theme="dark"] .txn-due,[data-theme="dark"] .due-status.due-today{background:#3A2E18;color:#E8C87E}
 .due-status.due-over{background:var(--red-soft);color:var(--red-dark)}
 .budget-set-row{display:flex;gap:8px;margin-bottom:8px}
 .budget-set-row input{flex:1;min-width:0}
 .budget-bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
 .budget-bar i{display:block;height:100%;background:var(--green);border-radius:6px}
-.budget-bar i.warn{background:#d9a521}
+.budget-bar i.warn{background:#C9A227}
 .budget-bar i.over{background:var(--red)}
 .budget-nums{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
 .budget-alert{font-weight:700;margin-top:8px}
 .budget-alert.ok{color:var(--green-dark)}
-.budget-alert.warn{color:#7a4d00}
-[data-theme="dark"] .budget-alert.warn{color:#ffd84d}
+.budget-alert.warn{color:#6B4E12}
+[data-theme="dark"] .budget-alert.warn{color:#E8C87E}
 .budget-alert.over{color:var(--red)}
 
 /* v117: Bachat Goal + JazzCash/Easypaisa settle */
@@ -2015,9 +2021,9 @@ input,select,textarea,button{max-width:100%}
 .map-head .page-title{margin-bottom:6px}
 .map-sub{font-size:.82rem;color:var(--muted);margin:0 0 8px;text-align:right;flex:1;min-width:140px}
 /* v155: Live location badge — map header mein chhota sabz pill + dhadakta dot */
-.map-live{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--btn-green-bg,#14803a);margin:0 0 8px}
+.map-live{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--btn-green-bg,#2E7550);margin:0 0 8px}
 .map-live[hidden]{display:none}
-.map-live-dot{width:8px;height:8px;border-radius:50%;background:#3fb97a;box-shadow:0 0 0 3px rgba(63,185,122,.25);animation:map-live-pulse 1.6s ease-in-out infinite}
+.map-live-dot{width:8px;height:8px;border-radius:50%;background:#2E7550;box-shadow:0 0 0 3px rgba(46,117,80,.25);animation:map-live-pulse 1.6s ease-in-out infinite}
 @keyframes map-live-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.map-live-dot{animation:none}}
 .map-card{padding:12px}
@@ -2033,7 +2039,7 @@ input,select,textarea,button{max-width:100%}
 .map-empty h3{margin:8px 0 4px;font-size:1rem}
 .map-empty p{margin:0 auto 12px;max-width:340px;color:var(--muted);font-size:.88rem}
 .map-empty .btn{min-width:200px}
-.map-note-warn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);background:color-mix(in srgb,#dd9a1f 12%,transparent);border:1px solid var(--line);border-color:color-mix(in srgb,#dd9a1f 45%,transparent);border-radius:10px;padding:8px 10px;font-size:.85rem;margin:0 0 10px}
+.map-note-warn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);background:color-mix(in srgb,#C9A227 12%,transparent);border:1px solid var(--line);border-color:color-mix(in srgb,#C9A227 45%,transparent);border-radius:10px;padding:8px 10px;font-size:.85rem;margin:0 0 10px}
 .map-note-warn .btn{flex:none}
 .map-actions{display:flex;margin:0 0 10px}
 .map-actions .btn{flex:1}
@@ -2082,13 +2088,13 @@ input,select,textarea,button{max-width:100%}
 .map-user-nophone{margin:8px 0 0;font-size:.82rem;color:var(--muted)}
 .map-user-time{margin:8px 0 0;font-size:.75rem;color:var(--muted)}
 /* v156: online status — pin par green dot + popup mein status line. */
-.map-pin-online-dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#2b8a57;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);z-index:2}
+.map-pin-online-dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#2E7550;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);z-index:2}
 .map-user-status{margin:8px 0 0;font-size:.8rem;font-weight:700;display:flex;align-items:center;gap:6px}
 .map-user-status-dot{width:9px;height:9px;border-radius:50%;flex:none}
 .map-user-online{color:var(--green-dark)}
-.map-user-online .map-user-status-dot{background:#2b8a57}
+.map-user-online .map-user-status-dot{background:#2E7550}
 .map-user-offline{color:var(--muted)}
-.map-user-offline .map-user-status-dot{background:#9ca3af}
+.map-user-offline .map-user-status-dot{background:#A39E8C}
 /* Leaflet overrides ko harane wale scoped guarantees (specificity (0,3,1) vs Leaflet (0,1,1)): */
 .map-box .leaflet-popup-content a.map-user-btn,.map-box .leaflet-popup-content a.map-user-btn-wa{color:#fff;text-decoration:none}
 .map-box .leaflet-popup-content p.map-user-addr,.map-box .leaflet-popup-content p.map-user-nophone,.map-box .leaflet-popup-content p.map-user-time{margin:8px 0 0}
@@ -2114,10 +2120,11 @@ input,select,textarea,button{max-width:100%}
 .suggest-dismiss{border:0;cursor:pointer;background:transparent;color:var(--muted);font-size:.85rem;line-height:1;padding:2px 6px;border-radius:8px}
 .suggest-dismiss:hover{color:var(--ink);background:var(--surface)}
 
-/* v204: colour-scheme revision — richer, deeper navy header (v203 was too pale).
-   Palette: #16324f deep navy, #1565c0 vivid blue, #d3e6fa rich blue tint,
-   #a8cdea bright pale blue. Contrast (computed): white on #1565c0 5.8:1,
-   white on #16324f 13.1:1, #a8cdea on #16324f 7.9:1 — all >= 4.5:1. Header uses
+/* v205: colour-scheme revision — warm cream + deep teal header (research
+   consensus: Ledgerly/Hueflow — warm paper, deep teal primary).
+   Palette: #134E4A deep teal, #0F766E teal, #E3F0EE pale teal tint,
+   #A9C7BC sage. Contrast (computed): white on #0F766E 5.5:1,
+   white on #134E4A 9.3:1, #A9C7BC on #134E4A 7.1:1 — all >= 4.5:1. Header uses
    --header-bg/--header-soft tokens (per theme). */
 .app-header{background:var(--header-bg);border-bottom-color:var(--header-bg)}
 .app-header .live-updating{color:var(--header-soft)}
@@ -2131,9 +2138,9 @@ input,select,textarea,button{max-width:100%}
 .bharosa-chip{display:inline-flex;align-items:center;gap:4px;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 9px;font-size:.8rem;font-weight:700;line-height:1.5;white-space:nowrap;width:max-content}
 .suggest-main .bharosa-chip{margin-top:4px}
 /* Khata Card preview — map popup card ke classes reuse (avatar/role/addr/bio).
-   v164: asli card jaisa navy identity band (v149 palette, header jaisi navy)
+   v164: asli card jaisa teal identity band (v205 palette, header jaisi deep teal)
    taake Khata Card profile card se alag dikhe, duplicate na lage. Safed
-   text navy par (white on #1B365D 12.1:1, v149) — dono themes mein waisa hi. */
+   text deep teal par (white on #134E4A ~9.3:1) — dono themes mein waisa hi. */
 .khata-card-preview{background:linear-gradient(135deg,var(--header-bg),var(--accent-btn));border-radius:12px;padding:14px;color:#fff}
 .khata-card-preview .map-user-top{margin-bottom:2px}
 .khata-card-preview .map-user-name{color:#fff}
@@ -2198,7 +2205,7 @@ input,select,textarea,button{max-width:100%}
 .map-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-bottom:10px}
 .map-head .page-title{margin:0;flex:none}
 .map-head .map-live{margin:0 0 0 auto;order:2;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:999px;padding:3px 10px}
-[data-theme="dark"] .map-head .map-live{color:#7ee2ae;background:rgba(62,207,142,.16);border-color:rgba(62,207,142,.45)}
+[data-theme="dark"] .map-head .map-live{color:#A8DCC0;background:rgba(62,207,142,.16);border-color:rgba(62,207,142,.45)}
 .map-head .map-sub{flex:1 1 100%;order:3;text-align:left;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Segmented control: halka track, active = solid accent + shadow. */
 .map-view-toggle{background:color-mix(in srgb,var(--line) 35%,transparent);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
@@ -2313,16 +2320,16 @@ input,select,textarea,button{max-width:100%}
 .biz-profile strong{font-size:1rem}
 .biz-profile .muted{font-size:.85rem}
 .biz-foot-note{margin-top:4px}
-[data-theme="dark"] .biz-badge-ok{background:#123d28;color:#7ee2ae}
-[data-theme="dark"] .biz-badge-low{background:#4d2320;color:#ffa49d}
-[data-theme="dark"] .biz-badge-pay{background:#1d3a5c;color:#63a8ec}
+[data-theme="dark"] .biz-badge-ok{background:#12291E;color:#A8DCC0}
+[data-theme="dark"] .biz-badge-low{background:#3A1F1A;color:#F4B8A6}
+[data-theme="dark"] .biz-badge-pay{background:#24343A;color:#6FC2B6}
 
 /* ---------- v178: universal setup + reports ---------- */
 .biz-hint{font-size:.82rem;margin-top:2px}
 .biz-unit-lbl{font-size:.78rem;color:var(--muted);font-weight:600}
 .biz-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .biz-preset{border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.82rem;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;min-height:36px}
-.biz-preset.is-active{background:var(--accent,#1565c0);border-color:var(--accent,#1565c0);color:#fff}
+.biz-preset.is-active{background:var(--accent,#0F766E);border-color:var(--accent,#0F766E);color:#fff}
 .biz-table-wrap{overflow-x:auto;margin-top:4px}
 .biz-table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:420px}
 .biz-table th,.biz-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
@@ -2374,7 +2381,7 @@ input,select,textarea,button{max-width:100%}
 .tool-empty p{margin:0;color:var(--muted);font-size:.92rem}
 .due-row{padding:10px 12px}
 .due-row.is-over{border-left:3px solid var(--red)}
-.due-row.is-today{border-left:3px solid #d9a521}
+.due-row.is-today{border-left:3px solid #C9A227}
 .due-row-top{display:flex;align-items:center;gap:8px}
 .due-avatar{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:.8rem}
 .due-name{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}

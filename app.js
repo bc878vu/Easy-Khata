@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v204";
+  var APP_VERSION = "v205";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -6181,10 +6181,10 @@
           }
         }
         g.textAlign = "center";
-        g.fillStyle = "#1B365D"; // brand navy (v149 palette)
+        g.fillStyle = "#0F766E"; // brand teal (v205 palette)
         g.font = "bold " + nameSize + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
         g.fillText("Easy Khata", size / 2, size + nameGap + nameSize);
-        g.fillStyle = "#5b6b66";
+        g.fillStyle = "#6B675C"; // warm grey tagline (v205)
         g.font = tagSize + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
         g.fillText("Rozmarra ka Hisaab", size / 2, size + nameGap + nameSize + tagGap + tagSize);
         return new Promise(function (resolve) {
@@ -9248,7 +9248,7 @@
   // v177: charts — hand-built inline SVG (koi library nahi, koi network
   // nahi, offline + guest mein bhi). Colours dono themes mein parhne
   // layak hain; text currentColor se theme se milta hai.
-  var BIZ_CHART_COLORS = ["#2f81f7", "#3fb950", "#d29922", "#a371f7", "#39c5cf", "#f778ba", "#8b949e"];
+  var BIZ_CHART_COLORS = ["#0F766E", "#2E7550", "#B08D57", "#A84530", "#6FC2B6", "#E8B860", "#8b949e"];
   function bizChartColor(label, i) { return label === "Other" ? BIZ_CHART_COLORS[6] : BIZ_CHART_COLORS[i % 6]; }
   function bizDonutSvg(d) {
     if (!d || !d.slices || !d.slices.length) return "";
@@ -9276,7 +9276,7 @@
       var x0 = 10 + i * slot + (slot - bw * 2 - 4) / 2;
       var hs = (o.sales / max) * (base - top);
       var hp = (o.purchases / max) * (base - top);
-      bars += '<rect x="' + x0.toFixed(1) + '" y="' + (base - hs).toFixed(1) + '" width="' + bw + '" height="' + Math.max(0, hs).toFixed(1) + '" rx="2" fill="#2f81f7"/>';
+      bars += '<rect x="' + x0.toFixed(1) + '" y="' + (base - hs).toFixed(1) + '" width="' + bw + '" height="' + Math.max(0, hs).toFixed(1) + '" rx="2" fill="#0F766E"/>';
       bars += '<rect x="' + (x0 + bw + 4).toFixed(1) + '" y="' + (base - hp).toFixed(1) + '" width="' + bw + '" height="' + Math.max(0, hp).toFixed(1) + '" rx="2" fill="#8b949e"/>';
       labels += '<text x="' + (10 + i * slot + slot / 2).toFixed(1) + '" y="178" text-anchor="middle" font-size="11" fill="currentColor">' + esc(o.label) + '</text>';
       // v179: har non-zero bar ke upar us ki value — dono labels aik hi
@@ -9299,7 +9299,7 @@
     var ys = function (v) { return base - (v / max) * (base - top); };
     var line = pts.map(function (p, i) { return xs(i).toFixed(1) + "," + ys(p.revenue).toFixed(1); }).join(" ");
     var area = "12," + base + " " + line + " " + xs(n - 1).toFixed(1) + "," + base;
-    var dots = pts.map(function (p, i) { return '<circle cx="' + xs(i).toFixed(1) + '" cy="' + ys(p.revenue).toFixed(1) + '" r="3" fill="#2f81f7"/>'; }).join("");
+    var dots = pts.map(function (p, i) { return '<circle cx="' + xs(i).toFixed(1) + '" cy="' + ys(p.revenue).toFixed(1) + '" r="3" fill="#0F766E"/>'; }).join("");
     // v179: sirf pehla, sab se bara aur aakhri point label hota hai —
     // har point par label 14 points mein takra jata (spacing ~23px);
     // takrao ho to label dot ke neechay chala jata hai.
@@ -9323,8 +9323,8 @@
       });
     }
     return '<svg viewBox="0 0 320 130" role="img" aria-label="' + esc(tr("Revenue trend — aakhri 14 din")) + '">' +
-      '<polygon points="' + area + '" fill="#2f81f7" fill-opacity="0.12"/>' +
-      '<polyline points="' + line + '" fill="none" stroke="#2f81f7" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' + dots + labs + '</svg>';
+      '<polygon points="' + area + '" fill="#0F766E" fill-opacity="0.12"/>' +
+      '<polyline points="' + line + '" fill="none" stroke="#0F766E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' + dots + labs + '</svg>';
   }
   function bizCandleSvg(d) {
     var base = 148, top = 12;
