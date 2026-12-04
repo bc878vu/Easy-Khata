@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v212";
+  var APP_VERSION = "v213";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -567,9 +567,9 @@
     // promise pehle hi resolve ho chuka) — overlay band kiye baghair.
     if(appDialogCurrent){var prev=appDialogCurrent;appDialogCurrent=null;cancel.removeEventListener("click",prev.onCancel);ok.removeEventListener("click",prev.onOk);overlay.removeEventListener("click",prev.onBackdrop);document.removeEventListener("keydown",prev.onKey);if(prev.onInput)input.removeEventListener("input",prev.onInput);}
     title.textContent=opts.title||"Easy Khata";body.textContent=String(message||"");input.hidden=opts.mode!=="prompt";input.value=opts.value==null?"":String(opts.value);input.placeholder=opts.placeholder||"";input.type=opts.inputType||"text";input.inputMode=opts.inputmode||"";input.maxLength=opts.maxlength?opts.maxlength:524288;
-    input.autocomplete=opts.autocomplete||"off";cancel.hidden=opts.mode==="notice";cancel.textContent=opts.cancelText||"Cancel";ok.textContent=opts.okText||(opts.mode==="notice"?"OK":opts.mode==="prompt"?"Save":"Continue");overlay.hidden=false;document.body.classList.add("dialog-open");var settled=false;
+    input.autocomplete=opts.autocomplete||"off";cancel.hidden=opts.mode==="notice";cancel.textContent=opts.cancelText||"Cancel";ok.textContent=opts.okText||(opts.mode==="notice"?"OK":opts.mode==="prompt"?"Save":"Continue");overlay.hidden=false;document.body.classList.add("dialog-open");backPush({kind:"appDialog"});var settled=false; // v213: back par dialog band ho (cancel)
     function teardown(){if(!appDialogCurrent)return;var cur=appDialogCurrent;appDialogCurrent=null;cancel.removeEventListener("click",cur.onCancel);ok.removeEventListener("click",cur.onOk);overlay.removeEventListener("click",cur.onBackdrop);document.removeEventListener("keydown",cur.onKey);if(cur.onInput)input.removeEventListener("input",cur.onInput);}
-    function finish(value){if(settled)return;settled=true;overlay.hidden=true;document.body.classList.remove("dialog-open");teardown();resolve(value);}
+    function finish(value){if(settled)return;settled=true;backRemoveKind("appDialog");overlay.hidden=true;document.body.classList.remove("dialog-open");teardown();resolve(value);}
     function onCancel(){finish(opts.mode==="prompt"?null:false);}
     function onOk(){var v=opts.mode==="prompt"?input.value:true;if(opts.stayOpen){resolve(v);return;}finish(v);}
     function onBackdrop(e){if(e.target===overlay&&opts.dismissible!==false)onCancel();}
@@ -961,6 +961,8 @@
   /* ---------- views (bottom nav: Khata | Account) ---------- */
   var currentView = "khata";
   function showView(name) {
+    var prevView = currentView;
+    var prevPerson = detailPersonId;
     closeDrawer(); // v154: navigation par drawer band (nav/back/tools sab yahin se guzarte hain)
     closeDiaryModal(); // v124: view badle to diary modal band
     currentView = name;
@@ -991,7 +993,164 @@
     if (name === "map") { refreshMap(); startMapPolling(); } // v140: har dafa taaza pins; v155: map khula ho to pins har 15s taaza
     else stopMapPolling(); // v155: map band ho to polling band
     if (name === "business") renderBusiness(); // v174: Business module — har dafa taaza (workspace switch bhi)
+    // v213: view badla ho to peeche jaane ka rasta yaad rakho (restore ya
+    // programmatic nav par nahi — navNoPush / same view par nahi). Drawer aur
+    // tool modal showView se pehle hi band ho chuke hain, is liye un ke level
+    // closeDrawer/closeToolModals ne hata diye hain.
+    if (backGuardOn && !navNoPush && prevView !== name) {
+      backPush({ kind: "view", view: prevView, person: prevView === "detail" ? prevPerson : null });
+    }
     window.scrollTo(0, 0);
+  }
+  /* ---------- v213: Android back button — aik page peeche, app band nahi ----------
+     Masla (Boss 18:06 PKT 4 Dec 2026): app ke kisi page mein hon to phone ki
+     back key dabane par POORI app band ho jati thi. Wajah: web app kabhi
+     history.pushState karta hi nahi tha (sirf photo viewer karta tha), is
+     liye WebView ki history khaali rehti thi — MainActivity.onBackPressed()
+     mein canGoBack() false hota tha aur activity finish ho jati thi.
+     HAL: (1) boot par aik guard entry push hoti hai (root + guard) taake har
+     back press pehle popstate ban kar JS tak pahunche; (2) har aage ki
+     navigation (view / drawer / dialog / wizard card) backStack mein aik
+     level daalti hai; (3) popstate par guard dobara push hota hai (trap
+     hamesha armed) aur aik level peeche jaya jata hai; (4) home par pehli
+     back par toast + dobara (2s ke andar) dabane par exit (native bridge
+     ya website par history.back()). Photo viewer apna purana pushState
+     tareeqa barkarar rakhta hai — popstate handler usay pehle dekhta hai. */
+  var backStack = [];
+  var backGuardOn = false;
+  var backExitArmedAt = 0;
+  var navNoPush = false;
+  var BACK_EXIT_WINDOW_MS = 2000;
+  function backInstallGuard() {
+    if (backGuardOn) return;
+    try {
+      history.replaceState({ ekRoot: 1 }, "");
+      history.pushState({ ekGuard: 1 }, "");
+      backGuardOn = true;
+    } catch (e) {}
+  }
+  function backPush(level) {
+    if (!level || !backGuardOn) return;
+    var top = backStack[backStack.length - 1];
+    if (top && top.kind === level.kind && level.kind === "view" && top.view === level.view) return;
+    backStack.push(level);
+  }
+  function backRemoveKind(kind) {
+    if (!backStack.length) return;
+    backStack = backStack.filter(function (l) { return l.kind !== kind; });
+  }
+  function backDropWizard() {
+    if (!backStack.length) return;
+    backStack = backStack.filter(function (l) { return l.kind !== "wizard" && l.kind !== "wizardCard"; });
+  }
+  // Kisi view ka logical parent (stack khaali ho to Back button ka fallback).
+  var VIEW_PARENT = { detail: "khata", history: "khata", card: "khata", map: "khata", notifs: "khata", admin: "account", adminUser: "admin", hidden: "account", backup: "account", recurring: "account", monthly: "account", business: "account", account: "khata" };
+  function navRestoreLevel(level) {
+    if (!level) return;
+    navNoPush = true;
+    try {
+      if (level.kind === "view") {
+        if (level.view === "detail" && level.person) {
+          if (findPerson(level.person)) openPersonDetail(level.person);
+          else { detailPersonId = null; showView("khata"); }
+        } else if (level.view === "detail") {
+          showView("khata");
+        } else {
+          showView(level.view);
+          if (level.view === "admin") { try { if (isAdmin()) renderAdmin(); } catch (e) {} }
+        }
+      } else if (level.kind === "drawer") {
+        closeDrawer();
+      } else if (level.kind === "modal") {
+        closeToolModals();
+      } else if (level.kind === "wizard") {
+        closeWizard(false);
+      } else if (level.kind === "wizardCard") {
+        wizardIndex = level.index; renderWizardCard();
+      } else if (level.kind === "sheet") {
+        closeShareSheet();
+      } else if (level.kind === "community") {
+        closeCommunityModal();
+      } else if (level.kind === "rate") {
+        closeRateDialog();
+      } else if (level.kind === "appDialog") {
+        appDialogBackClose();
+      } else if (level.kind === "autoRemind") {
+        hideAutoRemindPopup();
+      } else if (level.kind === "saveSuccess") {
+        hideSaveSuccessPopup();
+      } else if (level.kind === "crop") {
+        closeCropEditor();
+      } else if (level.kind === "members") {
+        var mo = $("membersOverlay"); if (mo) mo.hidden = true;
+      } else if (level.kind === "adminEdit") {
+        var ae = $("adminCommunityEditOverlay"); if (ae) ae.hidden = true;
+        adminEditingWorkspace = null;
+      }
+    } catch (e) {}
+    navNoPush = false;
+  }
+  function appDialogBackClose() {
+    try { if (appDialogCurrent) appDialogCurrent.onCancel(); } catch (e) {}
+  }
+  // Jo overlay abhi nazar aa raha hai, usay band karo (stack se pehle —
+  // nazar aane wala overlay hamesha sab se oopar hota hai). Wizard yahan
+  // nahi: us ke card stack se chalte hain (neeche appBack dekho).
+  function closeTopOverlay() {
+    try {
+      var d;
+      if (typeof appDialogCurrent !== "undefined" && appDialogCurrent) { appDialogBackClose(); return true; }
+      d = $("cropOverlay"); if (d && !d.hidden) { closeCropEditor(); return true; }
+      var tm = null;
+      TOOL_MODALS.forEach(function (x) { var m = $(x); if (m && !m.hidden) tm = x; });
+      if (tm) { closeToolModals(); return true; }
+      d = $("shareSheetOverlay"); if (d && !d.hidden) { closeShareSheet(); return true; }
+      d = $("communityOverlay"); if (d && !d.hidden) { closeCommunityModal(); return true; }
+      d = $("membersOverlay"); if (d && !d.hidden) { d.hidden = true; backRemoveKind("members"); return true; }
+      d = $("adminCommunityEditOverlay"); if (d && !d.hidden) { d.hidden = true; adminEditingWorkspace = null; backRemoveKind("adminEdit"); return true; }
+      d = $("rateOverlay"); if (d && !d.hidden) { closeRateDialog(); return true; }
+      d = $("autoRemindOverlay"); if (d && !d.hidden) { hideAutoRemindPopup(); return true; }
+      d = $("saveSuccessOverlay"); if (d && !d.hidden) { hideSaveSuccessPopup(); return true; }
+      if (isDrawerOpen()) { closeDrawer(); return true; }
+    } catch (e) {}
+    return false;
+  }
+  // Aik back step: true = app khuli rahe (guard dobara push hoga),
+  // false = ab exit karo (guard dobara push NAHI hoga).
+  function appBack() {
+    try {
+      var pin = $("pinLockOverlay");
+      if (pin && !pin.hidden) return true; // lock khula ho to back se kuch na karo
+      if (closeTopOverlay()) return true;
+      var level = backStack.pop();
+      if (level) { navRestoreLevel(level); return true; }
+      if (wizardOpen) { closeWizard(false); backDropWizard(); return true; }
+      if (currentView && currentView !== "khata") {
+        var parent = VIEW_PARENT[currentView] || "khata";
+        navNoPush = true;
+        try {
+          showView(parent);
+          if (parent === "admin") { try { if (isAdmin()) renderAdmin(); } catch (e) {} }
+        } finally { navNoPush = false; }
+        return true;
+      }
+      var now = Date.now();
+      if (now - backExitArmedAt <= BACK_EXIT_WINDOW_MS) {
+        backExitArmedAt = 0;
+        backExitNow();
+        return false;
+      }
+      backExitArmedAt = now;
+      showAppToast(tr("Band karne ke liye dobara dabayein"));
+      return true;
+    } catch (e) { return true; }
+  }
+  function backExitNow() {
+    try {
+      var nb = window.EasyKhataNative;
+      if (nb && typeof nb.finishApp === "function") { nb.finishApp(); return; }
+    } catch (e) {}
+    try { history.back(); } catch (e) {}
   }
   /* ---------- v154: hamburger drawer (☰) — super-home menu ----------
      Header ke ☰ se khulta hai; Settings (Language, Theme, Notifications,
@@ -1009,11 +1168,14 @@
   function openDrawer() {
     var d = $("menuDrawer"), b = $("menuDrawerBackdrop");
     if (!d || !b) return;
+    var wasOpen = !d.hidden;
     renderDrawer();
     d.hidden = false; b.hidden = false;
     var hb = $("menuDrawerBtn"); if (hb) hb.setAttribute("aria-expanded", "true");
+    if (!wasOpen) backPush({ kind: "drawer" }); // v213: back par drawer band ho
   }
   function closeDrawer() {
+    backRemoveKind("drawer"); // v213: UI se band ho to back level bhi hatao
     var d = $("menuDrawer"), b = $("menuDrawerBackdrop");
     if (d) d.hidden = true;
     if (b) b.hidden = true;
@@ -2391,7 +2553,9 @@
   function createBusinessWorkspace(){ openCommunityModal("create"); }
   function openCommunityModal(tab){
     var modal=$("communityOverlay");if(!modal)return;
+    var wasHidden = modal.hidden;
     modal.hidden=false;
+    if (wasHidden) backPush({ kind: "community" }); // v213: back par modal band ho
     ["create","join","setup"].forEach(function(k){$("communityPanel"+k.charAt(0).toUpperCase()+k.slice(1)).hidden=(k!==tab);});
     $("communityTabCreate").classList.toggle("active",tab==="create");
     $("communityTabJoin").classList.toggle("active",tab==="join");
@@ -2402,7 +2566,7 @@
       $("communitySetupUsername").textContent=active&&active.community_username?"@"+active.community_username:"Username not set";
     }
   }
-  function closeCommunityModal(){ $("communityOverlay").hidden=true; }
+  function closeCommunityModal(){ backRemoveKind("community"); $("communityOverlay").hidden=true; }
   function showCommunityMessage(msg,ok){
     var el=$("communityMsg");el.textContent=msg;el.className="msg "+(ok?"success":"error");el.hidden=false;
   }
@@ -2485,6 +2649,7 @@
     var title=$("membersModalTitle");if(title)title.textContent=canManage?"Members & requests":"Members";
     var sub=$("membersModalSub");if(sub)sub.textContent=active?(active.name||"Group"):"";
     $("membersOverlay").hidden=false;
+    backPush({ kind: "members" }); // v213: back par members overlay band ho
     if(canManage)loadCommunityJoinRequests();
     loadWorkspaceMemberCards();
   }
@@ -2597,6 +2762,7 @@
     memberSearchQ="";var ms=$("workspaceMemberSearch");if(ms)ms.value="";
     memberRoleFilter="";var rf=$("workspaceMemberRoleFilter");if(rf)rf.value=""; // v95: filter reset
     $("membersOverlay").hidden=false;
+    backPush({ kind: "members" }); // v213: back par members overlay band ho
     loadCommunityJoinRequests();loadWorkspaceMemberCards();
     $("workspaceInviteEmail").focus();
   }
@@ -3429,11 +3595,14 @@
     var ov = $("saveSuccessOverlay"); if (!ov) return;
     var t = $("saveSuccessTitle"); if (t) t.textContent = title || tr("Record save ho gaya!");
     var d = $("saveSuccessDetail"); if (d) d.textContent = detail || "";
+    var wasHidden = ov.hidden;
     ov.hidden = false;
+    if (wasHidden) backPush({ kind: "saveSuccess" }); // v213: back par popup band ho
     if (saveSuccessTimer) clearTimeout(saveSuccessTimer);
     saveSuccessTimer = setTimeout(hideSaveSuccessPopup, 3000);
   }
   function hideSaveSuccessPopup() {
+    backRemoveKind("saveSuccess");
     var ov = $("saveSuccessOverlay"); if (!ov) return;
     ov.hidden = true;
     if (saveSuccessTimer) { clearTimeout(saveSuccessTimer); saveSuccessTimer = null; }
@@ -4823,6 +4992,7 @@
     $("adminCommunityPassword").value="";
     adminSetCommunityEditMsg("");
     $("adminCommunityEditOverlay").hidden=false;
+    backPush({ kind: "adminEdit" }); // v213: back par edit overlay band ho
   }
   function saveAdminCommunity() {
     if(!isAdmin()||!adminEditingWorkspace)return;
@@ -4915,7 +5085,7 @@
         setAdminMsg("User deactivate ho gaya. Un ka ledger data mehfooz hai.", true);
         if (adminCurrentUser && adminCurrentUser.id === id) {
           adminCurrentUser = null;
-          showView("admin");
+          navNoPush = true; try { showView("admin"); } finally { navNoPush = false; } // v213: deactivated user ki detail par back se wapas na jao
         }
         loadAll();
       }).catch(function () { setAdminMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
@@ -5452,12 +5622,15 @@
     img.onerror = function () { closeCropEditor(); setPhoneMsg(tr("Photo load nahi hui — dobara try karein."), false); };
     try { img.removeAttribute("src"); } catch (e) {}
     img.src = dataUrl;
+    var wasHidden = ov.hidden;
     ov.hidden = false;
     document.body.classList.add("dialog-open");
     var cm = $("cropMsg"); if (cm) cm.textContent = "";
+    if (wasHidden) backPush({ kind: "crop" }); // v213: back par editor band ho
     return true;
   }
   function closeCropEditor() {
+    backRemoveKind("crop");
     var ov = $("cropOverlay"); if (ov) ov.hidden = true;
     document.body.classList.remove("dialog-open");
     cropState = null;
@@ -5990,10 +6163,12 @@
     autoRemindRows = rows;
     autoRemindIdx = 0;
     renderAutoRemindCurrent();
+    var wasHidden = ov.hidden;
     ov.hidden = false;
+    if (wasHidden) backPush({ kind: "autoRemind" }); // v213: back par popup band ho
     playSaveSound();
   }
-  function hideAutoRemindPopup() { var ov = $("autoRemindOverlay"); if (ov) ov.hidden = true; autoRemindRows = []; autoRemindIdx = 0; }
+  function hideAutoRemindPopup() { backRemoveKind("autoRemind"); var ov = $("autoRemindOverlay"); if (ov) ov.hidden = true; autoRemindRows = []; autoRemindIdx = 0; }
   function maybeAutoRemind() {
     if (autoRemindRan) return;
     autoRemindRan = true;
@@ -6263,9 +6438,12 @@
   function openShareSheet() {
     shareSheetKind = "link";
     renderShareSheet();
-    $("shareSheetOverlay").hidden = false;
+    var ov = $("shareSheetOverlay");
+    var wasHidden = ov ? ov.hidden : true;
+    if (ov) ov.hidden = false;
+    if (wasHidden) backPush({ kind: "sheet" }); // v213: back par sheet band ho
   }
-  function closeShareSheet() { $("shareSheetOverlay").hidden = true; }
+  function closeShareSheet() { backRemoveKind("sheet"); var o = $("shareSheetOverlay"); if (o) o.hidden = true; }
 
   /* ---------- Rate Easy Khata (v64) ---------- */
   // "Rate Easy Khata" pehle sirf promo text share karta tha — ab asal star
@@ -6309,10 +6487,13 @@
     var msg = $("rateMsg");
     if (msg) msg.textContent = "";
     paintRateStars();
+    var wasHidden = overlay.hidden;
     overlay.hidden = false;
     document.body.classList.add("dialog-open");
+    if (wasHidden) backPush({ kind: "rate" }); // v213: back par dialog band ho
   }
   function closeRateDialog() {
+    backRemoveKind("rate");
     var o = $("rateOverlay");
     if (o) o.hidden = true;
     document.body.classList.remove("dialog-open");
@@ -6974,7 +7155,7 @@
   function renderPersonDetail() {
     var id = detailPersonId;
     var p = findPerson(id);
-    if (!p) { detailPersonId = null; $("detailName").textContent = "—"; $("detailSince").textContent = ""; $("detailTxns").innerHTML = ""; var bn = $("detailBanner"); if (bn) { bn.className = "detail-banner"; bn.innerHTML = ""; } showView("khata"); return; }
+    if (!p) { detailPersonId = null; $("detailName").textContent = "—"; $("detailSince").textContent = ""; $("detailTxns").innerHTML = ""; var bn = $("detailBanner"); if (bn) { bn.className = "detail-banner"; bn.innerHTML = ""; } navNoPush = true; try { showView("khata"); } finally { navNoPush = false; } return; }
     setDetailPdfMsg(""); // dost badle to purana PDF message na rahe
     var s = personStats(id);
     var netRs = roundRs(s.net); // v209: banner ki disha bhi gol rupay se — 0.33 baaqi "dene hain" na dikhaye
@@ -10732,6 +10913,7 @@
   "Notification bhej di gayi": "Notification sent",
   "Pehle se aik yaad-dihani bheji hui hai": "A reminder was already sent",
   "Notification nahi ja saki — dobara try karein": "Notification could not be sent — please try again",
+  "Band karne ke liye dobara dabayein": "Press back again to exit", // v213: home par double-back exit toast
   "Login karein — guest mode mein notification nahi bhej sakte.": "Please log in — notifications can't be sent in guest mode.",
   "Is dost ka Easy Khata account link nahi hai — notification nahi ja sakti. Unhein app ka link bhej dein taake woh join karein.": "This friend's Easy Khata account isn't linked — the notification can't be sent. Send them the app link so they can join.",
   "Hisaab barabar hai — yaad dilane ke liye koi baaqi rakam nahi.": "The balance is settled — nothing left to remind about.",
@@ -11204,10 +11386,13 @@
   function openToolModal(id) {
     TOOL_MODALS.forEach(function (x) { var m = $(x); if (m && x !== id) m.hidden = true; });
     var m = $(id); if (!m) return;
+    var wasHidden = m.hidden;
     m.hidden = false;
     document.body.classList.add("dialog-open");
+    if (wasHidden) backPush({ kind: "modal", id: id }); // v213: back par modal band ho
   }
   function closeToolModals() {
+    backRemoveKind("modal"); // v213: UI se band ho to back level bhi hatao
     TOOL_MODALS.forEach(function (x) { var m = $(x); if (m) m.hidden = true; });
     if (!document.querySelector(".app-dialog-overlay:not([hidden])")) document.body.classList.remove("dialog-open");
   }
@@ -11309,22 +11494,25 @@
   function openWizard() {
     try {
       var ov = $("wizardOverlay"); if (!ov) return;
+      var wasOpen = wizardOpen;
       wizardIndex = 0; wizardOpen = true;
       renderWizardCard();
       ov.hidden = false;
       document.body.classList.add("dialog-open");
+      if (!wasOpen) backPush({ kind: "wizard" }); // v213: back par wizard band / pehla card
     } catch (e) { wizardOpen = false; }
   }
   function closeWizard(markSeen) {
     try {
+      backDropWizard(); // v213: UI se band ho (Skip/Shuru) to card level bhi hatao
       var ov = $("wizardOverlay"); if (ov) ov.hidden = true;
       wizardOpen = false;
       if (!document.querySelector(".app-dialog-overlay:not([hidden])")) document.body.classList.remove("dialog-open");
       if (markSeen) wizardMarkSeen();
     } catch (e) {}
   }
-  function wizardNext() { if (wizardIndex >= wizardCards.length - 1) { closeWizard(true); return; } wizardIndex++; renderWizardCard(); }
-  function wizardBack() { if (wizardIndex <= 0) return; wizardIndex--; renderWizardCard(); }
+  function wizardNext() { if (wizardIndex >= wizardCards.length - 1) { closeWizard(true); return; } backPush({ kind: "wizardCard", index: wizardIndex }); wizardIndex++; renderWizardCard(); } // v213: har card aik back level
+  function wizardBack() { appBack(); } // v213: wizard ka Back bhi system back jaisa (pehla card → wizard band)
   function toggleLanguage() {
     lang = lang === "ur" ? "en" : "ur";
     try { window.localStorage.setItem(LANG_KEY, lang); } catch (e) {}
@@ -12590,16 +12778,16 @@
   $("headerAvatarBtn").addEventListener("click", function () { showView("account"); renderAccount(); }); // v158: header pic → Account (navAccount jaisa)
   $("headerTitleBtn").addEventListener("click", function () { showView("khata"); window.scrollTo(0, 0); }); // v168: header title → Ledger home
   $("navAdminBtn").addEventListener("click", showAdminView);
-  $("adminBackBtn").addEventListener("click", function () { showView("account"); });
+  $("adminBackBtn").addEventListener("click", function () { appBack(); }); // v213: system back jaisa
   // v212: search type karte waqt har keystroke par poori list dobara render
   // hoti thi — tez type karne par bekaar renders. 120ms debounce: rukne par
   // aik dafa render ho (list wahi, bas kam kaam).
   var peopleSearchTimer = null;
   $("peopleSearch").addEventListener("input", function (e) { peopleSearchText = e.target.value; if (peopleSearchTimer) clearTimeout(peopleSearchTimer); peopleSearchTimer = setTimeout(function () { peopleSearchTimer = null; renderPeople(); renderSuggestions(); }, 120); }); // v147: search karte waqt suggestions chhup jati hain
-  $("detailBackBtn").addEventListener("click", function () { showView("khata"); });
+  $("detailBackBtn").addEventListener("click", function () { appBack(); }); // v213: system back jaisa
   // v152: History — All Records kholo (taaza render) / wapas Khata par jao. (v150 correction: doston ki list main page par wapas, History mein sirf records.)
   $("historyJumpBtn").addEventListener("click", function () { showView("history"); renderTxnFilterOptions(); renderTxns(); });
-  $("historyBackBtn").addEventListener("click", function () { showView("khata"); });
+  $("historyBackBtn").addEventListener("click", function () { appBack(); }); // v213: system back jaisa
   $("detailShareBtn").addEventListener("click", function () { if (detailPersonId) sharePerson(detailPersonId); });
   $("detailWaBtn").addEventListener("click", function () { if (detailPersonId) remindPerson(detailPersonId); });
   $("detailBellBtn").addEventListener("click", function () { if (detailPersonId) sendDetailBellNotif(); }); // v198: profile header bell — dost ko yaad-dihani
@@ -12660,7 +12848,7 @@
   // v151: Khata Card (QR + copy link), Card view (back + add friend), Nearby refresh, Install.
   $("khataCardQrBtn").addEventListener("click", showKhataCardQr);
   $("khataCardCopyBtn").addEventListener("click", copyKhataCardLink);
-  $("cardBackBtn").addEventListener("click", function () { showView("khata"); });
+  $("cardBackBtn").addEventListener("click", function () { appBack(); }); // v213: system back jaisa
   $("cardAddFriendBtn").addEventListener("click", function () {
     var b = $("cardAddFriendBtn");
     var id = b && b.getAttribute("data-card-add");
@@ -12761,8 +12949,15 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && photoViewerOpen()) closePhotoViewer(false);
   });
+  // v213: back guard install — boot par aik entry taake har back press
+  // popstate ban kar JS tak pahunche (warna WebView history khaali hoti hai
+  // aur app band ho jati hai). Wiring section script load par chalta hai,
+  // showApp() us ke baad — is liye guard har navigation se pehle lag jata hai.
+  backInstallGuard();
   window.addEventListener("popstate", function () {
-    if (photoViewerOpen()) closePhotoViewer(true);
+    if (photoViewerOpen()) { closePhotoViewer(true); return; } // v188: viewer apni entry khud khata hai
+    var stay = appBack();
+    if (stay) { try { history.pushState({ ekGuard: 1 }, ""); } catch (e) {} } // trap dobara armed
   });
   $("txnForm").addEventListener("submit", addTxn);
   // v87: repeat form — tick karte hi din ki options + hint banein.
@@ -12930,8 +13125,8 @@
     var save=e.target.closest("[data-admin-member-save]");if(save){adminSaveCommunityMember(save.getAttribute("data-admin-member-save"));return;}
     var owner=e.target.closest("[data-admin-member-owner]");if(owner){adminMakeCommunityOwner(owner.getAttribute("data-admin-member-owner"));}
   });
-  $("adminCommunityEditClose").addEventListener("click",function(){$("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;});
-  $("adminCommunityEditOverlay").addEventListener("click",function(e){if(e.target===$("adminCommunityEditOverlay")){$("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;}});
+  $("adminCommunityEditClose").addEventListener("click",function(){backRemoveKind("adminEdit");$("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;});
+  $("adminCommunityEditOverlay").addEventListener("click",function(e){if(e.target===$("adminCommunityEditOverlay")){backRemoveKind("adminEdit");$("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;}});
   $("adminCommunityEditSave").addEventListener("click",saveAdminCommunity);
 
   $("adminUserList").addEventListener("click", function (e) {
@@ -12942,7 +13137,7 @@
     var o = e.target.closest ? e.target.closest("[data-admin-open]") : null;
     if (o) openAdminUser(o.getAttribute("data-admin-open"));
   });
-  $("adminUserBackBtn").addEventListener("click", function () { showView("admin"); renderAdmin(); });
+  $("adminUserBackBtn").addEventListener("click", function () { appBack(); }); // v213: system back jaisa (admin render restore mein hota hai)
   $("adminEditToggleBtn").addEventListener("click", function () { var b = $("adminEditBox"); b.hidden = !b.hidden; });
   $("adminPassToggleBtn").addEventListener("click", function () { var b = $("adminPassBox"); b.hidden = !b.hidden; });
   $("adminEditSaveBtn").addEventListener("click", saveAdminEdit);
@@ -13092,8 +13287,8 @@
   $("communityJoinSubmit").addEventListener("click",submitCommunityJoin);
   $("communitySetupSubmit").addEventListener("click",submitCommunityPassword);
   $("communitySearch").addEventListener("input",function(){var value=this.value;clearTimeout(window._communitySearchTimer);window._communitySearchTimer=setTimeout(function(){loadCommunityDirectory(value);},250);});
-  $("membersModalClose").addEventListener("click",function(){$("membersOverlay").hidden=true;});
-  $("membersOverlay").addEventListener("click",function(e){if(e.target===$("membersOverlay"))$("membersOverlay").hidden=true;});
+  $("membersModalClose").addEventListener("click",function(){backRemoveKind("members");$("membersOverlay").hidden=true;});
+  $("membersOverlay").addEventListener("click",function(e){if(e.target===$("membersOverlay")){backRemoveKind("members");$("membersOverlay").hidden=true;}});
   $("workspaceInviteBtn").addEventListener("click", inviteWorkspaceMember);
   $("workspaceInviteSubmit").addEventListener("click",submitWorkspaceInvite);
   $("workspaceCopyCommunityLinkBtn").addEventListener("click",copyCommunityJoinLink);
@@ -13122,11 +13317,11 @@
     $("acctGuestTransferMsg").textContent = "";
     offerGuestMigration();
   });
-  $("hiddenBackBtn").addEventListener("click", function () { showView("account"); });
+  $("hiddenBackBtn").addEventListener("click", function () { appBack(); }); // v213: system back jaisa
   $("acctBackupMenuBtn").addEventListener("click", function () { showView("backup"); });
   // v87: recurring page — list + wapas + pause/delete (delegation, aik listener).
   $("acctRecurringBtn").addEventListener("click", function () { showView("recurring"); renderRecurringList(); });
-  $("recurringBackBtn").addEventListener("click", function () { showView("account"); });
+  $("recurringBackBtn").addEventListener("click", function () { appBack(); }); // v213: system back jaisa
   $("recurringList").addEventListener("click", function (e) {
     var nw = e.target.closest("[data-rec-new]");
     if (nw) { showView("khata"); return; } // v92: empty-state CTA — Khata form par le jao
@@ -13139,9 +13334,9 @@
   $("monthlyBannerDownloadBtn").addEventListener("click", downloadMonthlyReport);
   $("monthlyBannerDismissBtn").addEventListener("click", function () { monthlyReport = null; renderMonthlyBanner(); });
   $("acctMonthlyReportBtn").addEventListener("click", function () { renderMonthlyView(); showView("monthly"); });
-  $("monthlyBackBtn").addEventListener("click", function () { showView("account"); });
+  $("monthlyBackBtn").addEventListener("click", function () { appBack(); }); // v213: system back jaisa
   $("monthlyDownloadBtn").addEventListener("click", downloadMonthlyReport);
-  $("backupBackBtn").addEventListener("click", function () { showView("account"); });
+  $("backupBackBtn").addEventListener("click", function () { appBack(); }); // v213: system back jaisa
   $("notifBackBtn").addEventListener("click", showAppView);
   $("markAllReadBtn").addEventListener("click", markAllNotifRead);
   $("notifList").addEventListener("click", function (e) {
