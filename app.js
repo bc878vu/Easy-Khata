@@ -195,7 +195,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v197";
+  var APP_VERSION = "v198";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -5707,16 +5707,20 @@
     document.body.appendChild(f);
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 2000);
   }
-  function sendRemindNotif(id, text) {
+  function sendRemindNotif(id, text, cb) {
+    // v198: optional cb("sent"|"skipped"|"error") — bell ko nateeja batane
+    // ke liye; purane callers (remindPerson, maybeAutoRemind) cb nahi dete
+    // to un ka behaviour bilkul waisa hi rehta hai.
     // If an unread reminder already exists, don't send another (to stop spam).
     sb("khata_notifications?select=id&user_id=eq." + encodeURIComponent(id) + "&actor_id=eq." + encodeURIComponent(myId()) + "&kind=eq.remind&is_read=eq.false&limit=1")
       .then(function (res) {
-        if (res.ok && res.body && res.body.length) return;
+        if (res.ok && res.body && res.body.length) { if (cb) cb("skipped"); return; }
         return sb("khata_notifications", { method: "POST", body: {
           user_id: id, actor_id: myId(), txn_id: null, kind: "remind",
           title: myName() + " ne yaad dilaya", body: text
-        } });
-      }).catch(function () {});
+        } }).then(function (res2) { if (cb) cb(res2 && res2.ok ? "sent" : "error"); })
+          .catch(function () { if (cb) cb("error"); });
+      }).catch(function () { if (cb) cb("error"); });
   }
   function remindPerson(id) {
     var p = findPerson(id);
@@ -5737,6 +5741,49 @@
       if (real && s.net) sendRemindNotif(id, text);
     }).catch(function () {
       setPeopleMsg("Copy nahi hua — number save karein ya text khud likh kar bhej dein.", false);
+    });
+  }
+  // v198: chhota toast (neeche, khud ghaib) — bell ki confirmation ke liye.
+  var appToastTimer = null;
+  function showAppToast(msg) {
+    var el = $("appToast");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.hidden = false;
+    if (appToastTimer) clearTimeout(appToastTimer);
+    appToastTimer = setTimeout(function () { el.hidden = true; }, 2600);
+  }
+  // v198: dost ki profile (detail) header wali ghanti — tap par us dost ko
+  // wahi real-time yaad-dihani jaye jo v193/v194 reminder bhejta hai:
+  // khata_notifications row (kind "remind", wahi title/body) + triggerPush
+  // (v194 client jaisa — /api/notify bina txn ke 400 deta hai, is liye
+  // band-app push is raaste se nahi aata; khula app foran popup dikhata
+  // hai — Realtime + loadNotifs — aur band app mein row + badge milta hai).
+  // Bell bhejte waqt disabled rehti hai (double-tap se duplicate nahi);
+  // sendRemindNotif ki anti-spam (unread reminder ho to skip) bhi lagti hai.
+  function sendDetailBellNotif() {
+    var id = detailPersonId;
+    if (!id) return;
+    if (guestMode) { appDialog(tr("Login karein — guest mode mein notification nahi bhej sakte."), { mode: "notice", title: tr("Yaad dilayein") }); return; }
+    var real = false;
+    profiles.forEach(function (x) { if (x.id === id) real = true; });
+    if (!real) { appDialog(tr("Is dost ka Easy Khata account link nahi hai — notification nahi ja sakti. Unhein app ka link bhej dein taake woh join karein."), { mode: "notice", title: tr("Yaad dilayein") }); return; }
+    var s = personStats(id);
+    if (!s.net) { appDialog(tr("Hisaab barabar hai — yaad dilane ke liye koi baaqi rakam nahi."), { mode: "notice", title: tr("Yaad dilayein") }); return; }
+    var btn = $("detailBellBtn");
+    if (btn && btn.disabled) return; // double-tap guard
+    if (btn) btn.disabled = true;
+    var text = autoRemindTextFor(id, s.net);
+    sendRemindNotif(id, text, function (result) {
+      if (btn) btn.disabled = false;
+      if (result === "sent") {
+        showAppToast(tr("Notification bhej di gayi"));
+        triggerPush(id, myName() + " ne yaad dilaya", text, null);
+      } else if (result === "skipped") {
+        showAppToast(tr("Pehle se aik yaad-dihani bheji hui hai"));
+      } else {
+        showAppToast(tr("Notification nahi ja saki — dobara try karein"));
+      }
     });
   }
   // v180: auto yaad-dihani (Boss order 25 Nov 14:33 PKT).
@@ -10503,6 +10550,13 @@
   "main dunga": "I will give",
   "Settlement record ban jayega.": "A settlement record will be created.",
   "Hisaab barabar hai — kuch dene/lene nahi.": "Balance is settled — nothing to give or take.",
+  "Yaad dilayein": "Send a reminder",
+  "Notification bhej di gayi": "Notification sent",
+  "Pehle se aik yaad-dihani bheji hui hai": "A reminder was already sent",
+  "Notification nahi ja saki — dobara try karein": "Notification could not be sent — please try again",
+  "Login karein — guest mode mein notification nahi bhej sakte.": "Please log in — notifications can't be sent in guest mode.",
+  "Is dost ka Easy Khata account link nahi hai — notification nahi ja sakti. Unhein app ka link bhej dein taake woh join karein.": "This friend's Easy Khata account isn't linked — the notification can't be sent. Send them the app link so they can join.",
+  "Hisaab barabar hai — yaad dilane ke liye koi baaqi rakam nahi.": "The balance is settled — nothing left to remind about.",
   "Is dost ka number nahi hai — pehle number add karein.": "This friend's number is missing — add the number first.",
   "JazzCash ya Easypaisa se settle karein.": "Settle with JazzCash or Easypaisa.",
   "Payment ho gaya?": "Payment done?",
@@ -12170,6 +12224,7 @@
   $("historyBackBtn").addEventListener("click", function () { showView("khata"); });
   $("detailShareBtn").addEventListener("click", function () { if (detailPersonId) sharePerson(detailPersonId); });
   $("detailWaBtn").addEventListener("click", function () { if (detailPersonId) remindPerson(detailPersonId); });
+  $("detailBellBtn").addEventListener("click", function () { if (detailPersonId) sendDetailBellNotif(); }); // v198: profile header bell — dost ko yaad-dihani
   $("detailSettleBtn").addEventListener("click", function () { if (detailPersonId) settlePerson(detailPersonId); });
   $("detailPdfBtn").addEventListener("click", function () { if (detailPersonId) exportPersonPdf(detailPersonId); }); // v24.7: per-person PDF Report
   $("detailXlsxBtn").addEventListener("click", function () { if (detailPersonId) exportPersonXlsx(detailPersonId); }); // v24.9: per-person Excel Report
