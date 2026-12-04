@@ -76,9 +76,16 @@
   function moneyFromMinor(value) {
     return (Number(value) || 0) / 100;
   }
+  // v209: poora rupee — decimal/paisa kabhi save ya dikhaya nahi jata.
+  // round-half-up: 100.50 -> 101, 113.34 -> 113, 686.67 -> 687.
+  function roundRs(n) {
+    var v = Number(n);
+    if (!Number.isFinite(v)) return 0;
+    return Math.round(v);
+  }
   function fmtRs(n) {
-    var v = moneyFromMinor(moneyToMinor(n));
-    return "Rs " + v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    var v = roundRs(moneyFromMinor(moneyToMinor(n)));
+    return "Rs " + v.toLocaleString("en-US");
   }
   function fmtDate(iso) {
     if (!iso) return "";
@@ -195,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v208";
+  var APP_VERSION = "v209";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -4978,10 +4985,11 @@
     var amount = await appPrompt("Nayi raqam (Rs):", String(t.amount), {title:"Edit transaction",inputType:"number"}); if (amount === null) return;
     var note = await appPrompt("Note:", t.note || "Food", {title:"Transaction note"}); if (note === null) return;
     var date = await appPrompt("Date (YYYY-MM-DD):", String(t.txn_date || todayLocal()), {title:"Transaction date"}); if (date === null) return;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || Number(amount) > 10000000 || Math.abs(Number(amount) * 100 - Math.round(Number(amount) * 100)) > 1e-7 || !note.trim() || note.trim().length > 500) { setAdminUserMsg("Raqam 2 decimal places tak (zyada se zyada Rs 10,000,000), note 500 harf tak, aur date sahi likhein.", false); return; }
-    sb("rpc/admin_update_txn", { method: "POST", body: { p_txn_id: id, p_amount: Number(amount), p_note: note.trim(), p_txn_date: date } }).then(function (res) {
+    amount = roundRs(Number(amount)); // v209: admin edit bhi poora rupee
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0 || amount > 10000000 || !note.trim() || note.trim().length > 500) { setAdminUserMsg("Raqam poore rupay mein (zyada se zyada Rs 10,000,000), note 500 harf tak, aur date sahi likhein.", false); return; }
+    sb("rpc/admin_update_txn", { method: "POST", body: { p_txn_id: id, p_amount: amount, p_note: note.trim(), p_txn_date: date } }).then(function (res) {
       if (!res.ok) { setAdminUserMsg("Admin update nahi ho saki. Dobara koshish karein.", false); return; }
-      t.amount = Number(amount); t.note = note.trim(); t.txn_date = date;
+      t.amount = amount; t.note = note.trim(); t.txn_date = date;
       renderAll(); openAdminUser(adminCurrentUser.id); loadAll();
       setAdminUserMsg("Record update ho gaya.", true);
     }).catch(function (e) { setAdminUserMsg("Record update nahi ho saka. Dobara try karein.", false); });
@@ -5137,9 +5145,9 @@
   function saveAdminSet() {
     if (!isAdmin() || !adminCurrentUser) return;
     var amount = parseFloat($("adminSetAmount").value);
-    if (!amount || amount <= 0 || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) { setAdminSetMsg("Raqam 0 se zyada aur maximum 2 decimal places mein honi chahiye.", false); return; }
+    if (!amount || amount <= 0) { setAdminSetMsg("Raqam 0 se zyada honi chahiye.", false); return; }
     if (amount > 10000000) { setAdminSetMsg("Raqam Rs 10,000,000 se zyada nahi ho sakti.", false); return; }
-    amount = moneyFromMinor(moneyToMinor(amount));
+    amount = roundRs(amount); // v209: poora rupee
     var dir = (document.querySelector('input[name="adminSetDir"]:checked') || {}).value || "take";
     var note = ($("adminSetNote").value.trim() || "Admin ne raqam set ki").slice(0, 500);
     var me = myId();
@@ -5691,9 +5699,11 @@
     var map = peopleMap();
     var toReceiveMinor = 0, toPayMinor = 0, rc = 0, pc = 0;
     Object.keys(map).forEach(function (id) {
-      var netMinor = map[id].givenMinor - map[id].takenMinor;
-      if (netMinor > 0) { toReceiveMinor += netMinor; rc++; }
-      else if (netMinor < 0) { toPayMinor += -netMinor; pc++; }
+      // v209: gintee aur jama dono gol rupay se — jo dikhta hai wahi gina jaye
+      // (0.40 jaisi baaqi paisa na dost ginwaye na total mein aaye).
+      var netRs = Math.round((map[id].givenMinor - map[id].takenMinor) / 100);
+      if (netRs > 0) { toReceiveMinor += netRs * 100; rc++; }
+      else if (netRs < 0) { toPayMinor += -netRs * 100; pc++; }
     });
     var hide = balanceHidden();
     $("sumReceive").textContent = hide ? "Rs ••••••" : fmtRs(moneyFromMinor(toReceiveMinor));
@@ -6010,7 +6020,7 @@
     if (!p) return;
     var s = personStats(id);
     if (!s.net) return;
-    var amt = Math.abs(s.net);
+    var amt = roundRs(Math.abs(s.net)); // v209: settle poore rupay mein
     var who = (p.name || p.email) + ": " + fmtRs(amt) + " — " + (s.net > 0 ? tr("mujhe denge") : tr("main dunga"));
     askConfirm(tr("Hisaab barabar karein?"), who + ". " + tr("Settlement record ban jayega."), tr("Confirm karein"), function () {
       saveSettleRecord(id, amt, "Settled up — settlement", s.net < 0);
@@ -6022,7 +6032,8 @@
   function saveSettleRecord(id, amount, note, iOwe) {
     // v131 L8: defensive validation (settleVia pehle se validate karta hai,
     // lekin helper ko seedha call karne par bhi ghalat amount na jaye).
-    if (!Number.isFinite(Number(amount)) || Number(amount) <= 0 || Number(amount) > 10000000 || Math.abs(Number(amount) * 100 - Math.round(Number(amount) * 100)) > 1e-7) return;
+    amount = roundRs(Number(amount)); // v209: settle raqam bhi poora rupee
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) return;
     var me = myId();
     var body = {
       id: newUuid(),
@@ -6329,7 +6340,7 @@
     var hideAmounts = balanceHidden(); // v76: eye on ho to DOST list ki raqam bhi chhupi
     ids.forEach(function (id) {
       var p = map[id];
-      var net = p.net; // +: they owe me, -: I owe them
+      var net = roundRs(p.net); // v209: gol rupee — +: they owe me, -: I owe them
       var cls = net > 0 ? "pos" : net < 0 ? "neg" : "zero";
       var netText = net > 0 ? "+ " + fmtRs(net) : net < 0 ? "− " + fmtRs(-net) : "Settled";
       if (hideAmounts && net !== 0) netText = "Rs ••••••";
@@ -6933,6 +6944,7 @@
     if (!p) { detailPersonId = null; $("detailName").textContent = "—"; $("detailSince").textContent = ""; $("detailTxns").innerHTML = ""; var bn = $("detailBanner"); if (bn) { bn.className = "detail-banner"; bn.innerHTML = ""; } showView("khata"); return; }
     setDetailPdfMsg(""); // dost badle to purana PDF message na rahe
     var s = personStats(id);
+    var netRs = roundRs(s.net); // v209: banner ki disha bhi gol rupay se — 0.33 baaqi "dene hain" na dikhaye
     var list = personTxns(id);
     var first = null;
     list.forEach(function (t) { var d = String(t.txn_date || ""); if (d && (!first || d < first)) first = d; });
@@ -6940,12 +6952,12 @@
     $("detailName").textContent = p.name || p.email;
     $("detailSince").textContent = first ? tr("Pehla len-den") + ": " + fmtDateLong(first) : tr("Abhi koi len-den nahi");
     var banner = $("detailBanner");
-    if (s.net > 0) {
+    if (netRs > 0) {
       banner.className = "detail-banner receive";
-      banner.innerHTML = '<span class="db-icon">↓</span><strong>' + esc(fmtRs(s.net)) + '</strong><span>' + esc(tr("Maine lene hain")) + '</span>';
-    } else if (s.net < 0) {
+      banner.innerHTML = '<span class="db-icon">↓</span><strong>' + esc(fmtRs(netRs)) + '</strong><span>' + esc(tr("Maine lene hain")) + '</span>';
+    } else if (netRs < 0) {
       banner.className = "detail-banner give";
-      banner.innerHTML = '<span class="db-icon">↑</span><strong>' + esc(fmtRs(-s.net)) + '</strong><span>' + esc(tr("Maine dene hain")) + '</span>';
+      banner.innerHTML = '<span class="db-icon">↑</span><strong>' + esc(fmtRs(-netRs)) + '</strong><span>' + esc(tr("Maine dene hain")) + '</span>';
     } else {
       banner.className = "detail-banner settled";
       banner.innerHTML = '<span class="db-icon">✓</span><strong>' + esc(tr("Settled")) + '</strong><span>' + esc(tr("Koi balance nahi")) + '</span>';
@@ -7118,7 +7130,7 @@
     if (!list.length) { setTxnMsg("Download ke liye koi record nahi.", false); return; }
     var rows = [["Date", "Giver", "Receiver", "Amount (Rs)", "Food / Note"]];
     list.forEach(function (t) {
-      rows.push([fmtDate(t.txn_date), profileName(t.payer_id), profileName(t.receiver_id), Number(t.amount) || 0, t.note || "Food"]);
+      rows.push([fmtDate(t.txn_date), profileName(t.payer_id), profileName(t.receiver_id), roundRs(Number(t.amount) || 0), t.note || "Food"]); // v209: CSV mein bhi poora rupee
     });
     var csv = rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
     var blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
@@ -8006,12 +8018,13 @@
     });
     var peopleList = Object.keys(people).map(function (id) {
       var p = people[id];
-      p.given = moneyFromMinor(p.givenMinor);
-      p.taken = moneyFromMinor(p.takenMinor);
-      p.net = moneyFromMinor(p.givenMinor - p.takenMinor);
+      p.given = roundRs(moneyFromMinor(p.givenMinor)); // v209: report mein poore rupay
+      p.taken = roundRs(moneyFromMinor(p.takenMinor));
+      p.net = p.given - p.taken; // gol ke baad jama — 1 rupay ka farq na aaye
       return p;
     }).sort(function (a, b) { return b.net - a.net; });
-    return { list: list, given: moneyFromMinor(givenMinor), taken: moneyFromMinor(takenMinor), net: moneyFromMinor(givenMinor - takenMinor), people: peopleList };
+    var g = roundRs(moneyFromMinor(givenMinor)), tk = roundRs(moneyFromMinor(takenMinor));
+    return { list: list, given: g, taken: tk, net: g - tk, people: peopleList };
   }
   function saveMonthlyReportSeen() {
     if (guestMode) { saveGuestStore(); return; }
@@ -8358,10 +8371,10 @@
       var histTotalMinor = 0;
       list.forEach(function (t) {
         histTotalMinor += moneyToMinor(t.amount);
-        aoa.push([fmtDate(t.txn_date), profileName(t.payer_id), profileName(t.receiver_id), Number(t.amount) || 0, t.note || "Food"]);
+        aoa.push([fmtDate(t.txn_date), profileName(t.payer_id), profileName(t.receiver_id), roundRs(Number(t.amount) || 0), t.note || "Food"]); // v209: poora rupee
       });
       var hTotal = aoa.length;
-      aoa.push(["Total", "", "", moneyFromMinor(histTotalMinor), ""]);
+      aoa.push(["Total", "", "", roundRs(moneyFromMinor(histTotalMinor)), ""]); // v209: poora rupee
       var wb = X.utils.book_new();
       var ws = X.utils.aoa_to_sheet(aoa);
       ws["!cols"] = [{ wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 15 }, { wch: 40 }];
@@ -11395,7 +11408,7 @@
     myContacts.forEach(function (c) { if (c.id === detailPersonId || c.linked_profile_id === detailPersonId) { name = c.name || ""; phone = c.phone || ""; } }); // v154: linked row bhi
     profiles.forEach(function (p) { if (p.id === detailPersonId) { if (!name) name = p.name || ""; if (!phone) phone = p.phone || ""; } }); // v154: profile se khaali naam/phone bharo (linked row ka phone null hota hai)
     if (!phone) { setDetailPayMsg(tr("Is dost ka number nahi hai — pehle number add karein.")); return; }
-    var fullAmount = Math.abs(s.net);
+    var fullAmount = roundRs(Math.abs(s.net)); // v209: poora rupee
     var iOwe = s.net < 0; // main dene wala hoon — payment ki direction (confirm par record ke liye)
     var dirWord = iOwe ? tr("diye") : tr("liye");
     var appName = app === "jazzcash" ? "JazzCash" : "Easypaisa";
@@ -11403,8 +11416,8 @@
     // "Settled up" note (lock lagta hai); juzvi par saada note (baaki balance rehta hai).
     appPrompt(tr("Kitni raqam bheji? (Rs)"), String(fullAmount), { title: appName + " payment", inputType: "number" }).then(function (paid) {
       if (paid === null || paid === undefined || paid === "") return;
-      var amount = Number(paid);
-      if (!(amount > 0) || amount > fullAmount || Math.round(amount * 100) !== amount * 100) {
+      var amount = roundRs(Number(paid)); // v209: decimal ho to poora rupee
+      if (!(amount > 0) || amount > fullAmount) {
         setDetailPayMsg(tr("Raqam ghalat hai — 0 se zyada aur balance se zyada nahi honi chahiye."));
         return;
       }
@@ -11942,7 +11955,7 @@
     cdSync($("txnPerson")); // v73: edit karte waqt dropdown label bhi us dost par le jao
     var radio = document.querySelector('input[name="txnDir"][value="' + dir + '"]');
     if (radio) radio.checked = true;
-    $("txnAmount").value = t.amount;
+    $("txnAmount").value = roundRs(t.amount); // v209: purana decimal record bhi gol dikhe
     $("txnNote").value = t.note || "";
     $("txnDate").value = String(t.txn_date || "").slice(0, 10);
     $("txnCategory").value = cleanCategory(t.category); cdSync($("txnCategory")); // v113
@@ -11961,23 +11974,27 @@
   // (paisa, order = ids order). Returns { nets, myPaidMinor, myShareMinor, error }.
   // nets[i] = { paidMinor, shareMinor, netMinor } — net > 0: dost ko mujhe
   // dene hain, net < 0: mujhe dost ko dene hain, 0: barabar (koi record nahi).
-  // Baaqi paisa (total % people) aakhri dost ke hisse mein — pehle wala rule.
+  // Baaqi rupay (total % people) aakhri dost ke hisse mein — pehle wala rule.
   function splitMealNets(totalMinor, paidMinors) {
-    var n = paidMinors.length;
+    // v209: hissa poore rupay mein — total aur diye hue pehle rupay mein
+    // badlo, phir baanto; wapas paisa (x100) mein do taake baaki code waisa hi chale.
+    var totalRs = Math.round(totalMinor / 100);
+    var paidRs = paidMinors.map(function (m) { return Math.round(m / 100); });
+    var n = paidRs.length;
     var people = n + 1;
-    var share = Math.floor(totalMinor / people);
-    var remainder = totalMinor - share * people;
+    var share = Math.floor(totalRs / people);
+    var remainder = totalRs - share * people;
     var paidSum = 0;
     var i;
-    for (i = 0; i < n; i++) paidSum += paidMinors[i];
-    var myPaid = totalMinor - paidSum;
-    if (myPaid < 0) return { nets: [], myPaidMinor: myPaid, myShareMinor: share, error: "overpaid" };
+    for (i = 0; i < n; i++) paidSum += paidRs[i];
+    var myPaid = totalRs - paidSum;
+    if (myPaid < 0) return { nets: [], myPaidMinor: myPaid * 100, myShareMinor: share * 100, error: "overpaid" };
     var nets = [];
     for (i = 0; i < n; i++) {
       var sh = share + (i === n - 1 ? remainder : 0);
-      nets.push({ paidMinor: paidMinors[i], shareMinor: sh, netMinor: sh - paidMinors[i] });
+      nets.push({ paidMinor: paidRs[i] * 100, shareMinor: sh * 100, netMinor: (sh - paidRs[i]) * 100 });
     }
-    return { nets: nets, myPaidMinor: myPaid, myShareMinor: share, error: "" };
+    return { nets: nets, myPaidMinor: myPaid * 100, myShareMinor: share * 100, error: "" };
   }
   // Selected doston ke "diye" boxes parhi hui raqam (paisa). Khaali = 0.
   function splitPaidMinors() {
@@ -11987,7 +12004,7 @@
       var inp = document.querySelector('#splitList input[data-split-paid="' + ids[i] + '"]');
       var v = inp ? parseFloat(inp.value) : 0;
       if (!v || v <= 0) { out.push(0); continue; }
-      out.push(moneyToMinor(v));
+      out.push(moneyToMinor(roundRs(v))); // v209: diye hue bhi poore rupay
     }
     return out;
   }
@@ -11998,7 +12015,7 @@
       var inp = document.querySelector('#splitList input[data-split-paid="' + ids[i] + '"]');
       var v = inp ? parseFloat(inp.value) : 0;
       if (!v) continue;
-      if (v < 0 || Math.abs(v * 100 - Math.round(v * 100)) > 1e-7) return "badpaid";
+      if (v < 0) return "badpaid"; // v209: decimal chalta hai — gol kar diya jata hai
       if (v > total) return "overpaid";
     }
     return "";
@@ -12008,7 +12025,7 @@
     var html = "";
     profiles.forEach(function (p) {
       if (p.id === me) return;
-      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(p.id) + '"><span class="split-name">' + esc(p.name || p.email) + '</span></span><input class="split-paid-input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(p.id) + '" disabled></label>';
+      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(p.id) + '"><span class="split-name">' + esc(p.name || p.email) + '</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(p.id) + '" disabled></label>';
     });
     myContacts.forEach(function (c) {
       // v154: profile se jura contact yahan dobara nahi (profile list mein
@@ -12018,7 +12035,7 @@
       var isProfile = false;
       profiles.forEach(function (p) { if (p.id === c.id) isProfile = true; });
       if (isProfile) return;
-      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(c.id) + '"><span class="split-name">' + esc(c.name || "Unknown") + ' (manual)</span></span><input class="split-paid-input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(c.id) + '" disabled></label>';
+      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(c.id) + '"><span class="split-name">' + esc(c.name || "Unknown") + ' (manual)</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(c.id) + '" disabled></label>';
     });
     $("splitList").innerHTML = html || '<p class="empty">' + tr("Abhi koi dost nahi.") + '</p>';
     updateSplitHint();
@@ -12030,21 +12047,21 @@
     return ids;
   }
   function updateSplitHint() {
-    var total = parseFloat($("txnAmount").value) || 0;
+    var total = roundRs(parseFloat($("txnAmount").value) || 0); // v209: hint bhi poore rupay mein
     var ids = selectedSplitIds();
     if (!ids.length) { $("splitHint").textContent = tr("Pehle dost chunein, phir raqam likhein."); return; }
     if (!total || total <= 0) { $("splitHint").textContent = ids.length + " dost chune — ab kull raqam likhein."; return; }
     var people = ids.length + 1; // friends + you — your share counts too
-    var share = Math.floor(total / people * 100) / 100;
-    // Last friend gets the leftover paisa so the split adds up to the total exactly.
-    var remainder = Math.round((total - share * people) * 100) / 100;
-    var extra = remainder > 0 ? " · aakhri dost ko " + fmtRs(share + remainder) + " (baaqi paisay)" : "";
+    var share = Math.floor(total / people);
+    // Last friend gets the leftover rupees so the split adds up to the total exactly.
+    var remainder = total - share * people;
+    var extra = remainder > 0 ? " · aakhri dost ko " + fmtRs(share + remainder) + " (baaqi rupay)" : "";
     var paidMinors = splitPaidMinors();
     var paidSumMinor = 0; paidMinors.forEach(function (m) { paidSumMinor += m; });
     var paidTotal = moneyFromMinor(paidSumMinor);
     var paidPart = "";
     if (paidTotal > 0) {
-      var myPaid = Math.round((total - paidTotal) * 100) / 100;
+      var myPaid = total - paidTotal;
       paidPart = " · " + tr("Doston ne diye: ") + fmtRs(paidTotal) + " · " + tr("Aap ne diye: ") + fmtRs(myPaid);
     }
     $("splitHint").textContent = tr("Har aik ka hissa: ") + fmtRs(share) + " (" + ids.length + " " + tr("dost") + " + " + tr("aap") + " · " + tr("kull") + " " + fmtRs(total) + " · " + tr("aap ka hissa") + " " + fmtRs(share) + ")" + extra + paidPart;
@@ -12066,7 +12083,7 @@
     var ids = selectedSplitIds();
     if (!ids.length) { setTxnMsg("Baantne ke liye kam se kam aik dost chunein.", false); return; }
     var perr = splitPaidError(amount);
-    if (perr === "badpaid") { setTxnMsg("Diye hue paisay 0 se zyada aur maximum 2 decimal places mein likhein.", false); return; }
+    if (perr === "badpaid") { setTxnMsg("Diye hue paisay 0 se zyada likhein.", false); return; }
     if (perr === "overpaid") { setTxnMsg("Doston ke diye hue paisay kull raqam se zyada hain.", false); return; }
     var me = myId();
     var totalMinor = moneyToMinor(amount);
@@ -12100,7 +12117,7 @@
     var ids = selectedSplitIds();
     if (!ids.length) { setTxnMsg("Baantne ke liye kam se kam aik dost chunein.", false); return; }
     var perr = splitPaidError(amount);
-    if (perr === "badpaid") { setTxnMsg("Diye hue paisay 0 se zyada aur maximum 2 decimal places mein likhein.", false); return; }
+    if (perr === "badpaid") { setTxnMsg("Diye hue paisay 0 se zyada likhein.", false); return; }
     if (perr === "overpaid") { setTxnMsg("Doston ke diye hue paisay kull raqam se zyada hain.", false); return; }
     var me = myId();
     var totalMinor = moneyToMinor(amount);
@@ -12247,10 +12264,10 @@
     var dueDate = $("txnDueDate").value || null; // v113
     var photo = txnPhotoDataUrl || null; // v113
     if (!splitMode && !person) { setTxnMsg("Pehle dost chunein.", false); return; }
-    if (!amount || amount <= 0 || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) { setTxnMsg("Raqam 0 se zyada aur maximum 2 decimal places mein likhein.", false); return; }
+    if (!amount || amount <= 0) { setTxnMsg("Raqam 0 se zyada likhein.", false); return; }
     if (amount > 10000000) { setTxnMsg("Raqam zyada se zyada Rs 10,000,000 ho sakti hai.", false); return; }
     if (note.length > 500) { setTxnMsg("Note zyada se zyada 500 harf ka ho sakta hai.", false); return; }
-    amount = moneyFromMinor(moneyToMinor(amount));
+    amount = roundRs(amount); // v209: decimal ho to poora rupee bana do — paisa kabhi save nahi
     if (!date) { setTxnMsg("Tareekh likhein.", false); return; }
     // v180: save popup ki detail — person/dir/amount yahan pakke hain.
     var saveDetail = saveSuccessDetailText(dir === "given" ? tr("%1 ko %2 diye") : tr("%1 se %2 liye"), profileName(person), fmtRs(amount));

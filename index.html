@@ -35,7 +35,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=164">
+<link rel="stylesheet" href="styles.css?v=165">
 </head>
 <body>
 
@@ -376,7 +376,7 @@ window.addEventListener("error", function (e) {
           </div>
           <div class="field">
             <label for="txnAmount" data-i18n="Raqam (Rs)">Raqam (Rs)</label>
-            <input id="txnAmount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Example: 500" required data-i18n-ph="Example: 500">
+            <input id="txnAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Example: 500" required data-i18n-ph="Example: 500">
           </div>
           <div class="field">
             <label for="txnNote" data-i18n="Detail / category">Detail / category <span class="optional-label" data-i18n="Optional">Optional</span></label>
@@ -1178,7 +1178,7 @@ window.addEventListener("error", function (e) {
         </div>
         <h3 style="margin-top:16px" data-i18n="Raqam set karein (admin)">Raqam set karein (admin)</h3>
         <p class="muted" data-i18n="Is user ke liye aik record banayein — opening balance ya correction. Record aap aur is user ke beech hoga, aur unhein notification bhi milegi.">Is user ke liye aik record banayein — opening balance ya correction. Record aap aur is user ke beech hoga, aur unhein notification bhi milegi.</p>
-        <div class="field"><label for="adminSetAmount" data-i18n="Raqam (Rs)">Raqam (Rs)</label><input id="adminSetAmount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Example: 500" data-i18n-ph="Example: 500"></div>
+        <div class="field"><label for="adminSetAmount" data-i18n="Raqam (Rs)">Raqam (Rs)</label><input id="adminSetAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Example: 500" data-i18n-ph="Example: 500"></div>
         <div class="field"><label data-i18n="Kisam">Kisam</label>
           <div class="seg">
             <label class="seg-opt"><input type="radio" name="adminSetDir" value="take" checked data-i18n="User se lene hain"> User se lene hain</label>
@@ -1344,6 +1344,6 @@ window.addEventListener("error", function (e) {
     </section>
   </div>
 
-<script src="app.js?v=205"></script>
+<script src="app.js?v=206"></script>
 </body>
 </html>

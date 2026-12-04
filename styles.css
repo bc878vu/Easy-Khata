@@ -400,7 +400,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .eye-btn .eye-off{display:none}
 .eye-btn.is-hidden .eye-off{display:block}
 .eye-btn.is-hidden .eye-open{display:none}
-.total-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.total-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch} /* v209: standard 12px gap — app ka standard (admin-kpis/txnForm jaisa), dono card barabar unche */
 .total-card{
   background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
   box-shadow:var(--shadow);padding:12px;display:flex;gap:8px;align-items:center;min-width:0;
@@ -1518,7 +1518,7 @@ input,select,textarea,button{max-width:100%}
   .app-header{padding-left:10px;padding-right:10px;gap:6px}
   .header-actions{gap:5px}
   .icon-btn{width:35px;height:35px}
-  .total-cards{gap:7px}
+  .total-cards{gap:10px} /* v209: chhoti screen par bhi standard ke qareeb */
   .total-card{padding:10px;gap:7px}
   .tc-icon{width:32px;height:32px;flex-basis:32px}
 }
