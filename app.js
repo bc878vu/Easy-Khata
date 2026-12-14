@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v216";
+  var APP_VERSION = "v217";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -12173,7 +12173,7 @@
     setSplitMode(false);
     editingId = null;
     $("txnFormTitle").textContent = tr("Naya record");
-    $("txnForm").querySelector('button[type="submit"]').textContent = tr("Save karein");
+    $("txnForm").querySelector("[data-ek-save]").textContent = tr("Save karein");
     $("cancelEditBtn").hidden = true;
     $("txnAmount").value = "";
     $("txnNote").value = "";
@@ -12209,7 +12209,7 @@
     setTxnPhotoPreview(t.photo || null); // v126: preview + hint + remove button aik saath
     setTxnPhotoName(""); // v126: edit par file ka naam nahi pata (file input khaali hota hai)
     $("txnFormTitle").textContent = tr("Record badlein");
-    $("txnForm").querySelector('button[type="submit"]').textContent = tr("Save karein");
+    $("txnForm").querySelector("[data-ek-save]").textContent = tr("Save karein");
     $("cancelEditBtn").hidden = false;
     $("txnForm").scrollIntoView({ behavior: "smooth", block: "center" });
   }
@@ -12973,7 +12973,7 @@
     var stay = appBack();
     if (stay) { try { history.pushState({ ekGuard: 1 }, ""); } catch (e) {} } // trap dobara armed
   });
-  $("txnForm").addEventListener("submit", addTxn);
+  $("txnForm").querySelector("[data-ek-save]").addEventListener("click", function () { addTxn({ preventDefault: function () {} }); });
   // v87: repeat form — tick karte hi din ki options + hint banein.
   $("txnRepeat").addEventListener("change", function () {
     var on = $("txnRepeat").checked;
@@ -13223,12 +13223,12 @@
   var wizSkip = $("wizardSkipBtn"); if (wizSkip) wizSkip.addEventListener("click", function () { closeWizard(true); });
   var wizDrawer = $("drawerWizardBtn"); if (wizDrawer) wizDrawer.addEventListener("click", function () { closeDrawer(); openWizard(); });
   document.querySelectorAll("[data-biz-tab]").forEach(function (b) { b.addEventListener("click", function () { bizShowTab(b.getAttribute("data-biz-tab")); }); });
-  $("bizProductForm").addEventListener("submit", bizSaveProduct);
+  $("bizProductForm").querySelector("[data-ek-save]").addEventListener("click", function () { bizSaveProduct({ preventDefault: function () {} }); });
   $("bizProductForm").addEventListener("input", function () { bizSay("", "bizPMsg"); }); // v175: type karte hi purana error saaf
   $("bizPCancelBtn").addEventListener("click", function () { bizClearProductForm(); bizSay("", "bizPMsg"); });
-  $("bizMoveForm").addEventListener("submit", bizSaveMove);
+  $("bizMoveForm").querySelector("[data-ek-save]").addEventListener("click", function () { bizSaveMove({ preventDefault: function () {} }); });
   $("bizMoveForm").addEventListener("input", function () { bizSay("", "bizMMsg"); }); // v175: type karte hi purana error saaf
-  $("bizSetupForm").addEventListener("submit", bizSaveSetup);
+  $("bizSetupForm").querySelector("[data-ek-save]").addEventListener("click", function () { bizSaveSetup({ preventDefault: function () {} }); });
   $("bizSetupForm").addEventListener("input", function () { bizSay("", "bizSMsg"); }); // v175: type karte hi purana error saaf
   $("bizPSearch").addEventListener("input", bizRenderProducts);
   $("bizPCatFilter").addEventListener("change", bizRenderProducts);
@@ -13237,10 +13237,10 @@
   $("bizQuickSaleBtn").addEventListener("click", function () { bizShowTab("sales"); });
   $("bizQuickPurchaseBtn").addEventListener("click", function () { bizShowTab("purchases"); });
   // v176: Sales / Purchases — form + price prefill + input par msg saaf (v175 pattern).
-  $("bizSaleForm").addEventListener("submit", bizSaveSale);
+  $("bizSaleForm").querySelector("[data-ek-save]").addEventListener("click", function () { bizSaveSale({ preventDefault: function () {} }); });
   $("bizSaleForm").addEventListener("input", function () { bizSay("", "bizSaleMsg"); });
   $("bizSProduct").addEventListener("change", function () { bizPrefillSalePrice(true); });
-  $("bizPurchaseForm").addEventListener("submit", bizSavePurchase);
+  $("bizPurchaseForm").querySelector("[data-ek-save]").addEventListener("click", function () { bizSavePurchase({ preventDefault: function () {} }); });
   $("bizPurchaseForm").addEventListener("input", function () { bizSay("", "bizPuMsg"); });
   $("bizPuProduct").addEventListener("change", function () { bizPrefillPurchaseCost(true); });
   // v176: Admin Panel Business controls (admin-only section ke andar).

@@ -35,7 +35,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=169">
+<link rel="stylesheet" href="styles.css?v=170">
 </head>
 <body>
 
@@ -327,7 +327,7 @@ window.addEventListener("error", function (e) {
             <p class="txn-form-subtitle" data-i18n="Apna len-den asaani se darj karein">Apna len-den asaani se darj karein</p>
           </div>
         </div>
-        <form autocomplete="off" id="txnForm">
+        <div id="txnForm">
           <div class="field" id="txnPersonRow">
             <label for="txnPerson" data-i18n="Kis ke saath?">Kis ke saath?</label>
             <select id="txnPerson"></select>
@@ -427,9 +427,9 @@ window.addEventListener("error", function (e) {
             <p id="repeatHint" class="muted"></p>
           </div>
           <p id="txnMsg" class="msg" role="status"></p>
-          <button class="btn btn-primary btn-block" type="submit" data-i18n="Save karein">Save karein</button>
+          <button class="btn btn-primary btn-block" type="button" data-ek-save="1" data-i18n="Save karein">Save karein</button>
           <button id="cancelEditBtn" class="btn btn-ghost btn-block" type="button" hidden style="margin-top:8px" data-i18n="Cancel karein">Cancel karein</button>
-        </form>
+        </div>
       </div>
 
       <!-- v114: Kharcha Diary + Calendar -->
@@ -808,7 +808,7 @@ window.addEventListener("error", function (e) {
       <div id="bizTabProducts" class="biz-pane" hidden>
         <div class="card biz-card">
           <h3 data-i18n="Product add karein">Product add karein</h3>
-          <form autocomplete="off" id="bizProductForm" class="biz-form" novalidate>
+          <div id="bizProductForm" class="biz-form">
             <label><span data-i18n="Product ka naam">Product ka naam</span><input id="bizPName" type="text" maxlength="80" data-i18n-ph="Masalan: Surf Excel 1kg" placeholder="Masalan: Surf Excel 1kg" required autocomplete="off" data-lpignore="true"></label>
             <div class="biz-form-row">
               <label><span data-i18n="Category">Category</span><input id="bizPCat" type="text" maxlength="40" list="bizCatList" data-i18n-ph="Masalan: Karyana" placeholder="Masalan: Karyana" autocomplete="off" data-lpignore="true"><datalist id="bizCatList"></datalist></label>
@@ -825,11 +825,11 @@ window.addEventListener("error", function (e) {
             </div>
             <label><span data-i18n="Low-stock alert (is se kam ho to khabar)">Low-stock alert (is se kam ho to khabar)</span><input id="bizPReorder" type="number" min="0" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             <div class="biz-form-actions">
-              <button id="bizPSaveBtn" class="btn btn-primary" type="submit"><span data-i18n="Save karein">Save karein</span></button>
+              <button id="bizPSaveBtn" class="btn btn-primary" type="button" data-ek-save="1"><span data-i18n="Save karein">Save karein</span></button>
               <button id="bizPCancelBtn" class="btn btn-ghost" type="button" hidden><span data-i18n="Cancel">Cancel</span></button>
             </div>
             <p id="bizPMsg" class="msg" role="status"></p>
-          </form>
+          </div>
         </div>
         <div class="card biz-card">
           <h3 data-i18n="Products">Products</h3>
@@ -845,16 +845,16 @@ window.addEventListener("error", function (e) {
       <div id="bizTabStock" class="biz-pane" hidden>
         <div class="card biz-card">
           <h3 data-i18n="Stock in / out">Stock in / out</h3>
-          <form autocomplete="off" id="bizMoveForm" class="biz-form" novalidate>
+          <div id="bizMoveForm" class="biz-form">
             <label><span data-i18n="Product">Product</span><select id="bizMProduct"></select></label>
             <div class="biz-form-row">
               <label><span data-i18n="Type">Type</span><select id="bizMType"><option value="in" data-i18n="Stock in (+)">Stock in (+)</option><option value="out" data-i18n="Stock out (−)">Stock out (−)</option><option value="adjust" data-i18n="Adjust (set karein)">Adjust (set karein)</option></select></label>
               <label><span data-i18n="Quantity">Quantity</span><input id="bizMQty" type="number" min="0" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             </div>
             <label><span data-i18n="Note (wajah)">Note (wajah)</span><input id="bizMNote" type="text" maxlength="100" data-i18n-ph="Masalan: Supplier se maal aaya" placeholder="Masalan: Supplier se maal aaya" autocomplete="off" data-lpignore="true"></label>
-            <button class="btn btn-primary" type="submit"><span data-i18n="Stock update karein">Stock update karein</span></button>
+            <button class="btn btn-primary" type="button" data-ek-save="1"><span data-i18n="Stock update karein">Stock update karein</span></button>
             <p id="bizMMsg" class="msg" role="status"></p>
-          </form>
+          </div>
         </div>
         <div class="card biz-card">
           <h3 data-i18n="Stock ki keemat">Stock ki keemat</h3>
@@ -870,7 +870,7 @@ window.addEventListener("error", function (e) {
       <div id="bizTabSales" class="biz-pane" hidden>
         <div class="card biz-card">
           <h3 data-i18n="Sale add karein">Sale add karein</h3>
-          <form autocomplete="off" id="bizSaleForm" class="biz-form" novalidate>
+          <div id="bizSaleForm" class="biz-form">
             <label><span data-i18n="Product">Product</span><select id="bizSProduct"></select></label>
             <div class="biz-form-row">
               <label><span><span data-i18n="Quantity">Quantity</span> <span id="bizSUnitLbl" class="biz-unit-lbl"></span></span><input id="bizSQty" type="number" min="1" step="1" inputmode="numeric" value="1" autocomplete="off" data-lpignore="true"></label>
@@ -880,9 +880,9 @@ window.addEventListener("error", function (e) {
               <label><span data-i18n="Payment">Payment</span><select id="bizSPayment"><option value="Cash" data-i18n="Cash">Cash</option><option value="JazzCash">JazzCash</option><option value="Easypaisa">Easypaisa</option></select></label>
               <label><span data-i18n="Note (wajah)">Note (wajah)</span><input id="bizSNote" type="text" maxlength="100" data-i18n-ph="Masalan: Cash sale" placeholder="Masalan: Cash sale" autocomplete="off" data-lpignore="true"></label>
             </div>
-            <button class="btn btn-primary" type="submit"><span data-i18n="Sale save karein">Sale save karein</span></button>
+            <button class="btn btn-primary" type="button" data-ek-save="1"><span data-i18n="Sale save karein">Sale save karein</span></button>
             <p id="bizSaleMsg" class="msg" role="status"></p>
-          </form>
+          </div>
         </div>
         <div class="card biz-card">
           <h3 data-i18n="Sale history">Sale history</h3>
@@ -894,7 +894,7 @@ window.addEventListener("error", function (e) {
       <div id="bizTabPurchases" class="biz-pane" hidden>
         <div class="card biz-card">
           <h3 data-i18n="Kharid add karein">Kharid add karein</h3>
-          <form autocomplete="off" id="bizPurchaseForm" class="biz-form" novalidate>
+          <div id="bizPurchaseForm" class="biz-form">
             <label><span data-i18n="Product">Product</span><select id="bizPuProduct"></select></label>
             <div class="biz-form-row">
               <label><span><span data-i18n="Quantity">Quantity</span> <span id="bizPuUnitLbl" class="biz-unit-lbl"></span></span><input id="bizPuQty" type="number" min="0" step="any" inputmode="decimal" value="1" autocomplete="off" data-lpignore="true"></label>
@@ -904,9 +904,9 @@ window.addEventListener("error", function (e) {
               <label><span data-i18n="Supplier">Supplier</span><input id="bizPuSupplier" type="text" maxlength="80" data-i18n-ph="Masalan: Al-Rahman Traders" placeholder="Masalan: Al-Rahman Traders" autocomplete="off" data-lpignore="true"></label>
               <label><span data-i18n="Note (wajah)">Note (wajah)</span><input id="bizPuNote" type="text" maxlength="100" data-i18n-ph="Masalan: Supplier se maal aaya" placeholder="Masalan: Supplier se maal aaya" autocomplete="off" data-lpignore="true"></label>
             </div>
-            <button class="btn btn-primary" type="submit"><span data-i18n="Purchase save karein">Purchase save karein</span></button>
+            <button class="btn btn-primary" type="button" data-ek-save="1"><span data-i18n="Purchase save karein">Purchase save karein</span></button>
             <p id="bizPuMsg" class="msg" role="status"></p>
-          </form>
+          </div>
         </div>
         <div class="card biz-card">
           <h3 data-i18n="Purchase history">Purchase history</h3>
@@ -916,7 +916,7 @@ window.addEventListener("error", function (e) {
       </div>
 
       <div id="bizTabSetup" class="biz-pane" hidden>
-        <form autocomplete="off" id="bizSetupForm" class="biz-form" novalidate>
+        <div id="bizSetupForm" class="biz-form">
           <div class="card biz-card">
             <h3 data-i18n="Business type">Business type</h3>
             <label><span data-i18n="Business type">Business type</span><select id="bizSType"></select></label>
@@ -934,10 +934,10 @@ window.addEventListener("error", function (e) {
               <label><span data-i18n="Tax % (0 matlab koi tax nahi)">Tax % (0 matlab koi tax nahi)</span><input id="bizSTax" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             </div>
             <label><span data-i18n="Address">Address</span><textarea id="bizSAddress" rows="2" maxlength="200" data-i18n-ph="Dukaan ka pata" placeholder="Dukaan ka pata"></textarea></label>
-            <button class="btn btn-primary" type="submit"><span data-i18n="Setup save karein">Setup save karein</span></button>
+            <button class="btn btn-primary" type="button" data-ek-save="1"><span data-i18n="Setup save karein">Setup save karein</span></button>
             <p id="bizSMsg" class="msg" role="status"></p>
           </div>
-        </form>
+        </div>
         <div class="card biz-card">
           <h3 data-i18n="Categories">Categories</h3>
           <div class="biz-filter-row">
@@ -1344,6 +1344,6 @@ window.addEventListener("error", function (e) {
     </section>
   </div>
 
-<script src="app.js?v=213"></script>
+<script src="app.js?v=214"></script>
 </body>
 </html>
