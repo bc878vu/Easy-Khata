@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v213";
+  var APP_VERSION = "v214";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -566,7 +566,7 @@
     // Pichla stayOpen dialog abhi khula ho to us ke listeners hatao (us ka
     // promise pehle hi resolve ho chuka) — overlay band kiye baghair.
     if(appDialogCurrent){var prev=appDialogCurrent;appDialogCurrent=null;cancel.removeEventListener("click",prev.onCancel);ok.removeEventListener("click",prev.onOk);overlay.removeEventListener("click",prev.onBackdrop);document.removeEventListener("keydown",prev.onKey);if(prev.onInput)input.removeEventListener("input",prev.onInput);}
-    title.textContent=opts.title||"Easy Khata";body.textContent=String(message||"");input.hidden=opts.mode!=="prompt";input.value=opts.value==null?"":String(opts.value);input.placeholder=opts.placeholder||"";input.type=opts.inputType||"text";input.inputMode=opts.inputmode||"";input.maxLength=opts.maxlength?opts.maxlength:524288;
+    title.textContent=opts.title||"Easy Khata";body.textContent=String(message||"");input.hidden=opts.mode!=="prompt";input.value=opts.value==null?"":String(opts.value);input.placeholder=opts.placeholder||"";input.type=opts.inputType||"text";input.classList.toggle("pin-masked",!!opts.masked);input.inputMode=opts.inputmode||"";input.maxLength=opts.maxlength?opts.maxlength:524288;
     input.autocomplete=opts.autocomplete||"off";cancel.hidden=opts.mode==="notice";cancel.textContent=opts.cancelText||"Cancel";ok.textContent=opts.okText||(opts.mode==="notice"?"OK":opts.mode==="prompt"?"Save":"Continue");overlay.hidden=false;document.body.classList.add("dialog-open");backPush({kind:"appDialog"});var settled=false; // v213: back par dialog band ho (cancel)
     function teardown(){if(!appDialogCurrent)return;var cur=appDialogCurrent;appDialogCurrent=null;cancel.removeEventListener("click",cur.onCancel);ok.removeEventListener("click",cur.onOk);overlay.removeEventListener("click",cur.onBackdrop);document.removeEventListener("keydown",cur.onKey);if(cur.onInput)input.removeEventListener("input",cur.onInput);}
     function finish(value){if(settled)return;settled=true;backRemoveKind("appDialog");overlay.hidden=true;document.body.classList.remove("dialog-open");teardown();resolve(value);}
@@ -7584,7 +7584,7 @@
   // mismatch par flow ABORT nahi hota — usi dialog mein dobara mauka milta
   // hai (shake + error message). 4 digits type karte hi auto-Continue.
   async function managePinLock() {
-    var PIN_OPTS = { title: "PIN Lock", inputType: "password", okText: "Continue", cancelText: "Wapas", stayOpen: true, autoSubmitLength: 4, inputmode: "numeric", maxlength: 4 };
+    var PIN_OPTS = { title: "PIN Lock", inputType: "text", masked: true, okText: "Continue", cancelText: "Wapas", stayOpen: true, autoSubmitLength: 4, inputmode: "numeric", maxlength: 4 };
     function pinStep(msg, okText) {
       var o = Object.assign({}, PIN_OPTS, { okText: okText || "Continue" });
       return appPrompt(msg, "", o);

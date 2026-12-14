@@ -1803,7 +1803,8 @@ input,select,textarea,button{max-width:100%}
 /* v78: PIN lock overlay — dialog overlay (z 3000) se neeche taake "PIN bhool
    gaye?" wala confirm dialog us ke upar dikhe; baaki sab se upar. */
 #pinLockOverlay{z-index:2500}
-.pin-lock-input{letter-spacing:10px;text-align:center;font-size:22px}
+.pin-lock-input{letter-spacing:10px;text-align:center;font-size:22px;-webkit-text-security:disc;text-security:disc}
+.app-dialog-input.pin-masked{letter-spacing:8px;text-align:center;font-size:20px;-webkit-text-security:disc;text-security:disc}
 
 /* v64: Rate Easy Khata — star picker dialog (reuses .app-dialog look). */
 .rate-stars{display:flex;gap:4px;justify-content:center;margin:20px 0 6px}
