@@ -2461,3 +2461,11 @@ input,select,textarea,button{max-width:100%}
 .wizard-actions{display:flex;gap:10px}
 .wizard-actions .btn{flex:1;min-height:44px}
 @media(max-width:420px){.wizard-dialog{padding:20px 16px 16px}.wizard-body{min-height:72px}}
+
+.pin-lock-dots{display:flex;justify-content:center;gap:16px;margin:20px 0 6px}
+.pin-lock-dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:transparent;transition:background .12s,border-color .12s}
+.pin-lock-dots span.filled{background:var(--primary);border-color:var(--primary)}
+.pin-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.pin-key{min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;font-size:22px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pin-key:active{background:var(--primary);color:#fff}
+.pin-key-del{font-size:20px}

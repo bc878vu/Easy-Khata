@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v214";
+  var APP_VERSION = "v215";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -7516,29 +7516,38 @@
   function pinClear() { try { window.localStorage.removeItem(PIN_KEY); } catch (e) {} }
   var pinFails = 0, pinLockedUntil = 0, pinHiddenAt = 0, pinLockCountdownId = 0;
   function stopPinLockCountdown() { if (pinLockCountdownId) { clearInterval(pinLockCountdownId); pinLockCountdownId = 0; } } // v86
+  var pinEntry = "";
+  function pinRenderDots() {
+    var dots = document.querySelectorAll("#pinLockDots span");
+    dots.forEach(function (d, i) { d.classList.toggle("filled", i < pinEntry.length); });
+  }
+  function pinKeyPress(k) {
+    if (Date.now() < pinLockedUntil) return;
+    if (k === "del") pinEntry = pinEntry.slice(0, -1);
+    else if (/^\d$/.test(k) && pinEntry.length < 4) pinEntry += k;
+    pinRenderDots();
+    if (pinEntry.length === 4) tryPinUnlock();
+  }
   function showPinLock() {
     var o = $("pinLockOverlay");
     if (!o) return;
     pinFails = 0;
     stopPinLockCountdown(); // v86: purana countdown na chale
     var msg = $("pinLockMsg"); if (msg) msg.textContent = "";
-    var inp = $("pinLockInput");
-    inp.value = ""; inp.disabled = false;
+    pinEntry = ""; pinRenderDots();
     $("pinLockUnlockBtn").disabled = false;
     o.hidden = false;
-    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
   }
   function hidePinLock() { var o = $("pinLockOverlay"); if (o) o.hidden = true; }
   function maybeShowPinLock() { if (pinIsSet()) showPinLock(); }
   function tryPinUnlock() {
-    var inp = $("pinLockInput");
-    var pin = (inp.value || "").trim();
+    var pin = pinEntry;
     var msg = $("pinLockMsg");
     if (Date.now() < pinLockedUntil) { msg.textContent = tr("Bohot koshishen — thodi der ruk kar dobara try karein."); return; }
     if (!/^\d{4}$/.test(pin)) { msg.textContent = tr("4-digit PIN likhein."); return; }
     if (pinCheck(pin)) { pinFails = 0; stopPinLockCountdown(); hidePinLock(); return; }
     pinFails++;
-    inp.value = "";
+    pinEntry = ""; pinRenderDots();
     shakeAppDialog(); // v86: ghalat PIN par halki si shake
     if (pinFails >= 5) {
       pinLockedUntil = Date.now() + 30000;
@@ -7552,8 +7561,7 @@
           stopPinLockCountdown();
           $("pinLockUnlockBtn").disabled = false;
           msg.textContent = "";
-          var inp2 = $("pinLockInput");
-          if (inp2) { inp2.value = ""; try { inp2.focus(); } catch (e) {} }
+          pinEntry = ""; pinRenderDots();
           return;
         }
         msg.textContent = tr("5 dafa ghalat PIN — ") + remain + tr(" second ruk kar dobara try karein.");
@@ -12813,8 +12821,14 @@
   $("acctLockNowBtn").addEventListener("click", showPinLock); // v78: abhi lock karein
   $("pinLockUnlockBtn").addEventListener("click", tryPinUnlock);
   $("pinLockForgotBtn").addEventListener("click", pinForgot);
-  $("pinLockInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); tryPinUnlock(); } });
-  $("pinLockInput").addEventListener("input", function () { if (($("pinLockInput").value || "").length >= 4) tryPinUnlock(); }); // v86: 4 digits = auto unlock
+  document.querySelectorAll("[data-pin-key]").forEach(function (b) { b.addEventListener("click", function () { pinKeyPress(b.getAttribute("data-pin-key")); }); });
+  document.addEventListener("keydown", function (e) {
+    var o = $("pinLockOverlay");
+    if (!o || o.hidden) return;
+    if (/^\d$/.test(e.key)) pinKeyPress(e.key);
+    else if (e.key === "Backspace") pinKeyPress("del");
+    else if (e.key === "Enter") tryPinUnlock();
+  });
   $("acctPdfBtn").addEventListener("click", exportPdf); // v24.5: PDF Report
   $("acctXlsxBtn").addEventListener("click", exportXlsx); // v24.9: Excel Report
   $("acctPushBtn").addEventListener("click", enablePushFromButton);
