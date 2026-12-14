@@ -35,7 +35,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=168">
+<link rel="stylesheet" href="styles.css?v=169">
 </head>
 <body>
 
@@ -280,7 +280,7 @@ window.addEventListener("error", function (e) {
 
       <div class="people-search-wrap search-wrap">
         <span class="search-icon" aria-hidden="true">🔍</span>
-        <input id="peopleSearch" type="search" placeholder="Dost dhoondhein…" data-i18n-ph="Dost dhoondhein…">
+        <input id="peopleSearch" type="search" placeholder="Dost dhoondhein…" data-i18n-ph="Dost dhoondhein…" autocomplete="off" data-lpignore="true">
       </div>
 
       <div class="people-head-row">
@@ -327,7 +327,7 @@ window.addEventListener("error", function (e) {
             <p class="txn-form-subtitle" data-i18n="Apna len-den asaani se darj karein">Apna len-den asaani se darj karein</p>
           </div>
         </div>
-        <form id="txnForm">
+        <form autocomplete="off" id="txnForm">
           <div class="field" id="txnPersonRow">
             <label for="txnPerson" data-i18n="Kis ke saath?">Kis ke saath?</label>
             <select id="txnPerson"></select>
@@ -376,7 +376,7 @@ window.addEventListener("error", function (e) {
           </div>
           <div class="field">
             <label for="txnAmount" data-i18n="Raqam (Rs)">Raqam (Rs)</label>
-            <input id="txnAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Example: 500" required data-i18n-ph="Example: 500">
+            <input id="txnAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Example: 500" required data-i18n-ph="Example: 500" autocomplete="off" data-lpignore="true">
           </div>
           <div class="field">
             <label for="txnNote" data-i18n="Detail / category">Detail / category <span class="optional-label" data-i18n="Optional">Optional</span></label>
@@ -400,7 +400,7 @@ window.addEventListener("error", function (e) {
           </div>
           <div class="field">
             <label for="txnDueDate" data-i18n="Wapsi ki tareekh">Wapsi ki tareekh <span class="optional-label" data-i18n="Optional">Optional</span></label>
-            <input id="txnDueDate" type="date">
+            <input id="txnDueDate" type="date" autocomplete="off" data-lpignore="true">
             <p class="muted" data-i18n="Udhaar ho to kab wapas milna hai — yaad-dihani ke liye.">Udhaar ho to kab wapas milna hai — yaad-dihani ke liye.</p>
           </div>
           <div class="field">
@@ -414,7 +414,7 @@ window.addEventListener("error", function (e) {
           </div>
           <div class="field">
             <label for="txnDate" data-i18n="Tareekh">Tareekh</label>
-            <input id="txnDate" type="date" required>
+            <input id="txnDate" type="date" required autocomplete="off" data-lpignore="true">
           </div>
           <div class="field" id="txnRepeatRow">
             <label class="check"><input id="txnRepeat" type="checkbox"><span class="check-box" aria-hidden="true"></span><span class="check-text" data-i18n="🔁 Har dafa repeat karein">🔁 Har dafa repeat karein</span> <span class="optional-label" data-i18n="Recurring">Recurring</span><span class="check-chev" aria-hidden="true">⌄</span></label>
@@ -453,13 +453,13 @@ window.addEventListener("error", function (e) {
           <div class="tb-row tb-search-row">
             <span class="search-wrap tb-search">
               <span class="search-icon" aria-hidden="true">🔍</span>
-              <input id="txnSearch" type="search" placeholder="Search name, food or amount..." data-i18n-ph="Search name, food or amount...">
+              <input id="txnSearch" type="search" placeholder="Search name, food or amount..." data-i18n-ph="Search name, food or amount..." autocomplete="off" data-lpignore="true">
             </span>
             <select id="txnFilterPerson"><option value="" data-i18n="All">All</option></select>
           </div>
           <div class="tb-row tb-dates-row">
-            <label class="date-cell"><span data-i18n="From">From</span><input id="txnFrom" type="date" title="From (date)" data-i18n-title="From (date)"></label>
-            <label class="date-cell"><span data-i18n="To">To</span><input id="txnTo" type="date" title="To (date)" data-i18n-title="To (date)"></label>
+            <label class="date-cell"><span data-i18n="From">From</span><input id="txnFrom" type="date" title="From (date)" data-i18n-title="From (date)" autocomplete="off" data-lpignore="true"></label>
+            <label class="date-cell"><span data-i18n="To">To</span><input id="txnTo" type="date" title="To (date)" data-i18n-title="To (date)" autocomplete="off" data-lpignore="true"></label>
           </div>
           <div class="tb-row tb-actions-row">
             <button id="clearFilterBtn" class="btn btn-ghost" type="button" data-i18n="Clear filters">Clear filters</button>
@@ -495,7 +495,7 @@ window.addEventListener("error", function (e) {
       <div id="detailCreditBox" class="detail-credit" hidden>
         <label for="detailCreditLimit" data-i18n="Credit limit (Rs) — is customer ko kitna udhaar de sakte hain">Credit limit (Rs) — is customer ko kitna udhaar de sakte hain</label>
         <div class="detail-credit-row">
-          <input id="detailCreditLimit" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 5000" data-i18n-ph="e.g. 5000">
+          <input id="detailCreditLimit" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 5000" data-i18n-ph="e.g. 5000" autocomplete="off" data-lpignore="true">
           <button id="detailCreditSaveBtn" class="btn btn-primary" type="button" data-i18n="Save">Save</button>
         </div>
         <p id="detailCreditMsg" class="msg" role="status"></p>
@@ -585,7 +585,7 @@ window.addEventListener("error", function (e) {
         </div>
         <div class="field">
           <label for="myEmailView" data-i18n="Email (badla nahi ja sakta)">Email (badla nahi ja sakta)</label>
-          <input id="myEmailView" type="email" readonly>
+          <input id="myEmailView" type="email" readonly autocomplete="off" data-lpignore="true">
         </div>
         <div class="field">
           <label for="myPhone" data-i18n="Mera WhatsApp number">Mera WhatsApp number</label>
@@ -603,7 +603,7 @@ window.addEventListener("error", function (e) {
         </div>
         <div class="field">
           <label for="myAddress" data-i18n="Mera pata (address)">Mera pata (address)</label>
-          <input id="myAddress" type="text" maxlength="200" placeholder="Example: Lahore, Pakistan" data-i18n-ph="Example: Lahore, Pakistan">
+          <input id="myAddress" type="text" maxlength="200" placeholder="Example: Lahore, Pakistan" data-i18n-ph="Example: Lahore, Pakistan" autocomplete="off" data-lpignore="true">
         </div>
         <div class="field">
           <label for="myBizName" data-i18n="Mera business / dukaan ka naam">Mera business / dukaan ka naam</label>
@@ -808,22 +808,22 @@ window.addEventListener("error", function (e) {
       <div id="bizTabProducts" class="biz-pane" hidden>
         <div class="card biz-card">
           <h3 data-i18n="Product add karein">Product add karein</h3>
-          <form id="bizProductForm" class="biz-form" novalidate>
-            <label><span data-i18n="Product ka naam">Product ka naam</span><input id="bizPName" type="text" maxlength="80" data-i18n-ph="Masalan: Surf Excel 1kg" placeholder="Masalan: Surf Excel 1kg" required></label>
+          <form autocomplete="off" id="bizProductForm" class="biz-form" novalidate>
+            <label><span data-i18n="Product ka naam">Product ka naam</span><input id="bizPName" type="text" maxlength="80" data-i18n-ph="Masalan: Surf Excel 1kg" placeholder="Masalan: Surf Excel 1kg" required autocomplete="off" data-lpignore="true"></label>
             <div class="biz-form-row">
-              <label><span data-i18n="Category">Category</span><input id="bizPCat" type="text" maxlength="40" list="bizCatList" data-i18n-ph="Masalan: Karyana" placeholder="Masalan: Karyana"><datalist id="bizCatList"></datalist></label>
+              <label><span data-i18n="Category">Category</span><input id="bizPCat" type="text" maxlength="40" list="bizCatList" data-i18n-ph="Masalan: Karyana" placeholder="Masalan: Karyana" autocomplete="off" data-lpignore="true"><datalist id="bizCatList"></datalist></label>
               <label><span data-i18n="Unit">Unit</span><select id="bizPUnit"></select></label>
             </div>
-            <label id="bizPUnitCustomRow" hidden><span data-i18n="Custom unit">Custom unit</span><input id="bizPUnitCustom" type="text" maxlength="20" data-i18n-ph="Masalan: Plate, Bottle, Service" placeholder="Masalan: Plate, Bottle, Service"></label>
+            <label id="bizPUnitCustomRow" hidden><span data-i18n="Custom unit">Custom unit</span><input id="bizPUnitCustom" type="text" maxlength="20" data-i18n-ph="Masalan: Plate, Bottle, Service" placeholder="Masalan: Plate, Bottle, Service" autocomplete="off" data-lpignore="true"></label>
             <div class="biz-form-row">
-              <label><span data-i18n="Kharid price (Rs)">Kharid price (Rs)</span><input id="bizPBuy" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
-              <label><span data-i18n="Sale price (Rs)">Sale price (Rs)</span><input id="bizPSell" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+              <label><span data-i18n="Kharid price (Rs)">Kharid price (Rs)</span><input id="bizPBuy" type="number" min="0" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
+              <label><span data-i18n="Sale price (Rs)">Sale price (Rs)</span><input id="bizPSell" type="number" min="0" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             </div>
             <div class="biz-form-row">
-              <label><span data-i18n="SKU (khali ho to khud ban jayega)">SKU (khali ho to khud ban jayega)</span><input id="bizPSku" type="text" maxlength="30" placeholder="SKU-1001"></label>
-              <label><span data-i18n="Opening stock">Opening stock</span><input id="bizPStock" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+              <label><span data-i18n="SKU (khali ho to khud ban jayega)">SKU (khali ho to khud ban jayega)</span><input id="bizPSku" type="text" maxlength="30" placeholder="SKU-1001" autocomplete="off" data-lpignore="true"></label>
+              <label><span data-i18n="Opening stock">Opening stock</span><input id="bizPStock" type="number" min="0" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             </div>
-            <label><span data-i18n="Low-stock alert (is se kam ho to khabar)">Low-stock alert (is se kam ho to khabar)</span><input id="bizPReorder" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+            <label><span data-i18n="Low-stock alert (is se kam ho to khabar)">Low-stock alert (is se kam ho to khabar)</span><input id="bizPReorder" type="number" min="0" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             <div class="biz-form-actions">
               <button id="bizPSaveBtn" class="btn btn-primary" type="submit"><span data-i18n="Save karein">Save karein</span></button>
               <button id="bizPCancelBtn" class="btn btn-ghost" type="button" hidden><span data-i18n="Cancel">Cancel</span></button>
@@ -834,7 +834,7 @@ window.addEventListener("error", function (e) {
         <div class="card biz-card">
           <h3 data-i18n="Products">Products</h3>
           <div class="biz-filter-row">
-            <input id="bizPSearch" type="search" data-i18n-ph="Product dhoondhein…" placeholder="Product dhoondhein…">
+            <input id="bizPSearch" type="search" data-i18n-ph="Product dhoondhein…" placeholder="Product dhoondhein…" autocomplete="off" data-lpignore="true">
             <select id="bizPCatFilter" aria-label="Category"><option value="" data-i18n="Sab">Sab</option></select>
           </div>
           <div id="bizPList" class="txns"></div>
@@ -845,13 +845,13 @@ window.addEventListener("error", function (e) {
       <div id="bizTabStock" class="biz-pane" hidden>
         <div class="card biz-card">
           <h3 data-i18n="Stock in / out">Stock in / out</h3>
-          <form id="bizMoveForm" class="biz-form" novalidate>
+          <form autocomplete="off" id="bizMoveForm" class="biz-form" novalidate>
             <label><span data-i18n="Product">Product</span><select id="bizMProduct"></select></label>
             <div class="biz-form-row">
               <label><span data-i18n="Type">Type</span><select id="bizMType"><option value="in" data-i18n="Stock in (+)">Stock in (+)</option><option value="out" data-i18n="Stock out (−)">Stock out (−)</option><option value="adjust" data-i18n="Adjust (set karein)">Adjust (set karein)</option></select></label>
-              <label><span data-i18n="Quantity">Quantity</span><input id="bizMQty" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+              <label><span data-i18n="Quantity">Quantity</span><input id="bizMQty" type="number" min="0" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             </div>
-            <label><span data-i18n="Note (wajah)">Note (wajah)</span><input id="bizMNote" type="text" maxlength="100" data-i18n-ph="Masalan: Supplier se maal aaya" placeholder="Masalan: Supplier se maal aaya"></label>
+            <label><span data-i18n="Note (wajah)">Note (wajah)</span><input id="bizMNote" type="text" maxlength="100" data-i18n-ph="Masalan: Supplier se maal aaya" placeholder="Masalan: Supplier se maal aaya" autocomplete="off" data-lpignore="true"></label>
             <button class="btn btn-primary" type="submit"><span data-i18n="Stock update karein">Stock update karein</span></button>
             <p id="bizMMsg" class="msg" role="status"></p>
           </form>
@@ -870,15 +870,15 @@ window.addEventListener("error", function (e) {
       <div id="bizTabSales" class="biz-pane" hidden>
         <div class="card biz-card">
           <h3 data-i18n="Sale add karein">Sale add karein</h3>
-          <form id="bizSaleForm" class="biz-form" novalidate>
+          <form autocomplete="off" id="bizSaleForm" class="biz-form" novalidate>
             <label><span data-i18n="Product">Product</span><select id="bizSProduct"></select></label>
             <div class="biz-form-row">
-              <label><span><span data-i18n="Quantity">Quantity</span> <span id="bizSUnitLbl" class="biz-unit-lbl"></span></span><input id="bizSQty" type="number" min="1" step="1" inputmode="numeric" value="1"></label>
-              <label><span data-i18n="Sale price (Rs)">Sale price (Rs)</span><input id="bizSPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+              <label><span><span data-i18n="Quantity">Quantity</span> <span id="bizSUnitLbl" class="biz-unit-lbl"></span></span><input id="bizSQty" type="number" min="1" step="1" inputmode="numeric" value="1" autocomplete="off" data-lpignore="true"></label>
+              <label><span data-i18n="Sale price (Rs)">Sale price (Rs)</span><input id="bizSPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             </div>
             <div class="biz-form-row">
               <label><span data-i18n="Payment">Payment</span><select id="bizSPayment"><option value="Cash" data-i18n="Cash">Cash</option><option value="JazzCash">JazzCash</option><option value="Easypaisa">Easypaisa</option></select></label>
-              <label><span data-i18n="Note (wajah)">Note (wajah)</span><input id="bizSNote" type="text" maxlength="100" data-i18n-ph="Masalan: Cash sale" placeholder="Masalan: Cash sale"></label>
+              <label><span data-i18n="Note (wajah)">Note (wajah)</span><input id="bizSNote" type="text" maxlength="100" data-i18n-ph="Masalan: Cash sale" placeholder="Masalan: Cash sale" autocomplete="off" data-lpignore="true"></label>
             </div>
             <button class="btn btn-primary" type="submit"><span data-i18n="Sale save karein">Sale save karein</span></button>
             <p id="bizSaleMsg" class="msg" role="status"></p>
@@ -894,15 +894,15 @@ window.addEventListener("error", function (e) {
       <div id="bizTabPurchases" class="biz-pane" hidden>
         <div class="card biz-card">
           <h3 data-i18n="Kharid add karein">Kharid add karein</h3>
-          <form id="bizPurchaseForm" class="biz-form" novalidate>
+          <form autocomplete="off" id="bizPurchaseForm" class="biz-form" novalidate>
             <label><span data-i18n="Product">Product</span><select id="bizPuProduct"></select></label>
             <div class="biz-form-row">
-              <label><span><span data-i18n="Quantity">Quantity</span> <span id="bizPuUnitLbl" class="biz-unit-lbl"></span></span><input id="bizPuQty" type="number" min="0" step="any" inputmode="decimal" value="1"></label>
-              <label><span data-i18n="Cost price (Rs)">Cost price (Rs)</span><input id="bizPuCost" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+              <label><span><span data-i18n="Quantity">Quantity</span> <span id="bizPuUnitLbl" class="biz-unit-lbl"></span></span><input id="bizPuQty" type="number" min="0" step="any" inputmode="decimal" value="1" autocomplete="off" data-lpignore="true"></label>
+              <label><span data-i18n="Cost price (Rs)">Cost price (Rs)</span><input id="bizPuCost" type="number" min="0" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             </div>
             <div class="biz-form-row">
-              <label><span data-i18n="Supplier">Supplier</span><input id="bizPuSupplier" type="text" maxlength="80" data-i18n-ph="Masalan: Al-Rahman Traders" placeholder="Masalan: Al-Rahman Traders"></label>
-              <label><span data-i18n="Note (wajah)">Note (wajah)</span><input id="bizPuNote" type="text" maxlength="100" data-i18n-ph="Masalan: Supplier se maal aaya" placeholder="Masalan: Supplier se maal aaya"></label>
+              <label><span data-i18n="Supplier">Supplier</span><input id="bizPuSupplier" type="text" maxlength="80" data-i18n-ph="Masalan: Al-Rahman Traders" placeholder="Masalan: Al-Rahman Traders" autocomplete="off" data-lpignore="true"></label>
+              <label><span data-i18n="Note (wajah)">Note (wajah)</span><input id="bizPuNote" type="text" maxlength="100" data-i18n-ph="Masalan: Supplier se maal aaya" placeholder="Masalan: Supplier se maal aaya" autocomplete="off" data-lpignore="true"></label>
             </div>
             <button class="btn btn-primary" type="submit"><span data-i18n="Purchase save karein">Purchase save karein</span></button>
             <p id="bizPuMsg" class="msg" role="status"></p>
@@ -916,7 +916,7 @@ window.addEventListener("error", function (e) {
       </div>
 
       <div id="bizTabSetup" class="biz-pane" hidden>
-        <form id="bizSetupForm" class="biz-form" novalidate>
+        <form autocomplete="off" id="bizSetupForm" class="biz-form" novalidate>
           <div class="card biz-card">
             <h3 data-i18n="Business type">Business type</h3>
             <label><span data-i18n="Business type">Business type</span><select id="bizSType"></select></label>
@@ -924,14 +924,14 @@ window.addEventListener("error", function (e) {
           </div>
           <div class="card biz-card">
             <h3 data-i18n="Business details">Business details</h3>
-            <label><span data-i18n="Business / dukaan ka naam">Business / dukaan ka naam</span><input id="bizSName" type="text" maxlength="80" data-i18n-ph="Masalan: Asad General Store" placeholder="Masalan: Asad General Store" required></label>
+            <label><span data-i18n="Business / dukaan ka naam">Business / dukaan ka naam</span><input id="bizSName" type="text" maxlength="80" data-i18n-ph="Masalan: Asad General Store" placeholder="Masalan: Asad General Store" required autocomplete="off" data-lpignore="true"></label>
             <div class="biz-form-row">
-              <label><span data-i18n="Owner ka naam">Owner ka naam</span><input id="bizSOwner" type="text" maxlength="80" data-i18n-ph="Masalan: Asad Amanat Ali" placeholder="Masalan: Asad Amanat Ali"></label>
-              <label><span data-i18n="Phone">Phone</span><input id="bizSPhone" type="tel" maxlength="20" placeholder="03xx-xxxxxxx"></label>
+              <label><span data-i18n="Owner ka naam">Owner ka naam</span><input id="bizSOwner" type="text" maxlength="80" data-i18n-ph="Masalan: Asad Amanat Ali" placeholder="Masalan: Asad Amanat Ali" autocomplete="off" data-lpignore="true"></label>
+              <label><span data-i18n="Phone">Phone</span><input id="bizSPhone" type="tel" maxlength="20" placeholder="03xx-xxxxxxx" autocomplete="off" data-lpignore="true"></label>
             </div>
             <div class="biz-form-row">
               <label><span data-i18n="Currency">Currency</span><select id="bizSCurrency"><option value="PKR">PKR — Rs</option><option value="USD">USD — $</option><option value="INR">INR — ₹</option><option value="AED">AED</option><option value="SAR">SAR — SR</option><option value="GBP">GBP — £</option></select></label>
-              <label><span data-i18n="Tax % (0 matlab koi tax nahi)">Tax % (0 matlab koi tax nahi)</span><input id="bizSTax" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="0"></label>
+              <label><span data-i18n="Tax % (0 matlab koi tax nahi)">Tax % (0 matlab koi tax nahi)</span><input id="bizSTax" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="0" autocomplete="off" data-lpignore="true"></label>
             </div>
             <label><span data-i18n="Address">Address</span><textarea id="bizSAddress" rows="2" maxlength="200" data-i18n-ph="Dukaan ka pata" placeholder="Dukaan ka pata"></textarea></label>
             <button class="btn btn-primary" type="submit"><span data-i18n="Setup save karein">Setup save karein</span></button>
@@ -941,7 +941,7 @@ window.addEventListener("error", function (e) {
         <div class="card biz-card">
           <h3 data-i18n="Categories">Categories</h3>
           <div class="biz-filter-row">
-            <input id="bizSetupCatName" type="text" maxlength="40" data-i18n-ph="Masalan: Karyana" placeholder="Masalan: Karyana">
+            <input id="bizSetupCatName" type="text" maxlength="40" data-i18n-ph="Masalan: Karyana" placeholder="Masalan: Karyana" autocomplete="off" data-lpignore="true">
             <button id="bizSetupCatAddBtn" class="btn btn-primary" type="button"><span data-i18n="Category add karein">Category add karein</span></button>
           </div>
           <div id="bizSetupCatList"></div>
@@ -950,8 +950,8 @@ window.addEventListener("error", function (e) {
         <div class="card biz-card">
           <h3 data-i18n="Settings">Settings</h3>
           <div class="biz-form-row">
-            <label><span data-i18n="Default low-stock alert">Default low-stock alert</span><input id="bizSetupLowDefault" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
-            <label><span data-i18n="SKU prefix">SKU prefix</span><input id="bizSetupSkuPrefix" type="text" maxlength="10" placeholder="SKU-"></label>
+            <label><span data-i18n="Default low-stock alert">Default low-stock alert</span><input id="bizSetupLowDefault" type="number" min="0" step="1" inputmode="numeric" placeholder="0" autocomplete="off" data-lpignore="true"></label>
+            <label><span data-i18n="SKU prefix">SKU prefix</span><input id="bizSetupSkuPrefix" type="text" maxlength="10" placeholder="SKU-" autocomplete="off" data-lpignore="true"></label>
           </div>
           <button id="bizSetupSettingsSaveBtn" class="btn btn-primary" type="button"><span data-i18n="Settings save karein">Settings save karein</span></button>
           <p id="bizSetupSettingsMsg" class="msg" role="status"></p>
@@ -974,8 +974,8 @@ window.addEventListener("error", function (e) {
               <button type="button" class="biz-preset" data-biz-range="all"><span data-i18n="All time">All time</span></button>
             </div>
             <div class="biz-form-row">
-              <label><span data-i18n="From">From</span><input id="bizReportFrom" type="date"></label>
-              <label><span data-i18n="To">To</span><input id="bizReportTo" type="date"></label>
+              <label><span data-i18n="From">From</span><input id="bizReportFrom" type="date" autocomplete="off" data-lpignore="true"></label>
+              <label><span data-i18n="To">To</span><input id="bizReportTo" type="date" autocomplete="off" data-lpignore="true"></label>
             </div>
           </div>
           <label><span data-i18n="Report type">Report type</span><select id="bizReportKind"><option value="sales" data-i18n="Sales report">Sales report</option><option value="purchases" data-i18n="Purchase report">Purchase report</option><option value="stock" data-i18n="Stock report">Stock report</option><option value="profit" data-i18n="Profit and loss">Profit &amp; loss</option></select></label>
@@ -1059,16 +1059,16 @@ window.addEventListener("error", function (e) {
             <button id="adminAddUserBtn" class="btn btn-primary" type="button" data-i18n="＋ Add user">＋ Add user</button>
           </div>
           <div class="admin-toolbar">
-            <div class="admin-search"><span>⌕</span><input id="adminUserSearch" type="search" placeholder="Search name, email or phone…" aria-label="Search users" data-i18n-aria="Search users" data-i18n-ph="Search name, email or phone…"></div>
+            <div class="admin-search"><span>⌕</span><input id="adminUserSearch" type="search" placeholder="Search name, email or phone…" aria-label="Search users" data-i18n-aria="Search users" data-i18n-ph="Search name, email or phone…" autocomplete="off" data-lpignore="true"></div>
             <select id="adminUserStatus" aria-label="Filter users" data-i18n-aria="Filter users"><option value="all" data-i18n="All users">All users</option><option value="active" data-i18n="Active only">Active only</option><option value="blocked" data-i18n="Blocked only">Blocked only</option></select>
             <select id="adminUserSort" aria-label="Sort users" data-i18n-aria="Sort users"><option value="recent" data-i18n="Newest joined">Newest joined</option><option value="records" data-i18n="Most records">Most records</option><option value="name" data-i18n="Name A–Z">Name A–Z</option></select>
           </div>
           <div id="adminUserCount" class="admin-result-count"></div>
           <div id="adminAddUserBox" class="admin-add-box" hidden>
             <div class="admin-add-grid">
-              <div class="field"><label for="adminAddName" data-i18n="Full name">Full name</label><input id="adminAddName" type="text" maxlength="80" placeholder="Example: Ali Khan" data-i18n-ph="Example: Ali Khan"></div>
-              <div class="field"><label for="adminAddEmail" data-i18n="Email address">Email address</label><input id="adminAddEmail" type="email" placeholder="ali@example.com" data-i18n-ph="ali@example.com"></div>
-              <div class="field"><label for="adminAddPhone" data-i18n="WhatsApp number">WhatsApp number</label><input id="adminAddPhone" type="tel" placeholder="0300 1234567"></div>
+              <div class="field"><label for="adminAddName" data-i18n="Full name">Full name</label><input id="adminAddName" type="text" maxlength="80" placeholder="Example: Ali Khan" data-i18n-ph="Example: Ali Khan" autocomplete="off" data-lpignore="true"></div>
+              <div class="field"><label for="adminAddEmail" data-i18n="Email address">Email address</label><input id="adminAddEmail" type="email" placeholder="ali@example.com" data-i18n-ph="ali@example.com" autocomplete="off" data-lpignore="true"></div>
+              <div class="field"><label for="adminAddPhone" data-i18n="WhatsApp number">WhatsApp number</label><input id="adminAddPhone" type="tel" placeholder="0300 1234567" autocomplete="off" data-lpignore="true"></div>
               <div class="field"><label for="adminAddPass" data-i18n="Temporary password">Temporary password</label><input id="adminAddPass" type="password" autocomplete="new-password" placeholder="At least 8 characters" data-i18n-ph="At least 8 characters"></div>
             </div>
             <button id="adminAddSaveBtn" class="btn btn-primary" type="button" data-i18n="Create account">Create account</button>
@@ -1083,7 +1083,7 @@ window.addEventListener("error", function (e) {
           </div>
           <div id="adminCommunitySummary" class="admin-community-summary" aria-live="polite"></div>
           <div class="admin-toolbar admin-community-toolbar">
-            <div class="admin-search"><span>⌕</span><input id="adminCommunitySearch" type="search" placeholder="Search group name or username…" aria-label="Search groups" data-i18n-aria="Search groups" data-i18n-ph="Search group name or username…"></div>
+            <div class="admin-search"><span>⌕</span><input id="adminCommunitySearch" type="search" placeholder="Search group name or username…" aria-label="Search groups" data-i18n-aria="Search groups" data-i18n-ph="Search group name or username…" autocomplete="off" data-lpignore="true"></div>
             <select id="adminCommunityStatus"><option value="all" data-i18n="All statuses">All statuses</option><option value="active" data-i18n="Active">Active</option><option value="suspended" data-i18n="Suspended">Suspended</option></select>
           </div>
           <div id="adminCommunityList" class="admin-user-grid"></div>
@@ -1091,7 +1091,7 @@ window.addEventListener("error", function (e) {
         <article class="admin-panel admin-users-panel">
           <div class="admin-panel-head"><div><h2 data-i18n="All group members">All group members</h2><p data-i18n="Manage roles, access and group ownership. Ledger history remains intact.">Manage roles, access and group ownership. Ledger history remains intact.</p></div></div>
           <div class="admin-toolbar">
-            <div class="admin-search"><span>⌕</span><input id="adminMemberSearch" type="search" placeholder="Search member, email or group…" aria-label="Search group members" data-i18n-aria="Search group members" data-i18n-ph="Search member, email or group…"></div>
+            <div class="admin-search"><span>⌕</span><input id="adminMemberSearch" type="search" placeholder="Search member, email or group…" aria-label="Search group members" data-i18n-aria="Search group members" data-i18n-ph="Search member, email or group…" autocomplete="off" data-lpignore="true"></div>
             <select id="adminMemberCommunityFilter" aria-label="Filter members by group" data-i18n-aria="Filter members by group"><option value="" data-i18n="All groups">All groups</option></select>
           </div>
           <div id="adminCommunityMemberList" class="admin-user-grid"></div>
@@ -1110,7 +1110,7 @@ window.addEventListener("error", function (e) {
             <div>
               <h3 class="biz-admin-sub" data-i18n="Categories">Categories</h3>
               <div class="biz-filter-row">
-                <input id="bizAdminCatName" type="text" maxlength="40" data-i18n-ph="Masalan: Karyana" placeholder="Masalan: Karyana">
+                <input id="bizAdminCatName" type="text" maxlength="40" data-i18n-ph="Masalan: Karyana" placeholder="Masalan: Karyana" autocomplete="off" data-lpignore="true">
                 <button id="bizAdminCatAddBtn" class="btn btn-primary" type="button"><span data-i18n="Category add karein">Category add karein</span></button>
               </div>
               <div id="bizAdminCatList"></div>
@@ -1118,8 +1118,8 @@ window.addEventListener("error", function (e) {
             <div>
               <h3 class="biz-admin-sub" data-i18n="Business settings">Business settings</h3>
               <div class="biz-form-row">
-                <label><span data-i18n="Default low-stock alert">Default low-stock alert</span><input id="bizAdminLowDefault" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
-                <label><span data-i18n="SKU prefix">SKU prefix</span><input id="bizAdminSkuPrefix" type="text" maxlength="10" placeholder="SKU-"></label>
+                <label><span data-i18n="Default low-stock alert">Default low-stock alert</span><input id="bizAdminLowDefault" type="number" min="0" step="1" inputmode="numeric" placeholder="0" autocomplete="off" data-lpignore="true"></label>
+                <label><span data-i18n="SKU prefix">SKU prefix</span><input id="bizAdminSkuPrefix" type="text" maxlength="10" placeholder="SKU-" autocomplete="off" data-lpignore="true"></label>
               </div>
               <button id="bizAdminSettingsSaveBtn" class="btn btn-primary" type="button"><span data-i18n="Settings save karein">Settings save karein</span></button>
             </div>
@@ -1155,8 +1155,8 @@ window.addEventListener("error", function (e) {
           <button id="adminDeleteBtn" class="btn btn-danger" type="button" data-i18n="Deactivate user">Deactivate user</button>
         </div>
         <div id="adminEditBox" hidden>
-          <div class="field"><label for="adminEditName" data-i18n="Naam">Naam</label><input id="adminEditName" type="text" maxlength="80"></div>
-          <div class="field"><label for="adminEditPhone" data-i18n="WhatsApp number">WhatsApp number</label><input id="adminEditPhone" type="tel" placeholder="Example: 0300 1234567" data-i18n-ph="Example: 0300 1234567"></div>
+          <div class="field"><label for="adminEditName" data-i18n="Naam">Naam</label><input id="adminEditName" type="text" maxlength="80" autocomplete="off" data-lpignore="true"></div>
+          <div class="field"><label for="adminEditPhone" data-i18n="WhatsApp number">WhatsApp number</label><input id="adminEditPhone" type="tel" placeholder="Example: 0300 1234567" data-i18n-ph="Example: 0300 1234567" autocomplete="off" data-lpignore="true"></div>
           <button id="adminEditSaveBtn" class="btn btn-primary" type="button" data-i18n="Save karein">Save karein</button>
           <p id="adminEditMsg" class="msg" role="status"></p>
         </div>
@@ -1178,14 +1178,14 @@ window.addEventListener("error", function (e) {
         </div>
         <h3 style="margin-top:16px" data-i18n="Raqam set karein (admin)">Raqam set karein (admin)</h3>
         <p class="muted" data-i18n="Is user ke liye aik record banayein — opening balance ya correction. Record aap aur is user ke beech hoga, aur unhein notification bhi milegi.">Is user ke liye aik record banayein — opening balance ya correction. Record aap aur is user ke beech hoga, aur unhein notification bhi milegi.</p>
-        <div class="field"><label for="adminSetAmount" data-i18n="Raqam (Rs)">Raqam (Rs)</label><input id="adminSetAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Example: 500" data-i18n-ph="Example: 500"></div>
+        <div class="field"><label for="adminSetAmount" data-i18n="Raqam (Rs)">Raqam (Rs)</label><input id="adminSetAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Example: 500" data-i18n-ph="Example: 500" autocomplete="off" data-lpignore="true"></div>
         <div class="field"><label data-i18n="Kisam">Kisam</label>
           <div class="seg">
             <label class="seg-opt"><input type="radio" name="adminSetDir" value="take" checked data-i18n="User se lene hain"> User se lene hain</label>
             <label class="seg-opt"><input type="radio" name="adminSetDir" value="give" data-i18n="User ko dene hain"> User ko dene hain</label>
           </div>
         </div>
-        <div class="field"><label for="adminSetNote" data-i18n="Note">Note</label><input id="adminSetNote" type="text" maxlength="120" placeholder="Example: Opening balance" data-i18n-ph="Example: Opening balance"></div>
+        <div class="field"><label for="adminSetNote" data-i18n="Note">Note</label><input id="adminSetNote" type="text" maxlength="120" placeholder="Example: Opening balance" data-i18n-ph="Example: Opening balance" autocomplete="off" data-lpignore="true"></div>
         <button id="adminSetSaveBtn" class="btn btn-primary" type="button" data-i18n="Raqam set karein">Raqam set karein</button>
         <p id="adminSetMsg" class="msg" role="status"></p>
         <h3 style="margin-top:16px" data-i18n="Is user ka hisaab">Is user ka hisaab</h3>
@@ -1214,7 +1214,7 @@ window.addEventListener("error", function (e) {
      ke andar wala hissa hi avatar banta hai (wahi preview hai); drag se
      position, slider/buttons se zoom. Save sirf crop stage karta hai —
      asal upload "Profile save karein" se hota hai (pehle jaisa flow). -->
-<div id="cropOverlay" class="app-dialog-overlay" hidden><section class="app-dialog card crop-dialog" role="dialog" aria-modal="true" aria-labelledby="cropTitle"><h2 id="cropTitle" data-i18n="Photo adjust karein">Photo adjust karein</h2><p class="muted" data-i18n="Photo ko ghaseetein, zoom karein — gol dairay ke andar wala hissa profile pic banega.">Photo ko ghaseetein, zoom karein — gol dairay ke andar wala hissa profile pic banega.</p><div id="cropArea" class="crop-area"><img id="cropImg" alt=""><div class="crop-mask" aria-hidden="true"></div></div><div class="crop-zoom-row"><button id="cropZoomOutBtn" class="icon-btn" type="button" aria-label="Zoom out" data-i18n-aria="Zoom out">−</button><input id="cropZoomRange" type="range" min="100" max="300" value="100" step="1" aria-label="Zoom" data-i18n-aria="Zoom"><button id="cropZoomInBtn" class="icon-btn" type="button" aria-label="Zoom in" data-i18n-aria="Zoom in">+</button></div><p id="cropMsg" class="msg" role="status"></p><div class="app-dialog-actions"><button id="cropCancelBtn" class="btn btn-neutral" type="button" data-i18n="Cancel">Cancel</button><button id="cropSaveBtn" class="btn btn-primary" type="button" data-i18n="Crop save karein">Crop save karein</button></div></section></div>
+<div id="cropOverlay" class="app-dialog-overlay" hidden><section class="app-dialog card crop-dialog" role="dialog" aria-modal="true" aria-labelledby="cropTitle"><h2 id="cropTitle" data-i18n="Photo adjust karein">Photo adjust karein</h2><p class="muted" data-i18n="Photo ko ghaseetein, zoom karein — gol dairay ke andar wala hissa profile pic banega.">Photo ko ghaseetein, zoom karein — gol dairay ke andar wala hissa profile pic banega.</p><div id="cropArea" class="crop-area"><img id="cropImg" alt=""><div class="crop-mask" aria-hidden="true"></div></div><div class="crop-zoom-row"><button id="cropZoomOutBtn" class="icon-btn" type="button" aria-label="Zoom out" data-i18n-aria="Zoom out">−</button><input id="cropZoomRange" type="range" min="100" max="300" value="100" step="1" aria-label="Zoom" data-i18n-aria="Zoom" autocomplete="off" data-lpignore="true"><button id="cropZoomInBtn" class="icon-btn" type="button" aria-label="Zoom in" data-i18n-aria="Zoom in">+</button></div><p id="cropMsg" class="msg" role="status"></p><div class="app-dialog-actions"><button id="cropCancelBtn" class="btn btn-neutral" type="button" data-i18n="Cancel">Cancel</button><button id="cropSaveBtn" class="btn btn-primary" type="button" data-i18n="Crop save karein">Crop save karein</button></div></section></div>
 <!-- v188: bill-photo viewer — thumbnail par tap par khulta hai. Pehle browser ka
      khaali image view khulta tha (koi caption, zoom ya save nahi) — ab app ke
      andar hi professional viewer: photo + zoom + record caption + Save/Share. -->
@@ -1248,8 +1248,8 @@ window.addEventListener("error", function (e) {
 <div id="adminCommunityEditOverlay" class="overlay" hidden>
   <section class="community-modal card" role="dialog" aria-modal="true" aria-labelledby="adminCommunityEditTitle">
     <div class="community-modal-head"><div><p class="admin-eyebrow" data-i18n="PLATFORM ADMIN">PLATFORM ADMIN</p><h2 id="adminCommunityEditTitle" data-i18n="Edit group">Edit group</h2></div><button id="adminCommunityEditClose" class="icon-btn light" type="button" aria-label="Close" data-i18n-aria="Close">✕</button></div>
-    <div class="field"><label for="adminCommunityName" data-i18n="Group name">Group name</label><input id="adminCommunityName" maxlength="100"></div>
-    <div class="field"><label for="adminCommunityUsername" data-i18n="Group username">Group username</label><input id="adminCommunityUsername" maxlength="30"></div>
+    <div class="field"><label for="adminCommunityName" data-i18n="Group name">Group name</label><input id="adminCommunityName" maxlength="100" autocomplete="off" data-lpignore="true"></div>
+    <div class="field"><label for="adminCommunityUsername" data-i18n="Group username">Group username</label><input id="adminCommunityUsername" maxlength="30" autocomplete="off" data-lpignore="true"></div>
     <div class="field"><label for="adminCommunityDescription" data-i18n="Description">Description</label><textarea id="adminCommunityDescription" maxlength="240" rows="3"></textarea></div>
     <label class="check"><input id="adminCommunityListed" type="checkbox" data-i18n="Show in public group directory"> Show in public group directory</label>
     <div class="field"><label for="adminCommunityPassword" data-i18n="New group password">New group password <span class="optional-label" data-i18n="Leave blank to keep current">Leave blank to keep current</span></label><input id="adminCommunityPassword" type="password" minlength="10" autocomplete="new-password"></div>
@@ -1260,8 +1260,8 @@ window.addEventListener("error", function (e) {
 <div id="diaryModal" class="app-dialog-overlay" hidden><section class="app-dialog diary-dialog card" role="dialog" aria-modal="true" aria-labelledby="diaryModalTitle"><div class="diary-modal-head"><h2 id="diaryModalTitle" data-i18n="diary">📅 Kharcha Diary</h2><button id="diaryCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="diaryCard"><div class="diary-filter-row"><select id="diaryCategory" title="Category filter" data-i18n-title="Category filter"><option value="" data-i18n="All categories">All categories</option><option data-i18n="Khana">Khana</option><option data-i18n="Udhaar">Udhaar</option><option data-i18n="Kiraya">Kiraya</option><option data-i18n="Bijli">Bijli</option><option data-i18n="Petrol">Petrol</option><option data-i18n="Shopping">Shopping</option><option data-i18n="Transport">Transport</option><option data-i18n="Health">Health</option><option data-i18n="Education">Education</option><option data-i18n="Other">Other</option></select></div><p class="muted" data-i18n="Har din ka hisaab — din par tap karein, us din ke records dekhein.">Har din ka hisaab — din par tap karein, us din ke records dekhein.</p><div class="cal-nav"><button id="calPrevBtn" class="btn btn-ghost" type="button" title="Pichhla mahina" data-i18n-title="Pichhla mahina">‹</button><strong id="calMonthLabel">—</strong><button id="calNextBtn" class="btn btn-ghost" type="button" title="Agla mahina" data-i18n-title="Agla mahina">›</button></div><div class="cal-weekdays" aria-hidden="true"><span data-i18n="Mon">Mon</span><span data-i18n="Tue">Tue</span><span data-i18n="Wed">Wed</span><span data-i18n="Thu">Thu</span><span data-i18n="Fri">Fri</span><span data-i18n="Sat">Sat</span><span data-i18n="Sun">Sun</span></div><div id="calGrid" class="cal-grid"></div><div id="calDayDetail" class="cal-day-detail"></div></div></section></div>
 <div id="householdModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="householdModalTitle"><div class="tool-modal-head"><h2 id="householdModalTitle" data-i18n="household">🏠 Ghar ka kharcha</h2><button id="householdCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="householdCard"><p class="muted" data-i18n="Is mahine ghar par kitna kharcha hua — category aur member ke hisaab se.">Is mahine ghar par kitna kharcha hua — category aur member ke hisaab se.</p><div id="householdBody"></div></div></section></div>
 <div id="dueModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="dueModalTitle"><div class="tool-modal-head"><h2 id="dueModalTitle" data-i18n="due">⏰ Due-soon</h2><button id="dueCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="dueCard"><p class="muted" data-i18n="Aane wale 7 din mein due hone wale udhaar — aur overdue.">Aane wale 7 din mein due hone wale udhaar — aur overdue.</p><p id="dueMsg" class="msg" role="status"></p><div id="dueBody"></div></div></section></div>
-<div id="budgetModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle"><div class="tool-modal-head"><h2 id="budgetModalTitle" data-i18n="budget">💰 Monthly Budget</h2><button id="budgetCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="budgetCard"><p class="muted" data-i18n="Is mahine kitna kharch kar sakte hain — 80% par alert milega.">Is mahine kitna kharch kar sakte hain — 80% par alert milega.</p><div class="budget-set-row"><input id="budgetInput" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20000" data-i18n-ph="e.g. 20000"><button id="budgetSaveBtn" class="btn btn-primary" type="button" data-i18n="Save">Save</button></div><p id="budgetMsg" class="msg" role="status"></p><div id="budgetBody"></div></div></section></div>
-<div id="goalModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle"><div class="tool-modal-head"><h2 id="goalModalTitle" data-i18n="goal">🎯 Bachat Goal</h2><button id="goalCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="goalCard"><p class="muted" data-i18n="Kuch khaas ke liye bachat karein — target set karein aur progress dekhein.">Kuch khaas ke liye bachat karein — target set karein aur progress dekhein.</p><div id="goalBody"></div><div class="goal-set-row"><input id="goalNameInput" type="text" placeholder="Goal ka naam (e.g. Bike)" data-i18n-ph="Goal ka naam (e.g. Bike)"><input id="goalTargetInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Target (Rs)" data-i18n-ph="Target (Rs)"><button id="goalSaveBtn" class="btn btn-soft" type="button" data-i18n="Goal Save">Goal Save</button></div><div class="goal-set-row"><input id="goalAddInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Bachat add karein (Rs)" data-i18n-ph="Bachat add karein (Rs)"><button id="goalAddBtn" class="btn btn-primary" type="button" data-i18n="Add">Add</button></div><p id="goalMsg" class="msg" role="status"></p></div></section></div>
+<div id="budgetModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle"><div class="tool-modal-head"><h2 id="budgetModalTitle" data-i18n="budget">💰 Monthly Budget</h2><button id="budgetCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="budgetCard"><p class="muted" data-i18n="Is mahine kitna kharch kar sakte hain — 80% par alert milega.">Is mahine kitna kharch kar sakte hain — 80% par alert milega.</p><div class="budget-set-row"><input id="budgetInput" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20000" data-i18n-ph="e.g. 20000" autocomplete="off" data-lpignore="true"><button id="budgetSaveBtn" class="btn btn-primary" type="button" data-i18n="Save">Save</button></div><p id="budgetMsg" class="msg" role="status"></p><div id="budgetBody"></div></div></section></div>
+<div id="goalModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle"><div class="tool-modal-head"><h2 id="goalModalTitle" data-i18n="goal">🎯 Bachat Goal</h2><button id="goalCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="goalCard"><p class="muted" data-i18n="Kuch khaas ke liye bachat karein — target set karein aur progress dekhein.">Kuch khaas ke liye bachat karein — target set karein aur progress dekhein.</p><div id="goalBody"></div><div class="goal-set-row"><input id="goalNameInput" type="text" placeholder="Goal ka naam (e.g. Bike)" data-i18n-ph="Goal ka naam (e.g. Bike)" autocomplete="off" data-lpignore="true"><input id="goalTargetInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Target (Rs)" data-i18n-ph="Target (Rs)" autocomplete="off" data-lpignore="true"><button id="goalSaveBtn" class="btn btn-soft" type="button" data-i18n="Goal Save">Goal Save</button></div><div class="goal-set-row"><input id="goalAddInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Bachat add karein (Rs)" data-i18n-ph="Bachat add karein (Rs)" autocomplete="off" data-lpignore="true"><button id="goalAddBtn" class="btn btn-primary" type="button" data-i18n="Add">Add</button></div><p id="goalMsg" class="msg" role="status"></p></div></section></div>
 <!-- v180: record save success popup + auto-reminder popup -->
 <div id="saveSuccessOverlay" class="app-dialog-overlay" hidden><section class="app-dialog save-success-dialog card" role="dialog" aria-modal="true" aria-labelledby="saveSuccessTitle"><div class="save-success-check" aria-hidden="true">✓</div><h2 id="saveSuccessTitle" data-i18n="Record save ho gaya!">Record save ho gaya!</h2><p id="saveSuccessDetail" class="save-success-detail"></p><button id="saveSuccessOkBtn" class="btn btn-primary btn-block" type="button" data-i18n="Theek hai">Theek hai</button></section></div>
 <div id="autoRemindOverlay" class="app-dialog-overlay" hidden><section class="app-dialog save-success-dialog card" role="dialog" aria-modal="true" aria-labelledby="autoRemindTitle"><button id="autoRemindCloseBtn" class="icon-btn auto-remind-close" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button><div class="save-success-check remind-check" aria-hidden="true">🔔</div><h2 id="autoRemindTitle" data-i18n="Udhaar ki yaad-dihani">Udhaar ki yaad-dihani</h2><p class="muted" data-i18n="Ye hisaab abhi baaqi hai.">Ye hisaab abhi baaqi hai.</p><div id="autoRemindCounter" class="muted"></div><div id="autoRemindList" class="remind-list"></div><button id="autoRemindOkBtn" class="btn btn-primary btn-block" type="button" data-i18n="Theek hai">Theek hai</button></section></div>
@@ -1292,7 +1292,7 @@ window.addEventListener("error", function (e) {
       </div>
       <div id="communityPanelCreate" class="community-panel" hidden>
         <p class="muted" data-i18n="Apni company, office ya group ke liye private group banayein. Aik unique username aur mazboot password rakhein.">Apni company, office ya group ke liye private group banayein. Aik unique username aur mazboot password rakhein.</p>
-        <div class="field"><label for="newCommunityName" data-i18n="Group name">Group name</label><input id="newCommunityName" maxlength="100" placeholder="Example: Power House" data-i18n-ph="Example: Power House"></div>
+        <div class="field"><label for="newCommunityName" data-i18n="Group name">Group name</label><input id="newCommunityName" maxlength="100" placeholder="Example: Power House" data-i18n-ph="Example: Power House" autocomplete="off" data-lpignore="true"></div>
         <div class="field"><label for="newCommunityUsername" data-i18n="Group username">Group username</label><input id="newCommunityUsername" maxlength="30" autocapitalize="none" autocomplete="off" placeholder="example: powerhouse" data-i18n-ph="example: powerhouse"></div>
         <div class="field"><label for="newCommunityPassword" data-i18n="Group password">Group password</label><input id="newCommunityPassword" type="password" minlength="10" autocomplete="new-password" placeholder="At least 10 characters" data-i18n-ph="At least 10 characters"></div>
         <div class="field"><label for="newCommunityDescription" data-i18n="Short description (optional)">Short description (optional)</label><textarea id="newCommunityDescription" maxlength="240" rows="2" placeholder="What is this group for?" data-i18n-ph="What is this group for?"></textarea></div>
@@ -1300,7 +1300,7 @@ window.addEventListener("error", function (e) {
       </div>
       <div id="communityPanelJoin" class="community-panel" hidden>
         <p class="muted" data-i18n="Apna group dhoondhein. Join karne ke liye us ka username aur password darj karein. Owner ki approval ke baad aap shamil ho jayenge.">Apna group dhoondhein. Join karne ke liye us ka username aur password darj karein. Owner ki approval ke baad aap shamil ho jayenge.</p>
-        <div class="community-search"><input id="communitySearch" type="search" placeholder="Search group name or username" data-i18n-ph="Search group name or username"><span>⌕</span></div>
+        <div class="community-search"><input id="communitySearch" type="search" placeholder="Search group name or username" data-i18n-ph="Search group name or username" autocomplete="off" data-lpignore="true"><span>⌕</span></div>
         <div id="communityDirectory" class="community-directory"><p class="muted" data-i18n="Groups load ho rahe hain…">Groups load ho rahe hain…</p></div>
         <div class="community-join-form">
           <h3 data-i18n="Join a group">Join a group</h3>
@@ -1339,11 +1339,11 @@ window.addEventListener("error", function (e) {
       <h3 id="communityRequestsTitle" data-i18n="Pending join requests">Pending join requests <span id="communityRequestsCount" class="cm-count"></span></h3>
       <div id="communityRequestsList" class="community-list"></div>
       <h3 class="members-section-title" data-i18n="Members">Members <span id="workspaceMemberCount" class="cm-count"></span></h3>
-      <div class="cm-search"><input id="workspaceMemberSearch" type="search" placeholder="Member search karein…" aria-label="Search members" data-i18n-aria="Search members" data-i18n-ph="Member search karein…"><select id="workspaceMemberRoleFilter" aria-label="Filter members by role" data-i18n-aria="Filter members by role"><option value="" data-i18n="All roles">All roles</option><option value="owner" data-i18n="Owner">Owner</option><option value="admin" data-i18n="Admin">Admin</option><option value="accountant" data-i18n="Accountant">Accountant</option><option value="staff" data-i18n="Staff">Staff</option><option value="viewer" data-i18n="Viewer">Viewer</option></select></div>
+      <div class="cm-search"><input id="workspaceMemberSearch" type="search" placeholder="Member search karein…" aria-label="Search members" data-i18n-aria="Search members" data-i18n-ph="Member search karein…" autocomplete="off" data-lpignore="true"><select id="workspaceMemberRoleFilter" aria-label="Filter members by role" data-i18n-aria="Filter members by role"><option value="" data-i18n="All roles">All roles</option><option value="owner" data-i18n="Owner">Owner</option><option value="admin" data-i18n="Admin">Admin</option><option value="accountant" data-i18n="Accountant">Accountant</option><option value="staff" data-i18n="Staff">Staff</option><option value="viewer" data-i18n="Viewer">Viewer</option></select></div>
       <div id="workspaceMemberCards" class="community-list"></div>
     </section>
   </div>
 
-<script src="app.js?v=212"></script>
+<script src="app.js?v=213"></script>
 </body>
 </html>
