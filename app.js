@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v217";
+  var APP_VERSION = "v218";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -317,6 +317,7 @@
   var txnFromDate = "";
   var txnToDate = "";
   var splitMode = false;
+  var addForPersonId = null; // v218: detail se aaya dost — split mein bhi pehle se tick
   var myPhone = "";
   var detailPersonId = null;
   var peopleSearchText = "";
@@ -7264,8 +7265,26 @@
     // From the detail screen: open the add form, pre-filled for this person + direction.
     resetTxnForm();
     showView("khata");
+    addForPersonId = personId; // v218: split khule to yehi dost tick mile
     var sel = $("txnPerson");
-    if (sel) sel.value = personId;
+    if (sel) {
+      sel.value = personId;
+      // v218: detail id linked-contact row ki ho sakti hai jo dropdown mein
+      // nahi hoti (wahan profile id hoti hai) — na mile to linked id lagao.
+      if (sel.value !== personId) {
+        var alt = null;
+        myContacts.forEach(function (c) {
+          if (c.id === personId && c.linked_profile_id) alt = c.linked_profile_id;
+          if (c.linked_profile_id === personId) alt = c.id;
+        });
+        if (alt) { sel.value = alt; addForPersonId = alt; }
+      }
+      // v218 ROOT FIX: programmatic sel.value change event nahi bhejta, is
+      // liye custom dropdown ka label purane (pehle) dost par atka rehta tha
+      // — value sahi hoti thi, naam ghalat dikhta tha. Baaki har jagah
+      // (edit, naya dost) cdSync tha, sirf yahan missing tha.
+      cdSync(sel);
+    }
     var radio = document.querySelector('input[name="txnDir"][value="' + dir + '"]');
     if (radio) radio.checked = true;
     var card = $("txnFormCard");
@@ -12170,6 +12189,7 @@
     }
   }
   function resetTxnForm() {
+    addForPersonId = null; // v218: purana detail-dost agle record mein na ghuse
     setSplitMode(false);
     editingId = null;
     $("txnFormTitle").textContent = tr("Naya record");
@@ -12270,7 +12290,8 @@
     var html = "";
     profiles.forEach(function (p) {
       if (p.id === me) return;
-      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(p.id) + '"><span class="split-name">' + esc(p.name || p.email) + '</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(p.id) + '" disabled></label>';
+      var pre = p.id === addForPersonId; // v218: detail wala dost pehle se tick
+      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(p.id) + '"' + (pre ? ' checked' : '') + '><span class="split-name">' + esc(p.name || p.email) + '</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(p.id) + '"' + (pre ? '' : ' disabled') + '></label>';
     });
     myContacts.forEach(function (c) {
       // v154: profile se jura contact yahan dobara nahi (profile list mein
@@ -12280,7 +12301,8 @@
       var isProfile = false;
       profiles.forEach(function (p) { if (p.id === c.id) isProfile = true; });
       if (isProfile) return;
-      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(c.id) + '"><span class="split-name">' + esc(c.name || "Unknown") + ' (manual)</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(c.id) + '" disabled></label>';
+      var preC = c.id === addForPersonId; // v218
+      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(c.id) + '"' + (preC ? ' checked' : '') + '><span class="split-name">' + esc(c.name || "Unknown") + ' (manual)</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(c.id) + '"' + (preC ? '' : ' disabled') + '></label>';
     });
     $("splitList").innerHTML = html || '<p class="empty">' + tr("Abhi koi dost nahi.") + '</p>';
     updateSplitHint();
