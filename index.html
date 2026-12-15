@@ -35,7 +35,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=171">
+<link rel="stylesheet" href="styles.css?v=172">
 </head>
 <body>
 
@@ -50,8 +50,11 @@
 
 <script>
 window.addEventListener("error", function (e) {
-  // v62: asli error ko chhupao nahi — console + localStorage mein save karo
-  // taake agla boot error foran pehchana ja sake (visible text wahi rehta hai).
+  // v219: sirf asal boot error par login screen + laal msg dikhao.
+  // App load ho jane ke baad (window.__ekBooted) koi bhi runtime error
+  // login screen ko app ke upar wapas NAHI layega — pehle yahi hota tha:
+  // app peeche chal raha hota tha, upar ghalat "masla aya" dikhta tha.
+  // Resource load errors (img/script tag) bhi boot error nahi hain.
   try {
     console.error("[EasyKhata boot error]", e && e.message, e && e.filename, e && e.lineno);
     window.localStorage.setItem("easykhata_last_boot_error", JSON.stringify({
@@ -59,6 +62,8 @@ window.addEventListener("error", function (e) {
       at: new Date().toISOString()
     }));
   } catch (err) {}
+  if (window.__ekBooted) return;
+  if (e && e.target && e.target !== window) return;
   var splash = document.getElementById("splash");
   if (splash) splash.classList.add("hide");
   var wrap = document.getElementById("authWrap");
@@ -89,7 +94,7 @@ window.addEventListener("error", function (e) {
     </div>
     <!-- v139: version stamp — login screen par kaun sa version hai, yahi
          se pata chale (footer "Developed by Asad" mein version KABHI nahi). -->
-    <p id="authVersion" class="auth-version">v155</p>
+    <p id="authVersion" class="auth-version">v219</p>
   </div>
   <!-- Auth -->
   <section id="authBox" class="card auth accent" hidden>
@@ -1344,6 +1349,6 @@ window.addEventListener("error", function (e) {
     </section>
   </div>
 
-<script src="app.js?v=215"></script>
+<script src="app.js?v=216"></script>
 </body>
 </html>

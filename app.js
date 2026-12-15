@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v218";
+  var APP_VERSION = "v219";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -910,6 +910,7 @@
     // nateeje saaf karo (logout ke baad stale results na dikhein).
     var av139 = $("authVersion");
     if (av139) av139.textContent = APP_VERSION;
+    window.__ekBooted = true; // v219: app load ho gaya — boot-error handler ab login screen wapas nahi layega
     var nc139 = $("netCheckResults");
     if (nc139) nc139.hidden = true;
     setNetCheckLine("netCheckApp", "", null);
@@ -925,6 +926,11 @@
   }
   function showApp() {
     hideSplash();
+    window.__ekBooted = true; // v219: dekho showAuth
+    var av219 = $("authVersion");
+    if (av219) av219.textContent = APP_VERSION;
+    var am219 = $("authMsg");
+    if (am219) { am219.textContent = ""; am219.className = "msg"; }
     // v24.4: app screens par bottom nav dikhta hai (body.has-nav lagao).
     // Footer sirf Account view par dikhta hai — showView("khata") use chhupata
     // hai; Account kholte hi showView use dikhata hai.
