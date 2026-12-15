@@ -3,13 +3,13 @@
    cache fallback (last-synced balance is visible offline too). Auth, POST and
    DELETE are always network-only — a record written offline is queued in the
    app's outbox (localStorage) and syncs automatically when back online. */
-var CACHE = "easy-khata-v219-0";
+var CACHE = "easy-khata-v220-0";
 var SHELL = [
   "./",
   "index.html",
-  "styles.css?v=172",
+  "styles.css?v=173",
   "config.js?v=4",
-  "app.js?v=216",
+  "app.js?v=217",
   "firebase-messaging-sw.js",
   "manifest.webmanifest",
   "icons/icon.svg",
@@ -74,8 +74,29 @@ self.addEventListener("activate", function (e) {
     // chahiye (v141 mein activate har cache mitata tha, is liye tile
     // cache har deploy par khaali ho jata tha). Sirf purane app shells
     // aur purane tile-cache versions delete karo.
-    return Promise.all(keys.map(function (k) { if (k !== CACHE && k !== TILE_CACHE) return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+    // v220: purana shell version note karo — agar phone v220 se purane
+    // code par atka tha (masalan v155: login screen app ke upar wapas aa
+    // jati thi), to naye SW ke activate hote hi khulay clients ko fresh
+    // page par navigate kar do. Purana page khud reload nahi karta tha
+    // (form-dirty guard / app band hi nahi hota tha), is liye update
+    // phone tak pohonchta hi nahi tha. Data/session localStorage mein
+    // mehfooz hai — navigate se kuch delete nahi hota.
+    var oldVer = 0;
+    keys.forEach(function (k) {
+      var m = /^easy-khata-v(\d+)-/.exec(k);
+      if (m) oldVer = Math.max(oldVer, parseInt(m[1], 10));
+    });
+    return Promise.all(keys.map(function (k) { if (k !== CACHE && k !== TILE_CACHE) return caches.delete(k); }))
+      .then(function () { return self.clients.claim(); })
+      .then(function () {
+        if (!oldVer || oldVer >= 220) return null;
+        return self.clients.matchAll({ type: "window" }).then(function (list) {
+          return Promise.all(list.map(function (c) {
+            try { return c.navigate(c.url).catch(function () {}); } catch (err) { return null; }
+          }));
+        });
+      });
+  }));
 });
 
 self.addEventListener("message", function (e) {
@@ -176,6 +197,10 @@ self.addEventListener("fetch", function (e) {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  // v220: version.json hamesha network se — self-heal check isi par hai,
+  // cache-first hota to purana version hi milta aur heal kabhi na chalta.
+  if (url.pathname.endsWith("/version.json")) return;
 
   if (req.mode === "navigate") {
     // Page: network first (fresh HTML), cached shell when offline.

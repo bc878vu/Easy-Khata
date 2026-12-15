@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v219";
+  var APP_VERSION = "v220";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -13539,6 +13539,29 @@
     });
     wireAppUpdate();
   }
+
+  // v220 SELF-HEAL: boot par server ka version.json (no-store) check karo.
+  // Agar server par naya version hai aur ye page purana hai (purana SW/cache
+  // atka hua), to saaray app caches saaf karke EK dafa reload karo.
+  // sessionStorage guard loop rokta hai; data/session (localStorage) ko
+  // haath nahi lagta. Form bhara ho to reload nahi — agle khulne par hoga.
+  (function ekSelfHeal() {
+    try {
+      fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.version || j.version === APP_VERSION) return;
+        var guardKey = "ek_heal_" + j.version;
+        try { if (window.sessionStorage.getItem(guardKey)) return; } catch (e) {}
+        if (typeof isFormDirty === "function" && isFormDirty()) return;
+        try { window.sessionStorage.setItem(guardKey, "1"); } catch (e) {}
+        var done = function () { window.location.reload(); };
+        if ("caches" in window) {
+          caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return k === "easy-khata-tiles-v1" ? null : caches.delete(k); }));
+          }).then(done).catch(done);
+        } else done();
+      }).catch(function () {});
+    } catch (e) {}
+  })();
 
   /* ---------- theme ---------- */
   // Ek hi setting (localStorage "easykhata_theme") — v158 se theme sirf
