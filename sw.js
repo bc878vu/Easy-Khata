@@ -3,13 +3,13 @@
    cache fallback (last-synced balance is visible offline too). Auth, POST and
    DELETE are always network-only — a record written offline is queued in the
    app's outbox (localStorage) and syncs automatically when back online. */
-var CACHE = "easy-khata-v220-0";
+var CACHE = "easy-khata-v221-0";
 var SHELL = [
   "./",
   "index.html",
-  "styles.css?v=173",
+  "styles.css?v=174",
   "config.js?v=4",
-  "app.js?v=217",
+  "app.js?v=218",
   "firebase-messaging-sw.js",
   "manifest.webmanifest",
   "icons/icon.svg",
@@ -89,7 +89,7 @@ self.addEventListener("activate", function (e) {
     return Promise.all(keys.map(function (k) { if (k !== CACHE && k !== TILE_CACHE) return caches.delete(k); }))
       .then(function () { return self.clients.claim(); })
       .then(function () {
-        if (!oldVer || oldVer >= 220) return null;
+        if (!oldVer || oldVer >= 221) return null; // v221: save-crash fix har purane client tak lazmi pohonche
         return self.clients.matchAll({ type: "window" }).then(function (list) {
           return Promise.all(list.map(function (c) {
             try { return c.navigate(c.url).catch(function () {}); } catch (err) { return null; }

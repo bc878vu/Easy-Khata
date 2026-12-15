@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v220";
+  var APP_VERSION = "v221";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -1274,7 +1274,7 @@
     var appUrl = window.location.origin + "/";
     var sbUrl = API + "/auth/v1/health";
     Promise.all([netCheckOne(appUrl, "App server"), netCheckOne(sbUrl, "Supabase server")]).then(function (rs) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       rs.forEach(function (r) {
         var id = r.label === "App server" ? "netCheckApp" : "netCheckSb";
         if (r.ok) setNetCheckLine(id, "✓ " + r.label + ": theek hai (" + r.secs + "s)", true);
@@ -2146,7 +2146,7 @@
       ? authCall("/signup", { email: email, password: password, data: { full_name: name, phone: phone || "", app: "easy-khata" } })
       : authCall("/token?grant_type=password", { email: email, password: password });
     p.then(function (res) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       if (!res.ok && !(res.body && res.body.access_token)) {
         setAuthMsg(authErrorText(res), false);
         // If the email is already registered, switch straight to login mode —
@@ -2160,7 +2160,7 @@
       }
       afterAuth(res, isSignup);
     }).catch(function (err) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       // v137: login timeout par aik dafa khud dobara koshish karein (dobara
       // 60s budget) — slow link par pehli koshish aksar adhoori rehti hai.
       // Sirf login par, sirf aik dafa. NOTE: click handler event object bhejta
@@ -2220,11 +2220,11 @@
     btn.disabled = true;
     authCall("/recover", { email: email, redirect_to: window.location.origin + "/" })
       .then(function (res) {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         if (!res.ok) { setForgotMsg(authErrorText(res), false); return; }
         setForgotMsg("Reset link bhej diya — apna inbox (aur spam/junk bhi) check karein.", true);
       }).catch(function (err) {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         setForgotMsg(authNetErrText(err), false);
       });
   }
@@ -2251,13 +2251,13 @@
     var btn = $("savePassBtn");
     btn.disabled = true;
     updatePassword(p1).then(function (res) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       if (!res.ok) { setPassMsg(authErrorText(res), false); return; }
       $("newPass1").value = "";
       $("newPass2").value = "";
       setPassMsg("Password badal gaya!", true);
     }).catch(function (err) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       setPassMsg(authNetErrText(err), false);
     });
   }
@@ -2269,7 +2269,7 @@
     var btn = $("resetBtn");
     btn.disabled = true;
     updatePassword(p1).then(function (res) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       if (!res.ok) { setResetMsg(authErrorText(res), false); return; }
       $("resetPassword").value = "";
       $("resetPassword2").value = "";
@@ -2277,7 +2277,7 @@
       showAuth();
       setAuthMsg("Password badal gaya — naye password se login karein.", true);
     }).catch(function (err) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       setResetMsg(authNetErrText(err), false);
     });
   }
@@ -4107,7 +4107,7 @@
     btn.disabled = true;
     var contactBody = { id: newUuid(), owner_id: myId(), workspace_id: currentWorkspaceId, name: name, phone: phone || null };
     sb("khata_contacts", { method: "POST", prefer: "return=representation", body: contactBody }).then(function (res) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       if (!res.ok) {
         if(isTransientResponse(res)){markConnectionIssue();var queued=offlineContactInsert(contactBody);$("newContactName").value="";$("newContactPhone").value="";setContactMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Dost ka naam phone mein save ho gaya; thodi der mein khud update ho jayega.",true);renderSummary();refreshPeopleUI();$("txnPerson").value=queued.id;cdSync($("txnPerson"));return;}
         setContactMsg("Dost save nahi hua ("+res.status+")" + saveErrDetail(res) + " — dobara try karein.", false); return;
@@ -4121,7 +4121,7 @@
       refreshPeopleUI();
       if (created) { $("txnPerson").value = created.id; cdSync($("txnPerson")); } // v73: label sync
     }).catch(function () {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       var createdOffline = offlineContactInsert(contactBody);
       $("newContactName").value = "";
       $("newContactPhone").value = "";
@@ -5118,7 +5118,7 @@
     btn.disabled = true;
     sb("rpc/admin_create_user", { method: "POST", body: { p_name: name, p_email: email, p_phone: phone, p_password: pass } })
       .then(function (res) {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         if (!res.ok) {
           var msg = (res.body && res.body.message) || "";
           if (msg.indexOf("email already registered") !== -1) setAdminAddMsg("Ye email pehle se registered hai.", false);
@@ -5136,7 +5136,7 @@
         $("adminAddUserBox").hidden = true;
         setAdminAddMsg("User ban gaya! " + name + " ab login kar sakta hai.", true);
         renderAdmin();
-      }).catch(function () { btn.disabled = false; setAdminAddMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+      }).catch(function () { if (btn) btn.disabled = false; setAdminAddMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
   }
   function setAdminUserMsg(text, ok) {
     var el = $("adminUserMsg");
@@ -5252,7 +5252,7 @@
     btn.disabled = true;
     sb("rpc/admin_update_user", { method: "POST", body: { p_target: adminCurrentUser.id, p_name: name, p_phone: phone } })
       .then(function (res) {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         if (!res.ok) { setAdminEditMsg("Update nahi hua — dobara try karein.", false); return; }
         adminCurrentUser.name = name;
         adminCurrentUser.phone = phone || null;
@@ -5260,7 +5260,7 @@
         $("adminUserPhone").textContent = phone || "—";
         setAdminEditMsg("User update ho gaya.", true);
         loadAll();
-      }).catch(function () { btn.disabled = false; setAdminEditMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+      }).catch(function () { if (btn) btn.disabled = false; setAdminEditMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
   }
   function saveAdminPass() {
     if (!isAdmin() || !adminCurrentUser) return;
@@ -5272,12 +5272,12 @@
     btn.disabled = true;
     sb("rpc/admin_set_user_password", { method: "POST", body: { p_target: adminCurrentUser.id, p_password: p1 } })
       .then(function (res) {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         if (!res.ok) { setAdminPassMsg("Password nahi badla — dobara try karein.", false); return; }
         $("adminNewPass1").value = "";
         $("adminNewPass2").value = "";
         setAdminPassMsg("Password badal gaya — user naye password se login kar sakta hai.", true);
-      }).catch(function () { btn.disabled = false; setAdminPassMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+      }).catch(function () { if (btn) btn.disabled = false; setAdminPassMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
   }
   async function toggleAdminBlock() {
     if (!isAdmin() || !adminCurrentUser) return;
@@ -5350,7 +5350,7 @@
     btn.disabled = true;
     sb("khata_transactions", { method: "POST", prefer: "return=representation", body: body })
       .then(function (res) {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         if (!res.ok) { setAdminSetMsg("Raqam set nahi hui — dobara try karein.", false); return; }
         var created = res.body && res.body[0];
         if (created) {
@@ -5362,7 +5362,7 @@
         setAdminSetMsg("Raqam set ho gayi!", true);
         openAdminUser(u.id);
         loadAll();
-      }).catch(function () { btn.disabled = false; setAdminSetMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+      }).catch(function () { if (btn) btn.disabled = false; setAdminSetMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
   }
 
   function renderMonthStats() {
@@ -5809,7 +5809,7 @@
       };
       return withNetRetry(doSave, 1);
     }).then(function (saved) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       var me = myProfile();
       if (me) {
         me.name = name; me.phone = phone || null; me.username = username || null;
@@ -5834,7 +5834,7 @@
       $("removePicBtn").hidden = !(me && me.avatar_url);
       setPhoneMsg("Profile save ho gaya! ✓", true);
     }).catch(function (e) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       var m = (e && e.message) || "";
       if (m === "username-taken") setPhoneMsg("Ye username kisi aur ne liya hua hai — koi aur chunein.", false);
       // v24.11 (v24.5 wala saveReason pattern): 401/403 = session khatam —
@@ -6078,7 +6078,7 @@
     if (btn && btn.disabled) return; // double-tap guard
     if (btn) btn.disabled = true;
     var text = autoRemindTextFor(id, s.net);
-    if (!session || !session.access_token) { if (btn) btn.disabled = false; showAppToast(tr("Notification nahi ja saki — dobara try karein")); return; }
+    if (!session || !session.access_token) { if (btn) if (btn) btn.disabled = false; showAppToast(tr("Notification nahi ja saki — dobara try karein")); return; }
     fetch(notifyApiUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
@@ -6086,12 +6086,12 @@
     }).then(function (res) {
       return res.json().then(function (b) { return { ok: res.ok, body: b || {} }; }).catch(function () { return { ok: res.ok, body: {} }; });
     }).then(function (r) {
-      if (btn) btn.disabled = false;
+      if (btn) if (btn) btn.disabled = false;
       if (r.ok && r.body && r.body.reason === "already_sent") showAppToast(tr("Pehle se aik yaad-dihani bheji hui hai"));
       else if (r.ok && r.body && (r.body.sent > 0 || r.body.reason === "sent")) showAppToast(tr("Notification bhej di gayi"));
       else showAppToast(tr("Notification nahi ja saki — dobara try karein"));
     }).catch(function () {
-      if (btn) btn.disabled = false;
+      if (btn) if (btn) btn.disabled = false;
       showAppToast(tr("Notification nahi ja saki — dobara try karein"));
     });
   }
@@ -6765,7 +6765,7 @@
         }
         setPeopleMsg(tr("Dost add nahi ho saka — dobara try karein."), false);
         var btn = document.querySelector('[data-suggest-add="' + id + '"]');
-        if (btn) btn.disabled = false; // dobara try kar sake
+        if (btn) if (btn) btn.disabled = false; // dobara try kar sake
         return;
       }
       var created = res.body && res.body[0];
@@ -6959,7 +6959,7 @@
     var already = !!contactForPerson(p.id); // v154: is workspace mein pehle se dost (id ya linked_profile_id)
     if (already) { btn.hidden = true; setCardMsg(tr("Pehle se dost hain"), true); return; }
     btn.hidden = false;
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
     btn.setAttribute("data-card-add", p.id);
   }
   function openCardView(userId) {
@@ -12407,9 +12407,9 @@
           payer_id: net.netMinor > 0 ? me : id, receiver_id: net.netMinor > 0 ? id : me, amount: amt,
           note: note, txn_date: date, category: category || null, created_by: me } }); // v113
     });
-    btn.disabled = true;
+    if (btn) btn.disabled = true;
     if (!jobs.length) {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       resetTxnForm();
       setTxnMsg("Sab barabar — kisi par koi udhaar nahi bana.", true);
       confirmRecordSaved(tr("Record save ho gaya!"), tr("Sab ne apna hissa de diya — koi udhaar nahi bana."));
@@ -12424,7 +12424,7 @@
     resetTxnForm();
     setTxnMsg(jobs.length + " records save ho gaye (barabar baant diye)!", true);
     confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(amount)));
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
     var done = 0, failed = 0, i = 0, offlineSaved = false;
     function next() {
       if (i >= jobs.length) {
@@ -12563,9 +12563,14 @@
     if (!date) { setTxnMsg("Tareekh likhein.", false); return; }
     // v180: save popup ki detail — person/dir/amount yahan pakke hain.
     var saveDetail = saveSuccessDetailText(dir === "given" ? tr("%1 ko %2 diye") : tr("%1 se %2 liye"), profileName(person), fmtRs(amount));
+    // v221: v217 mein form div ban gaya aur save button type=button
+    // data-ek-save ho gaya — purana e.target.querySelector('button[type=
+    // "submit"]') crash kar deta tha (fake event mein target hai hi nahi,
+    // submit button bhi nahi raha), record chup-chaap save nahi hota tha.
+    var btn = $("txnForm").querySelector("[data-ek-save]");
     if (splitMode && !editingId) {
-      if (guestMode) { guestAddSplitTxns(amount, note, date, category, e.target.querySelector('button[type="submit"]')); return; }
-      addSplitTxns(amount, note, date, category, e.target.querySelector('button[type="submit"]'));
+      if (guestMode) { guestAddSplitTxns(amount, note, date, category, btn); return; }
+      addSplitTxns(amount, note, date, category, btn);
       return;
     }
     var me = myId();
@@ -12579,8 +12584,7 @@
       created_by: me,
       workspace_id: currentWorkspaceId
     };
-    var btn = e.target.querySelector('button[type="submit"]');
-    btn.disabled = true;
+    if (btn) btn.disabled = true;
     var recId = newUuid(); // client UUID pehle se — lost response par retry duplicate nahi banayega
     if (guestMode) {
       // v24: guest record — sirf local store, koi server call, koi
@@ -12589,7 +12593,7 @@
         var editId = editingId;
         var gt = null;
         txns.forEach(function (x) { if (x.id === editId) gt = x; });
-        if (gt && isTxnLocked(gt)) { btn.disabled = false; setTxnMsg(LOCK_MSG, false); return; }
+        if (gt && isTxnLocked(gt)) { if (btn) btn.disabled = false; setTxnMsg(LOCK_MSG, false); return; }
         if (gt) {
           gt.payer_id = body.payer_id; gt.receiver_id = body.receiver_id;
           gt.amount = body.amount; gt.note = body.note; gt.txn_date = body.txn_date;
@@ -12600,7 +12604,7 @@
         resetTxnForm();
         setTxnMsg("Record update ho gaya!", true);
         confirmRecordSaved(tr("Record update ho gaya!"), saveDetail);
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         return;
       }
       txns.unshift(Object.assign({ id: recId, created_at: new Date().toISOString() }, body));
@@ -12613,7 +12617,7 @@
       clearTxnExtraFields(); // v113
       setTxnMsg("Record save ho gaya!", true);
       confirmRecordSaved(tr("Record save ho gaya!"), saveDetail);
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       return;
     }
     if (editingId) {
@@ -12629,7 +12633,7 @@
       resetTxnForm();
       setTxnMsg("Record update ho gaya!", true);
       confirmRecordSaved(tr("Record update ho gaya!"), saveDetail);
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
       sb("khata_transactions?id=eq." + encodeURIComponent(editId), { method: "PATCH", prefer: "return=minimal", body: body })
         .then(function (res) {
           if (!res.ok) {
@@ -12663,7 +12667,7 @@
     clearTxnExtraFields(); // v113
     setTxnMsg("Record save ho gaya!", true);
     confirmRecordSaved(tr("Record save ho gaya!"), saveDetail);
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
     sb("khata_transactions", { method: "POST", prefer: "return=representation", body: optimistic })
       .then(function (res) {
         if (!res.ok) {
@@ -13001,7 +13005,12 @@
     var stay = appBack();
     if (stay) { try { history.pushState({ ekGuard: 1 }, ""); } catch (e) {} } // trap dobara armed
   });
-  $("txnForm").querySelector("[data-ek-save]").addEventListener("click", function () { addTxn({ preventDefault: function () {} }); });
+  $("txnForm").querySelector("[data-ek-save]").addEventListener("click", function () {
+    // v221: save kabhi chup-chaap fail na ho — koi bhi ghalti ho to
+    // user ko saaf Roman Urdu error dikhe.
+    try { addTxn({ preventDefault: function () {} }); }
+    catch (err) { setTxnMsg("Record save nahi hua — app band karke dobara kholen, phir try karein.", false); }
+  });
   // v87: repeat form — tick karte hi din ki options + hint banein.
   $("txnRepeat").addEventListener("change", function () {
     var on = $("txnRepeat").checked;
