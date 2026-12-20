@@ -77,7 +77,7 @@ function alreadyNotified(key) {
 // Returns the counts + `subscribed` (false jab recipient ki koi push
 // subscription hi na ho — txn mode is par "recipient_not_subscribed"
 // deta hai; remind mode phir bhi row-insert ki wajah se "sent" deta hai).
-async function deliverPush(recipientId, title, text) {
+async function deliverPush(recipientId, title, text, tag) {
   // Read the recipient's subscriptions (VAPID rows + FCM token rows).
   let subs = [];
   try {
@@ -101,9 +101,13 @@ async function deliverPush(recipientId, title, text) {
   // v195: send time (ms epoch) rides with the payload so every
   // notification shows WHEN it was sent. FCM data values are strings only.
   const sentAt = Date.now();
-  const payload = JSON.stringify({ title: title, body: text, url: "/?view=notifs", tag: "easy-khata", sentAt: sentAt });
+  // v224: har notification ka apna tag — pehle sab ka tag "easy-khata" tha,
+  // is liye doosri notification pehli ko REPLACE kar deti thi aur pehla
+  // record band app par nazar hi nahi aata tha. Ab tag per-record hai.
+  const notifTag = tag || "easy-khata";
+  const payload = JSON.stringify({ title: title, body: text, url: "/?view=notifs", tag: notifTag, sentAt: sentAt });
   // FCM data payload — strings only; the background handler shows the notification.
-  const fcmData = { title: title, body: text, url: "/?view=notifs", tag: "easy-khata", sentAt: String(sentAt) };
+  const fcmData = { title: title, body: text, url: "/?view=notifs", tag: notifTag, sentAt: String(sentAt) };
   const messaging = getFcmMessaging();
   let sent = 0, failed = 0, expired = 0, fcmSent = 0, fcmFailed = 0, fcmSkipped = 0;
   await Promise.all(subs.map(async (s) => {
@@ -123,9 +127,10 @@ async function deliverPush(recipientId, title, text) {
         fcmSent++; sent++;
       } catch (e) {
         const code = (e && e.code) || "";
+        // v224: invalid-argument par token delete NAHI — ye code payload ki
+        // ghalti par bhi aata hai, sahi token mit jata tha.
         if (code === "messaging/registration-token-not-registered" ||
-            code === "messaging/invalid-registration-token" ||
-            code === "messaging/invalid-argument") {
+            code === "messaging/invalid-registration-token") {
           expired++; await deleteSub(s.id);
         } else {
           fcmFailed++; failed++;
@@ -144,7 +149,7 @@ async function deliverPush(recipientId, title, text) {
       sent++;
     } catch (e) {
       failed++;
-      if (e && e.statusCode === 410) {
+      if (e && (e.statusCode === 410 || e.statusCode === 404)) { // v224: 404 bhi dead sub hai
         expired++;
         await deleteSub(s.id);
       }
@@ -216,7 +221,7 @@ export default async function handler(req, res) {
       inserted = r.ok;
     } catch (e) { inserted = false; }
     if (!inserted) return json(res, 500, { error: "insert_failed" });
-    const out = await deliverPush(recipientId, title, text);
+    const out = await deliverPush(recipientId, title, text, "easy-khata-remind-" + sender.id);
     return json(res, 200, { sent: out.sent, failed: out.failed, expired: out.expired, fcmSent: out.fcmSent, fcmFailed: out.fcmFailed, fcmSkipped: out.fcmSkipped, reason: "sent" });
   }
   if (!uuidRe.test(txnId)) return json(res, 400, { error: "bad_txn" });
@@ -227,7 +232,12 @@ export default async function handler(req, res) {
   // nahi hota aur check fail ho jata tha (admin-add notifications isi
   // liye kabhi nahi gayi theen). Abuse ab bhi band hai: sirf apne banaye
   // hue record par, sirf us ke fareeq ko, 5 min ke andar.
-  const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  // v224: window 5 min se 7 din — offline record outbox se ghanton/dinon
+  // baad sync hota hai aur us ka created_at asal (purana) waqt hota hai,
+  // is liye 5-min check par band-app notification kabhi nahi jata tha.
+  // Spam ab bhi band hai: neeche check hai ke is record ki notification
+  // pehle se bani ho to dobara push nahi jayega.
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const q = new URLSearchParams({
     select: "id",
     id: "eq." + txnId,
@@ -244,6 +254,15 @@ export default async function handler(req, res) {
     if (r.ok) { const rows = await r.json(); recent = Array.isArray(rows) && rows.length > 0; }
   } catch (e) { recent = false; }
   if (!recent) return json(res, 403, { error: "no_recent_record" });
+  // v224: is record ki in-app notification pehle se hai to push dobara
+  // nahi (7-din window mein purane record par baar baar push rokne ke liye).
+  try {
+    const r = await fetch(
+      SUPABASE_URL + "/rest/v1/khata_notifications?select=id&txn_id=eq." + encodeURIComponent(txnId) + "&user_id=eq." + encodeURIComponent(recipientId) + "&limit=1",
+      { headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY } }
+    );
+    if (r.ok) { const rows = await r.json(); if (Array.isArray(rows) && rows.length) return json(res, 200, { sent: 0, reason: "already_notified" }); }
+  } catch (e) { /* check fail ho to push phir bhi bhejo */ }
   // Dedupe sirf tab mark karo jab record verify ho gaya ho — warna aik
   // ghalat/early call asli retry ko bhi rok deta.
   if (alreadyNotified(sender.id + ":" + txnId)) return json(res, 200, { sent: 0, reason: "already_notified" });
@@ -264,7 +283,7 @@ export default async function handler(req, res) {
   } catch (e) { rowInserted = false; }
 
   // Push bhejo (shared helper — v199 remind mode bhi yahi use karta hai).
-  const out = await deliverPush(recipientId, title, text);
+  const out = await deliverPush(recipientId, title, text, "easy-khata-" + txnId);
   if (!out.subscribed) return json(res, 200, { sent: 0, reason: "recipient_not_subscribed", rowInserted: rowInserted });
   return json(res, 200, { sent: out.sent, failed: out.failed, expired: out.expired, fcmSent: out.fcmSent, fcmFailed: out.fcmFailed, fcmSkipped: out.fcmSkipped, rowInserted: rowInserted });
 }

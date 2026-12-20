@@ -209,8 +209,7 @@ export default async function handler(req, res, senders) {
           var code = (e && e.code) || "";
           if (code === "fcm_unavailable") { pFcmSkipped++; }
           else if (code === "messaging/registration-token-not-registered" ||
-              code === "messaging/invalid-registration-token" ||
-              code === "messaging/invalid-argument") {
+              code === "messaging/invalid-registration-token") {
             pExpired++; await deleteSub(s.id);
           } else { pFailed++; }
         }
@@ -224,7 +223,7 @@ export default async function handler(req, res, senders) {
         pFailed++;
         // 410 = subscription gone, delete it (v191 pattern). A missing
         // VAPID setup is a server problem, never a reason to delete.
-        if (e && e.statusCode === 410) {
+        if (e && (e.statusCode === 410 || e.statusCode === 404)) { // v224: 404 bhi dead sub
           pExpired++; await deleteSub(s.id);
         }
       }

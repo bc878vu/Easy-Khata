@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v223";
+  var APP_VERSION = "v224";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -4381,6 +4381,21 @@
       if (!token) return "off";
       return saveFcmToken(token).then(function () {
         pushState = "on"; updatePushToggleLabel();
+        // v224: FCM on ho gaya to is device ki purani VAPID row hatao,
+        // warna aik record par do channel se do popup aate thay (cleanup
+        // pehle sirf enablePushFcm mein tha, boot wale is raste mein nahi).
+        try {
+          swReady(4000).then(function (reg) {
+            if (!reg) return null;
+            return reg.pushManager.getSubscription();
+          }).then(function (sub) {
+            if (!sub || !sub.endpoint) return;
+            var ep = sub.endpoint;
+            return sub.unsubscribe().catch(function () {}).then(function () {
+              return sb("khata_push_subs?endpoint=eq." + encodeURIComponent(ep) + "&user_id=eq." + encodeURIComponent(myId()), { method: "DELETE" }).catch(function () {});
+            });
+          }).catch(function () {});
+        } catch (e) {}
         return "on";
       }, function () {
         pushState = "off"; updatePushToggleLabel();
@@ -6034,21 +6049,6 @@
     document.body.appendChild(f);
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 2000);
   }
-  function sendRemindNotif(id, text, cb) {
-    // v198: optional cb("sent"|"skipped"|"error") — bell ko nateeja batane
-    // ke liye; purane callers (remindPerson, maybeAutoRemind) cb nahi dete
-    // to un ka behaviour bilkul waisa hi rehta hai.
-    // If an unread reminder already exists, don't send another (to stop spam).
-    sb("khata_notifications?select=id&user_id=eq." + encodeURIComponent(id) + "&actor_id=eq." + encodeURIComponent(myId()) + "&kind=eq.remind&is_read=eq.false&limit=1")
-      .then(function (res) {
-        if (res.ok && res.body && res.body.length) { if (cb) cb("skipped"); return; }
-        return sb("khata_notifications", { method: "POST", body: {
-          user_id: id, actor_id: myId(), txn_id: null, kind: "remind",
-          title: myName() + " ne yaad dilaya", body: text
-        } }).then(function (res2) { if (cb) cb(res2 && res2.ok ? "sent" : "error"); })
-          .catch(function () { if (cb) cb("error"); });
-      }).catch(function () { if (cb) cb("error"); });
-  }
   function remindPerson(id) {
     var p = findPerson(id);
     if (!p) return;
@@ -6060,12 +6060,12 @@
       copyText(text).catch(function () {});
       openWaLink(waLink(p.phone, text));
       setPeopleMsg("WhatsApp khul raha hai — agar na khule to text copy hai, WhatsApp mein paste karein.", true);
-      if (real && s.net) sendRemindNotif(id, text);
+      if (real && s.net) triggerPush(id, myName() + " ne yaad dilaya", text, null, "remind"); // v224: server path (client insert RLS rokta tha)
       return;
     }
     copyText(text).then(function () {
       setPeopleMsg("Is dost ka WhatsApp number nahi hai — reminder text copy ho gaya, khud bhej dein.", true);
-      if (real && s.net) sendRemindNotif(id, text);
+      if (real && s.net) triggerPush(id, myName() + " ne yaad dilaya", text, null, "remind"); // v224: server path (client insert RLS rokta tha)
     }).catch(function () {
       setPeopleMsg("Copy nahi hua — number save karein ya text khud likh kar bhej dein.", false);
     });
@@ -6124,7 +6124,7 @@
   // notification + push, aur mujhe aik popup mein list. Guest mein sirf
   // popup (push ke liye login + asli profile chahiye). Har dost ko baar
   // baar nahi — aik dafa bhejne ke baad agli random muddat set ho jati hai.
-  // sendRemindNotif khud bhi anti-spam karta hai (unread reminder ho to skip).
+  // Server (kind remind) khud anti-spam karta hai (unread reminder ho to skip).
   var AUTO_REMIND_STATE_KEY = "easykhata_autoremind_v1";
   var autoRemindRan = false;
   function autoRemindStateKey() { return AUTO_REMIND_STATE_KEY + "_ws_" + (currentWorkspaceId || "default"); }
@@ -6224,8 +6224,10 @@
           profiles.forEach(function (p) { if (p.id === d.id) real = true; });
           if (real) {
             var text = autoRemindTextFor(d.id, d.net);
-            sendRemindNotif(d.id, text);
-            triggerPush(d.id, myName() + " ne yaad dilaya", text, null);
+            // v224: kind "remind" lazmi — pehle null txn + kind "record"
+            // jata tha, server 400 bad_txn deta tha aur auto-remind push
+            // kabhi nahi gaya. Server hi row + push + anti-spam karta hai.
+            triggerPush(d.id, myName() + " ne yaad dilaya", text, null, "remind");
           }
         }
       });
