@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v221";
+  var APP_VERSION = "v222";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -734,8 +734,17 @@
     return found;
   }
   function personTxns(id) {
-    // This person's records, newest first (txns are already sorted desc).
-    return visibleTxns().filter(function (t) { return t.payer_id === id || t.receiver_id === id; });
+    // v222: SIRF mere aur is shakhs ke darmiyan wale records (pair filter).
+    // Pehle sirf is shakhs ka filter tha, is liye us ke doosron ke saath
+    // wale len-den bhi meri history mein dikhte the (Arsal-Toseef Rs 220
+    // settlement Boss ko dono ki history mein nazar aaya). Balance
+    // (personStats) pehle se pair-only tha — ab history, PDF aur Excel
+    // (personReportData isi se banta hai) bhi pair-only hain.
+    var me = myId();
+    return visibleTxns().filter(function (t) {
+      return (t.payer_id === me && t.receiver_id === id) ||
+             (t.receiver_id === me && t.payer_id === id);
+    });
   }
 
   /* ---------- settled-history lock ----------
@@ -7354,7 +7363,9 @@
 
   function filteredTxns(base) { // v153: base diya ho to visibleTxns() dobara mat compute karo (renderTxns single pass)
     var q = txnSearchText.trim().toLowerCase();
+    var me = myId(); // v222: aam History/CSV mein bhi sirf mere records
     return (base || visibleTxns()).filter(function (t) {
+      if (t.payer_id !== me && t.receiver_id !== me) return false;
       if (txnFilterPerson && t.payer_id !== txnFilterPerson && t.receiver_id !== txnFilterPerson) return false;
       if (txnFromDate && String(t.txn_date || "") < txnFromDate) return false;
       if (txnToDate && String(t.txn_date || "") > txnToDate) return false;
@@ -7900,7 +7911,10 @@
   function fullReportData() {
     var me = myId();
     var givenMinor = 0, takenMinor = 0;
-    var list = visibleTxns().slice().sort(function (a, b) { return String(b.txn_date || "").localeCompare(String(a.txn_date || "")); });
+    // v222: poori report (PDF/Excel) ki list bhi sirf mere records —
+    // doosron ke aapas ke len-den meri report mein nahi aane chahiye.
+    var list = visibleTxns().filter(function (t) { return t.payer_id === me || t.receiver_id === me; })
+      .slice().sort(function (a, b) { return String(b.txn_date || "").localeCompare(String(a.txn_date || "")); });
     list.forEach(function (t) {
       var a = moneyToMinor(t.amount);
       if (t.payer_id === me) givenMinor += a;
@@ -8756,7 +8770,11 @@
   function diaryTxns() {
     // Visible txns, diary category filter ke saath (khali = sab).
     var cat = ($("diaryCategory") && $("diaryCategory").value) || "";
-    return visibleTxns().filter(function (t) { return !cat || cleanCategory(t.category) === cat; });
+    var me = myId(); // v222: diary mein bhi sirf mere records
+    return visibleTxns().filter(function (t) {
+      return (t.payer_id === me || t.receiver_id === me) &&
+             (!cat || cleanCategory(t.category) === cat);
+    });
   }
   function diaryDayTotals() {
     // Is mahine ke har din ka {givenMinor, takenMinor, count} (sirf mere records).
