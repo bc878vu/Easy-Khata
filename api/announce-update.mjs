@@ -90,13 +90,20 @@ function defaultSenders() {
       if (!wp) { var e = new Error("web-push unavailable"); e.code = "vapid_unavailable"; throw e; }
       await wp.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        payload
+        payload,
+        { TTL: 86400, urgency: "high" } // v223: band app ko foran jagao
       );
     },
     sendFcm: async function (token, data) {
       var messaging = await getFcmMessaging();
       if (!messaging) { var e = new Error("FCM unavailable"); e.code = "fcm_unavailable"; throw e; }
-      await messaging.send({ token: token, data: data });
+      // v223: HIGH priority — normal priority data message band app ko
+      // wake nahi karta, notification defer/gayab ho jata tha.
+      await messaging.send({
+        token: token, data: data,
+        android: { priority: "high", ttl: 86400000 },
+        webpush: { headers: { Urgency: "high", TTL: "86400" } }
+      });
     }
   };
 }

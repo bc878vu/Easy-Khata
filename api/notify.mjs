@@ -111,7 +111,15 @@ async function deliverPush(recipientId, title, text) {
     if (s.fcm_token) {
       if (!messaging) { fcmSkipped++; return; }
       try {
-        await messaging.send({ token: s.fcm_token, data: fcmData });
+        // v223: HIGH priority — data-only message normal priority par band/
+        // killed app ko wake nahi karta (Redmi battery saver defer kar deta
+        // hai), is liye app band ho to notification nahi aata tha. webpush
+        // Urgency high web FCM tokens ke liye bhi wahi kaam karti hai.
+        await messaging.send({
+          token: s.fcm_token, data: fcmData,
+          android: { priority: "high", ttl: 86400000 },
+          webpush: { headers: { Urgency: "high", TTL: "86400" } }
+        });
         fcmSent++; sent++;
       } catch (e) {
         const code = (e && e.code) || "";
@@ -130,7 +138,8 @@ async function deliverPush(recipientId, title, text) {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        payload
+        payload,
+        { TTL: 86400, urgency: "high" } // v223: band app ko foran jagao
       );
       sent++;
     } catch (e) {

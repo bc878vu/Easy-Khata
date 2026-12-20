@@ -3,13 +3,13 @@
    cache fallback (last-synced balance is visible offline too). Auth, POST and
    DELETE are always network-only — a record written offline is queued in the
    app's outbox (localStorage) and syncs automatically when back online. */
-var CACHE = "easy-khata-v222-0";
+var CACHE = "easy-khata-v223-0";
 var SHELL = [
   "./",
   "index.html",
   "styles.css?v=174",
   "config.js?v=4",
-  "app.js?v=219",
+  "app.js?v=220",
   "firebase-messaging-sw.js",
   "manifest.webmanifest",
   "icons/icon.svg",
@@ -89,7 +89,7 @@ self.addEventListener("activate", function (e) {
     return Promise.all(keys.map(function (k) { if (k !== CACHE && k !== TILE_CACHE) return caches.delete(k); }))
       .then(function () { return self.clients.claim(); })
       .then(function () {
-        if (!oldVer || oldVer >= 222) return null; // v222: pair-history fix har purane client tak lazmi pohonche
+        if (!oldVer || oldVer >= 223) return null; // v223: notification fix har purane client tak lazmi pohonche
         return self.clients.matchAll({ type: "window" }).then(function (list) {
           return Promise.all(list.map(function (c) {
             try { return c.navigate(c.url).catch(function () {}); } catch (err) { return null; }
@@ -136,6 +136,19 @@ self.addEventListener("push", function (e) {
     return Promise.resolve();
   })();
   e.waitUntil(Promise.all([self.registration.showNotification(title, options), badgeWork]));
+});
+
+// v223: browser purani subscription khatam kar de (rotation/expiry) to
+// foran nayi subscription bana lo — warna band-app push chup chaap band
+// ho jata hai. Nayi subscription DB mein app khulte hi save ho jati hai
+// (refreshPushState har open par re-save karta hai).
+self.addEventListener("pushsubscriptionchange", function (e) {
+  var oldSub = e.oldSubscription;
+  var key = oldSub && oldSub.options && oldSub.options.applicationServerKey;
+  if (!key) return;
+  e.waitUntil(self.registration.pushManager.subscribe({
+    userVisibleOnly: true, applicationServerKey: key
+  }).catch(function () {}));
 });
 
 self.addEventListener("notificationclick", function (e) {

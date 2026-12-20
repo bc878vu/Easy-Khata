@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v222";
+  var APP_VERSION = "v223";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -4704,11 +4704,25 @@
     var real = false;
     profiles.forEach(function (p) { if (p.id === recipientId) real = true; });
     if (!real) return; // a manual contact has no account
-    fetch(notifyApiUrl(), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
-      body: JSON.stringify({ recipientId: recipientId, title: title, body: text, txnId: txnId || null, kind: kind || "record" })
-    }).catch(function () {});
+    // v223: keepalive — record save karke foran app band karne par browser
+    // ye fetch abort kar deta tha, is liye server ko kabhi pata hi nahi
+    // chalta tha aur doosre user ko band-app notification nahi aata tha.
+    // keepalive fetch ko page band honay ke baad bhi mukammal karta hai.
+    // Aik retry bhi (network jhatka ho to) — server dedupe karta hai.
+    var notifyBody = JSON.stringify({ recipientId: recipientId, title: title, body: text, txnId: txnId || null, kind: kind || "record" });
+    var notifyToken = session.access_token;
+    var sendNotify = function (triesLeft) {
+      fetch(notifyApiUrl(), {
+        method: "POST", keepalive: true,
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + notifyToken },
+        body: notifyBody
+      }).then(function (r) {
+        if (!r.ok && r.status >= 500 && triesLeft > 0) setTimeout(function () { sendNotify(triesLeft - 1); }, 3000);
+      }).catch(function () {
+        if (triesLeft > 0) setTimeout(function () { sendNotify(triesLeft - 1); }, 3000);
+      });
+    };
+    sendNotify(1);
   }
 
   /* ---------- admin panel ---------- */
