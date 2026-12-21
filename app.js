@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v225";
+  var APP_VERSION = "v226";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10517,6 +10517,25 @@
   "Due-soon": "Due Soon",
   "Aane wale 7 din mein due hone wale udhaar — aur overdue.": "Loans due in the next 7 days — and overdue ones.",
   "Monthly Budget": "Monthly Budget",
+  "Mera Personal Hisaab": "My Personal Account",
+  "🧾 Personal": "🧾 Personal",
+  "Aaj ka kharcha, mahine ki aamdani, budget aur bacha hua — sirf aap ka apna hisaab.": "Today's expense, monthly income, budget and savings — only your own account.",
+  "Ye hisaab is phone par aap ke account ke saath save hota hai — dusra user login kare to usay sirf apna hisaab dikhega.": "This account is saved on this phone with your login — another user will see only their own.",
+  "Mahine ke shuru mein mere paas (Rs)": "I had at month start (Rs)",
+  "Is mahine ka budget (Rs)": "This month's budget (Rs)",
+  "Kharcha": "Expense", "Aamdani": "Income",
+  "Kahan laga (note)": "Where it went (note)",
+  "Aaj ka kharcha": "Today's expense",
+  "Is mahine aamdani": "Income this month",
+  "Is mahine kharcha": "Expense this month",
+  "Shuru mein thay": "At month start",
+  "Budget baqi": "Budget left",
+  "Safe / bacha hua": "Safe / saved",
+  "Kahan kahan laga": "Where it went",
+  "Is mahine koi personal entry nahi hai.": "No personal entries this month.",
+  "Pichhla mahina": "Previous month", "Agla mahina": "Next month",
+  "Entry add karein": "Add entry",
+  "Salary": "Salary", "Business": "Business", "Udhaar wapas": "Loan returned", "Mobile": "Mobile", "Ghar": "Home",
   "Is mahine kitna kharch kar sakte hain — 80% par alert milega.": "How much you can spend this month — alert at 80%.",
   "Bachat Goal": "Savings Goal",
   "Kuch khaas ke liye bachat karein — target set karein aur progress dekhein.": "Save for something special — set a target and track progress.",
@@ -11454,7 +11473,7 @@
   // v124/v125: tool modals (Diary + Household + Due + Budget + Goal) — aik waqt
   // mein sirf aik khulta hai; app-dialog-overlay pattern (body.dialog-open =
   // background scroll band). dialog-open sirf tab hat-ta hai jab koi overlay khula na ho.
-  var TOOL_MODALS = ["diaryModal", "householdModal", "dueModal", "budgetModal", "goalModal"];
+  var TOOL_MODALS = ["diaryModal", "householdModal", "dueModal", "budgetModal", "goalModal", "personalModal"];
   function openToolModal(id) {
     TOOL_MODALS.forEach(function (x) { var m = $(x); if (m && x !== id) m.hidden = true; });
     var m = $(id); if (!m) return;
@@ -11476,6 +11495,7 @@
   function jumpToDue() { renderDueSoon(); openToolModal("dueModal"); }
   function jumpToBudget() { renderBudget(); openToolModal("budgetModal"); }
   function jumpToGoal() { renderSavingsGoal(); openToolModal("goalModal"); }
+  function jumpToPersonal() { personalMonth = todayLocal().slice(0, 7); renderPersonal(); openToolModal("personalModal"); }
 
   /* ---------- v208: first-time onboarding wizard ----------
      Naya user pehli dafa app khole to har feature ka chhota card, aik aik
@@ -11863,6 +11883,149 @@
         setBudgetMsg(budget == null ? "Budget hata diya." : "Budget save ho gaya: " + fmtRs(budget) + " / mahina");
       })
       .catch(function () { me.monthly_budget = prev; setBudgetMsg("Budget save nahi ho saka. Dobara try karein."); });
+  }
+
+
+  /* ---------- v226: Mera Personal Hisaab (Boss order 21 Dec 2026) ----------
+     Doston wale ledger se ALAG apna personal hisaab: aaj ka kharcha,
+     mahine ki aamdani/kharcha, shuru mein kitne thay, budget kitna tha,
+     kahan kahan laga, kitna safe bacha. Storage is phone par per-user
+     (key mein user id) — dusra user login kare to sirf apna data dekhe;
+     guest ka alag. Koi nayi Supabase table nahi (SQL chalana padta). */
+  var PERSONAL_EXP_CATS = ["Khana", "Petrol", "Kiraya", "Bijli", "Shopping", "Transport", "Health", "Education", "Mobile", "Ghar", "Other"];
+  var PERSONAL_INC_CATS = ["Salary", "Business", "Udhaar wapas", "Other"];
+  var personalMonth = null;
+  function personalKey() { return "easykhata_personal_v1_" + (guestMode ? "guest" : (myId() || "guest")); }
+  function loadPersonal() {
+    try {
+      var raw = window.localStorage.getItem(personalKey());
+      var d = raw ? JSON.parse(raw) : null;
+      if (d && Array.isArray(d.entries) && d.months && typeof d.months === "object") return d;
+    } catch (e) {}
+    return { entries: [], months: {} };
+  }
+  function savePersonalStore(d) {
+    try { window.localStorage.setItem(personalKey(), JSON.stringify(d)); return true; } catch (e) { return false; }
+  }
+  // Pure hisaab (extraction-safe): entries + mahina + aaj + opening/budget.
+  function personalMonthSummary(entries, monthKey, todayStr, opening, budget) {
+    var income = 0, expense = 0, todayExpense = 0, byCat = {}, cats = [];
+    (entries || []).forEach(function (e) {
+      if (!e) return;
+      var amt = Math.round(Number(e.amount) || 0);
+      if (amt <= 0) return;
+      var date = String(e.date || "");
+      if (e.type === "expense" && date === todayStr) todayExpense += amt;
+      if (date.slice(0, 7) !== monthKey) return;
+      if (e.type === "income") income += amt;
+      else if (e.type === "expense") {
+        expense += amt;
+        var c = String(e.category || "Other");
+        byCat[c] = (byCat[c] || 0) + amt;
+      }
+    });
+    Object.keys(byCat).forEach(function (c) {
+      cats.push({ category: c, amount: byCat[c], sharePct: expense > 0 ? Math.round((byCat[c] / expense) * 100) : 0 });
+    });
+    cats.sort(function (a, b) { return b.amount - a.amount; });
+    var open = Math.round(Number(opening) || 0);
+    var bud = Math.round(Number(budget) || 0);
+    return {
+      todayExpense: todayExpense, income: income, expense: expense,
+      opening: open, budget: bud, budgetLeft: bud - expense,
+      budgetPct: bud > 0 ? Math.round((expense / bud) * 100) : 0,
+      safe: open + income - expense, byCategory: cats
+    };
+  }
+  function personalShiftMonth(key, delta) {
+    var p = String(key || todayLocal().slice(0, 7)).split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1 + delta, 1);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1);
+  }
+  function setPersonalMsg(m) { var el = $("personalMsg"); if (el) el.textContent = m || ""; }
+  function fillPersonalCategories() {
+    var type = $("personalType") ? $("personalType").value : "expense";
+    var cats = type === "income" ? PERSONAL_INC_CATS : PERSONAL_EXP_CATS;
+    var sel = $("personalCategory");
+    if (!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(tr(c)) + '</option>'; }).join("");
+    if (cats.indexOf(cur) !== -1) sel.value = cur;
+  }
+  function renderPersonal() {
+    var body = $("personalBody"); if (!body) return;
+    if (!personalMonth) personalMonth = todayLocal().slice(0, 7);
+    var data = loadPersonal();
+    var set = data.months[personalMonth] || {};
+    var sum = personalMonthSummary(data.entries, personalMonth, todayLocal(), set.opening, set.budget);
+    var lbl = $("personalMonthLabel"); if (lbl) lbl.textContent = monthName(personalMonth + "-01");
+    var oi = $("personalOpening"), bi = $("personalBudget");
+    if (oi && document.activeElement !== oi) oi.value = set.opening ? String(set.opening) : "";
+    if (bi && document.activeElement !== bi) bi.value = set.budget ? String(set.budget) : "";
+    var dt = $("personalDate"); if (dt && !dt.value) dt.value = todayLocal();
+    fillPersonalCategories();
+    function stat(label, val, cls) {
+      return '<div class="personal-stat"><span>' + esc(tr(label)) + '</span><strong class="' + (cls || "") + '">' + esc(fmtRs(val)) + '</strong></div>';
+    }
+    var html = '<div class="personal-grid">' +
+      stat("Aaj ka kharcha", sum.todayExpense, sum.todayExpense > 0 ? "neg" : "") +
+      stat("Is mahine aamdani", sum.income, "pos") +
+      stat("Is mahine kharcha", sum.expense, sum.expense > 0 ? "neg" : "") +
+      stat("Shuru mein thay", sum.opening, "") +
+      stat("Budget baqi", sum.budgetLeft, sum.budget > 0 && sum.budgetLeft < 0 ? "neg" : "pos") +
+      stat("Safe / bacha hua", sum.safe, sum.safe < 0 ? "neg" : "pos") +
+      '</div>';
+    if (sum.budget > 0) {
+      html += '<div class="budget-bar"><i style="width:' + Math.min(sum.budgetPct, 100) + '%" class="' + (sum.expense >= sum.budget ? "over" : sum.budgetPct >= 80 ? "warn" : "") + '"></i></div>' +
+        '<div class="budget-nums"><span>' + esc(tr("Is mahine kharcha")) + ': <strong>' + esc(fmtRs(sum.expense)) + '</strong></span><span>Budget: <strong>' + esc(fmtRs(sum.budget)) + '</strong></span><span>' + esc(tr("Budget baqi")) + ': <strong>' + esc(fmtRs(sum.budgetLeft)) + '</strong></span></div>' +
+        (sum.expense >= sum.budget ? '<p class="budget-alert over">' + tr("⚠️ Budget se zyada kharch ho gaya!") + '</p>'
+          : sum.budgetPct >= 80 ? '<p class="budget-alert warn">⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.</p>'
+          : '<p class="budget-alert ok">Budget ke andar hain.</p>');
+    }
+    if (sum.byCategory.length) {
+      html += '<p class="section-label personal-sec">' + esc(tr("Kahan kahan laga")) + '</p>' + sum.byCategory.map(function (c) {
+        return '<div class="personal-cat-row"><span>' + esc(tr(c.category)) + '</span><span class="personal-cat-bar"><i style="width:' + c.sharePct + '%"></i></span><strong>' + esc(fmtRs(c.amount)) + ' · ' + c.sharePct + '%</strong></div>';
+      }).join("");
+    }
+    var list = data.entries.filter(function (e) { return String(e.date || "").slice(0, 7) === personalMonth; })
+      .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || String(b.created_at || "").localeCompare(String(a.created_at || "")); });
+    html += '<p class="section-label personal-sec">' + esc(monthName(personalMonth + "-01")) + '</p>';
+    if (!list.length) html += '<p class="empty">' + esc(tr("Is mahine koi personal entry nahi hai.")) + '</p>';
+    else html += list.map(function (e) {
+      var inc = e.type === "income";
+      return '<div class="diary-row personal-row"><div class="diary-row-main">' + esc(tr(e.category || "Other")) + (e.note ? ' — ' + esc(e.note) : '') + '</div>' +
+        '<div class="diary-row-sub">' + esc(fmtDate(e.date)) + '</div>' +
+        '<strong class="diary-row-amt ' + (inc ? "pos" : "neg") + '">' + (inc ? "+ " : "− ") + esc(fmtRs(e.amount)) + '</strong>' +
+        '<button class="btn btn-ghost personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="Delete">🗑</button></div>';
+    }).join("");
+    body.innerHTML = html;
+  }
+  function addPersonalEntry() {
+    var type = $("personalType").value === "income" ? "income" : "expense";
+    var amount = roundRs(parseFloat($("personalAmount").value));
+    var category = $("personalCategory").value || "Other";
+    var note = ($("personalNote").value || "").trim().slice(0, 120);
+    var date = $("personalDate").value || todayLocal();
+    if (!amount || amount <= 0) { setPersonalMsg("Raqam 0 se zyada likhein."); return; }
+    if (amount > 10000000) { setPersonalMsg("Raqam zyada se zyada Rs 10,000,000 ho sakti hai."); return; }
+    if (!parseISODate(date)) { setPersonalMsg("Sahi tareekh likhein."); return; }
+    var data = loadPersonal();
+    data.entries.push({ id: newUuid(), type: type, amount: amount, category: category, note: note, date: date, created_at: new Date().toISOString() });
+    if (!savePersonalStore(data)) { setPersonalMsg("Save nahi ho saka — phone storage full ho sakti hai."); return; }
+    personalMonth = date.slice(0, 7);
+    $("personalAmount").value = ""; $("personalNote").value = "";
+    renderPersonal();
+    setPersonalMsg("Entry save ho gayi: " + (type === "income" ? "+ " : "− ") + fmtRs(amount) + " (" + category + ")");
+  }
+  function savePersonalSettings() {
+    var opening = roundRs(parseFloat($("personalOpening").value) || 0);
+    var budget = roundRs(parseFloat($("personalBudget").value) || 0);
+    if (opening < 0 || budget < 0) { setPersonalMsg("Opening / budget 0 ya zyada likhein."); return; }
+    var data = loadPersonal();
+    data.months[personalMonth] = { opening: opening, budget: budget };
+    if (!savePersonalStore(data)) { setPersonalMsg("Save nahi ho saka — phone storage full ho sakti hai."); return; }
+    renderPersonal();
+    setPersonalMsg("Mahine ka opening aur budget save ho gaya.");
   }
 
   /* ---------- add / edit / delete ---------- */
@@ -13268,7 +13431,8 @@
   $("dueJumpBtn").addEventListener("click", jumpToDue);
   $("budgetJumpBtn").addEventListener("click", jumpToBudget);
   $("goalJumpBtn").addEventListener("click", jumpToGoal);
-  ["household", "due", "budget", "goal"].forEach(function (k) {
+  $("personalJumpBtn").addEventListener("click", jumpToPersonal); // v226
+  ["household", "due", "budget", "goal", "personal"].forEach(function (k) {
     $(k + "CloseBtn").addEventListener("click", closeToolModals);
     $(k + "Modal").addEventListener("click", function (e) { if (e.target === $(k + "Modal")) closeToolModals(); });
   });
@@ -13294,6 +13458,20 @@
   });
   $("drawerBudgetBtn").addEventListener("click", function () { closeDrawer(); jumpToBudget(); });
   $("drawerGoalBtn").addEventListener("click", function () { closeDrawer(); jumpToGoal(); });
+  $("drawerPersonalBtn").addEventListener("click", function () { closeDrawer(); jumpToPersonal(); }); // v226
+  // v226: personal hisaab bindings.
+  $("personalType").addEventListener("change", fillPersonalCategories);
+  $("personalAddBtn").addEventListener("click", addPersonalEntry);
+  $("personalSettingsBtn").addEventListener("click", savePersonalSettings);
+  $("personalPrevBtn").addEventListener("click", function () { personalMonth = personalShiftMonth(personalMonth, -1); renderPersonal(); });
+  $("personalNextBtn").addEventListener("click", function () { personalMonth = personalShiftMonth(personalMonth, 1); renderPersonal(); });
+  $("personalBody").addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-personal-del]") : null;
+    if (!b) return;
+    var data = loadPersonal();
+    data.entries = data.entries.filter(function (x) { return x.id !== b.getAttribute("data-personal-del"); });
+    savePersonalStore(data); renderPersonal(); setPersonalMsg("Entry delete ho gayi.");
+  });
   $("drawerDukaanBtn").addEventListener("click", function () { toggleDukaanMode(); renderDrawer(); });
   // v174: Business module — drawer entry + tabs + forms + quick actions.
   $("drawerBizBtn").addEventListener("click", function () { showView("business"); });
