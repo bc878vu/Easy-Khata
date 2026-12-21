@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v235";
+  var APP_VERSION = "v236";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -12294,77 +12294,139 @@
     rows.push([tr("Safe / bacha hua"), s.safe]);
     return rows;
   }
+  // v236: professional report design (Boss: "Make more better improve
+  // enhance professional modern stylish structure format design") —
+  // Excel mein teal title banner, styled summary/category/entries tables,
+  // zebra rows, rang wali raqam, total band, autofilter; PDF mein bhi
+  // wahi standard (summary table, category bars, entries header repeat,
+  // footer page number). Vendor xlsx pehle se xlsx-js-style hai (styles
+  // likhti hai) — naya bundle nahi chahiye. Freeze panes / fit-to-page
+  // is writer mein supported nahi (v24.10 probe) — fake nahi kiye.
   async function downloadPersonalPdf() {
     var PdfCtor = await ensureReportLib("jspdf");
     if (!PdfCtor) { setPersonalMsg(tr("PDF tayyar nahi ho saki. Internet check karke dobara try karein.")); return; }
     try {
       var r = currentPersonalReport(), s = r.summary;
       var doc = new PdfCtor({ unit: "pt", format: "a4" });
-      var base = pdfBase(doc), M = 40, R = 555;
-      // App teal theme header (existing navy band ki jagah apna teal).
-      doc.setFillColor(0, 105, 92); doc.rect(0, 0, 595, 64, "F");
-      doc.setFillColor(38, 166, 154); doc.rect(0, 64, 595, 3, "F");
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold"); doc.setFontSize(18);
-      doc.text("EASY KHATA", M, 30);
-      doc.setFont("helvetica", "normal"); doc.setFontSize(11);
-      doc.text(tr("Mera Personal Hisaab") + " — " + monthName(r.monthKey + "-01"), M, 50);
-      doc.setFontSize(10);
-      doc.text(fmtDateLong(todayLocal()), R, 30, { align: "right" });
-      doc.setTextColor(0, 0, 0);
+      var M = 40, R = 555, W = R - M;
+      var TEAL = [0, 105, 92], TEAL2 = [38, 166, 154], LIGHT = [224, 242, 241],
+        ZEBRA = [241, 245, 249], INK = [15, 23, 42], GREY = [100, 116, 139],
+        RED = [220, 38, 38], GREEN = [22, 163, 74], LINE = [220, 227, 234];
+      function header() {
+        doc.setFillColor(TEAL[0], TEAL[1], TEAL[2]); doc.rect(0, 0, 595, 64, "F");
+        doc.setFillColor(TEAL2[0], TEAL2[1], TEAL2[2]); doc.rect(0, 64, 595, 3, "F");
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold"); doc.setFontSize(18);
+        doc.text("EASY KHATA", M, 30);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+        doc.text(tr("Mera Personal Hisaab") + " — " + monthName(r.monthKey + "-01"), M, 50);
+        doc.setFontSize(10);
+        doc.text(fmtDateLong(todayLocal()), R, 30, { align: "right" });
+        doc.setTextColor(INK[0], INK[1], INK[2]);
+      }
+      header();
       var y = 92;
-      function need(h) { if (y + h > 775) { doc.addPage(); y = 52; } }
+      function need(h) { if (y + h > 775) { doc.addPage(); header(); y = 92; } }
       function section(title) {
-        need(34); y += 6;
-        doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(0, 105, 92);
-        doc.text(title, M, y); y += 8;
-        doc.setDrawColor(220, 226, 235); doc.line(M, y, R, y); y += 18;
-        doc.setTextColor(0, 0, 0);
+        need(36); y += 8;
+        doc.setFillColor(LIGHT[0], LIGHT[1], LIGHT[2]); doc.rect(M, y - 14, W, 22, "F");
+        doc.setFont("helvetica", "bold"); doc.setFontSize(12.5);
+        doc.setTextColor(TEAL[0], TEAL[1], TEAL[2]);
+        doc.text(title, M + 8, y + 1); y += 20;
+        doc.setTextColor(INK[0], INK[1], INK[2]);
       }
-      function kv(label, val, bold, color) {
-        need(18);
-        doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(11);
-        doc.setTextColor(15, 23, 42); doc.text(label, M, y);
-        if (color) doc.setTextColor(color[0], color[1], color[2]);
-        doc.text(fmtRs(val), R, y, { align: "right" });
-        doc.setTextColor(0, 0, 0); y += 17;
+      function tableHead(cols) {
+        need(24);
+        doc.setFillColor(TEAL[0], TEAL[1], TEAL[2]); doc.rect(M, y - 13, W, 20, "F");
+        doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+        doc.setTextColor(255, 255, 255);
+        cols.forEach(function (c) { doc.text(c[0], c[1], y + 1, c[2] ? { align: "right" } : undefined); });
+        doc.setTextColor(INK[0], INK[1], INK[2]); y += 17;
       }
+      // Summary styled table — Safe wali row teal band mein.
       section(tr("Dashboard") + " — " + monthName(r.monthKey + "-01"));
-      personalReportSummaryRows(r).forEach(function (row, i, arr) {
-        kv(row[0], row[1], i === arr.length - 1, i === arr.length - 1 ? (s.safe < 0 ? [220, 38, 38] : [0, 105, 92]) : null);
+      var sumRows = personalReportSummaryRows(r);
+      sumRows.forEach(function (row, i) {
+        need(22);
+        var last = i === sumRows.length - 1;
+        var label = row[0];
+        if (label === tr("Budget baqi") && s.budget > 0) label += "  (" + s.budgetPct + "%)";
+        if (last) { doc.setFillColor(s.safe < 0 ? RED[0] : TEAL[0], s.safe < 0 ? RED[1] : TEAL[1], s.safe < 0 ? RED[2] : TEAL[2]); doc.rect(M, y - 14, W, 23, "F"); }
+        else if (i % 2 === 1) { doc.setFillColor(ZEBRA[0], ZEBRA[1], ZEBRA[2]); doc.rect(M, y - 14, W, 21, "F"); }
+        doc.setDrawColor(LINE[0], LINE[1], LINE[2]); doc.line(M, y + 7, R, y + 7);
+        doc.setFont("helvetica", last ? "bold" : "normal"); doc.setFontSize(last ? 12 : 11);
+        if (last) doc.setTextColor(255, 255, 255); else doc.setTextColor(INK[0], INK[1], INK[2]);
+        doc.text(label, M + 8, y + 1);
+        doc.text(fmtRs(row[1]), R - 8, y + 1, { align: "right" });
+        y += last ? 26 : 21;
       });
+      doc.setTextColor(INK[0], INK[1], INK[2]);
       if (s.byCategory.length) {
         section(tr("Kahan kahan laga"));
-        s.byCategory.forEach(function (c) {
-          need(18);
-          doc.setFont("helvetica", "normal"); doc.setFontSize(11);
-          doc.text(tr(c.category), M, y);
-          doc.text(fmtRs(c.amount) + "  (" + c.sharePct + "%)", R, y, { align: "right" });
-          y += 17;
+        tableHead([[tr("Category"), M + 8], [tr("Kharcha"), R - 70, 1], ["%", R - 8, 1]]);
+        s.byCategory.forEach(function (c, i) {
+          need(21);
+          if (i % 2 === 1) { doc.setFillColor(ZEBRA[0], ZEBRA[1], ZEBRA[2]); doc.rect(M, y - 13, W, 20, "F"); }
+          doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
+          doc.setTextColor(INK[0], INK[1], INK[2]); doc.text(tr(c.category), M + 8, y + 1);
+          // Share bar category naam ke neeche nahi, darmiyan mein chhoti si.
+          doc.setFillColor(LINE[0], LINE[1], LINE[2]); doc.rect(M + 170, y - 5, 150, 6, "F");
+          doc.setFillColor(TEAL2[0], TEAL2[1], TEAL2[2]); doc.rect(M + 170, y - 5, Math.max(2, 150 * Math.min(c.sharePct, 100) / 100), 6, "F");
+          doc.setTextColor(RED[0], RED[1], RED[2]); doc.text(fmtRs(c.amount), R - 70, y + 1, { align: "right" });
+          doc.setTextColor(GREY[0], GREY[1], GREY[2]); doc.text(c.sharePct + "%", R - 8, y + 1, { align: "right" });
+          y += 20;
         });
       }
       section(tr("Entries (filter ke sath)") + " — " + r.count);
       if (!r.entries.length) {
-        doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.setTextColor(100, 116, 139);
-        doc.text(tr("Koi entry nahi hai."), M, y); y += 17; doc.setTextColor(0, 0, 0);
+        doc.setFont("helvetica", "italic"); doc.setFontSize(11); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
+        doc.text(tr("Koi entry nahi hai."), M + 8, y + 4); y += 22; doc.setTextColor(INK[0], INK[1], INK[2]);
       } else {
-        r.entries.forEach(function (e) {
-          need(18);
+        var eHead = [[tr("Tareekh"), M + 8], [tr("Kharcha") + " / " + tr("Aamdani"), M + 82], [tr("Category"), M + 188], [tr("Kahan laga (note)"), M + 268], ["Rs", R - 8, 1]];
+        tableHead(eHead);
+        r.entries.forEach(function (e, i) {
+          if (y + 21 > 775) { doc.addPage(); header(); y = 92; tableHead(eHead); }
           var inc = e.type === "income";
-          doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
-          doc.setTextColor(100, 116, 139); doc.text(fmtDate(e.date), M, y);
-          doc.setTextColor(15, 23, 42);
-          var label = tr(inc ? "Aamdani" : "Kharcha") + " · " + tr(e.category || "Other") + (e.note ? " — " + e.note : "");
-          while (label.length > 4 && doc.getTextWidth(label) > 300) label = label.slice(0, -1);
-          doc.text(label, M + 72, y);
-          doc.setTextColor(inc ? 22 : 220, inc ? 163 : 38, inc ? 74 : 38);
-          doc.text((inc ? "+ " : "- ") + fmtRs(e.amount), R, y, { align: "right" });
-          doc.setTextColor(0, 0, 0); y += 16;
+          if (i % 2 === 1) { doc.setFillColor(ZEBRA[0], ZEBRA[1], ZEBRA[2]); doc.rect(M, y - 13, W, 20, "F"); }
+          doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+          doc.setTextColor(GREY[0], GREY[1], GREY[2]); doc.text(fmtDate(e.date), M + 8, y + 1);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(inc ? GREEN[0] : RED[0], inc ? GREEN[1] : RED[1], inc ? GREEN[2] : RED[2]);
+          doc.text(tr(inc ? "Aamdani" : "Kharcha"), M + 82, y + 1);
+          doc.setFont("helvetica", "normal"); doc.setTextColor(INK[0], INK[1], INK[2]);
+          var cat = tr(e.category || "Other");
+          while (cat.length > 4 && doc.getTextWidth(cat) > 84) cat = cat.slice(0, -1);
+          doc.text(cat, M + 188, y + 1);
+          var note = String(e.note || "");
+          while (note.length > 4 && doc.getTextWidth(note) > 175) note = note.slice(0, -1);
+          doc.text(note, M + 268, y + 1);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(inc ? GREEN[0] : RED[0], inc ? GREEN[1] : RED[1], inc ? GREEN[2] : RED[2]);
+          doc.text((inc ? "+ " : "- ") + fmtRs(e.amount), R - 8, y + 1, { align: "right" });
+          y += 20;
         });
-        y += 4;
-        kv(tr("Is mahine aamdani"), r.filteredIncome, false, [22, 163, 74]);
-        kv(tr("Is mahine kharcha"), r.filteredExpense, false, [220, 38, 38]);
-        kv("Total", r.filteredNet, true, r.filteredNet < 0 ? [220, 38, 38] : [0, 105, 92]);
+        // Total band
+        need(48);
+        doc.setDrawColor(INK[0], INK[1], INK[2]); doc.setLineWidth(1.2); doc.line(M, y - 8, R, y - 8); doc.setLineWidth(0.2);
+        function totRow(label, val, color, bold) {
+          doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(11);
+          doc.setTextColor(INK[0], INK[1], INK[2]); doc.text(label, M + 8, y + 6);
+          doc.setTextColor(color[0], color[1], color[2]);
+          doc.text(fmtRs(val), R - 8, y + 6, { align: "right" }); y += 19;
+        }
+        totRow(tr("Is mahine aamdani"), r.filteredIncome, GREEN, false);
+        totRow(tr("Is mahine kharcha"), r.filteredExpense, RED, false);
+        doc.setFillColor(LIGHT[0], LIGHT[1], LIGHT[2]); doc.rect(M, y - 10, W, 23, "F");
+        totRow("Total", r.filteredNet, r.filteredNet < 0 ? RED : TEAL, true);
+      }
+      // Footer har page par: Easy Khata + page number.
+      var pages = doc.getNumberOfPages();
+      for (var pg = 1; pg <= pages; pg++) {
+        doc.setPage(pg);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+        doc.setTextColor(GREY[0], GREY[1], GREY[2]);
+        doc.text("Easy Khata · " + tr("Mera Personal Hisaab"), M, 818);
+        doc.text(pg + " / " + pages, R, 818, { align: "right" });
       }
       downloadBlob(doc.output("blob"), personalReportFileBase(r.monthKey) + ".pdf");
       setPersonalMsg(tr("Personal report download ho gaya."));
@@ -12374,29 +12436,54 @@
   }
   async function downloadPersonalXlsx() {
     var r = currentPersonalReport(), s = r.summary;
-    var aoa = [];
-    aoa.push([tr("Mera Personal Hisaab") + " — " + monthName(r.monthKey + "-01")]);
-    aoa.push(["Easy Khata · " + fmtDateLong(todayLocal()) + " · " + r.count]);
-    aoa.push([]);
-    personalReportSummaryRows(r).forEach(function (row) { aoa.push([row[0], row[1]]); });
-    aoa.push([]);
-    aoa.push([tr("Kahan kahan laga")]);
-    aoa.push([tr("Category"), tr("Kharcha"), "%"]);
-    s.byCategory.forEach(function (c) { aoa.push([tr(c.category), c.amount, c.sharePct]); });
-    aoa.push([]);
-    aoa.push([tr("Entries (filter ke sath)") + " — " + r.count]);
-    aoa.push([tr("Tareekh"), tr("Kharcha") + " / " + tr("Aamdani"), tr("Category"), tr("Kahan laga (note)"), "Rs"]);
+    // Columns: A Tareekh | B Kisam | C Category | D Note (wide) | E Rs.
+    // Summary label A:D merged, raqam E mein — saari raqmein aik column mein.
+    var aoa = [], merges = [], rowH = [];
+    function push(row, h) { aoa.push(row); rowH.push(h ? { hpt: h } : null); return aoa.length - 1; }
+    function mergeRow(i) { merges.push({ s: { r: i, c: 0 }, e: { r: i, c: 4 } }); }
+    var titleRow = push([tr("Mera Personal Hisaab") + " — " + monthName(r.monthKey + "-01")], 32); mergeRow(titleRow);
+    var subRow = push(["Easy Khata · " + fmtDateLong(todayLocal()) + " · " + r.count + " " + tr("Entries (filter ke sath)")], 20); mergeRow(subRow);
+    push([], 8);
+    var secSum = push([tr("Dashboard") + " — " + monthName(r.monthKey + "-01")], 24); mergeRow(secSum);
+    var sumHead = push([tr("Dashboard"), "", "", "", "Rs"], 22);
+    merges.push({ s: { r: sumHead, c: 0 }, e: { r: sumHead, c: 3 } });
+    var sumFirst = aoa.length;
+    var sumRows = personalReportSummaryRows(r);
+    sumRows.forEach(function (row) {
+      var label = row[0];
+      if (label === tr("Budget baqi") && s.budget > 0) label += "  (" + s.budgetPct + "%)";
+      var i = push([label, "", "", "", row[1]], 20);
+      merges.push({ s: { r: i, c: 0 }, e: { r: i, c: 3 } });
+    });
+    var sumLast = aoa.length - 1;
+    push([], 8);
+    var secCat = -1, catHead = -1, catFirst = -1, catLast = -1;
+    if (s.byCategory.length) {
+      secCat = push([tr("Kahan kahan laga")], 24); mergeRow(secCat);
+      catHead = push([tr("Category"), "", "", tr("Kharcha"), "%"], 22);
+      merges.push({ s: { r: catHead, c: 0 }, e: { r: catHead, c: 2 } });
+      catFirst = aoa.length;
+      s.byCategory.forEach(function (c) {
+        var i = push([tr(c.category), "", "", c.amount, c.sharePct], 20);
+        merges.push({ s: { r: i, c: 0 }, e: { r: i, c: 2 } });
+      });
+      catLast = aoa.length - 1;
+      push([], 8);
+    }
+    var secEnt = push([tr("Entries (filter ke sath)") + " — " + r.count], 24); mergeRow(secEnt);
+    var entHead = push([tr("Tareekh"), tr("Kharcha") + " / " + tr("Aamdani"), tr("Category"), tr("Kahan laga (note)"), "Rs"], 22);
+    var entFirst = aoa.length;
     r.entries.forEach(function (e) {
       var inc = e.type === "income";
-      aoa.push([fmtDate(e.date), tr(inc ? "Aamdani" : "Kharcha"), tr(e.category || "Other"), e.note || "", (inc ? 1 : -1) * Math.round(Number(e.amount) || 0)]);
+      push([fmtDate(e.date), tr(inc ? "Aamdani" : "Kharcha"), tr(e.category || "Other"), e.note || "", (inc ? 1 : -1) * Math.round(Number(e.amount) || 0)], String(e.note || "").length > 42 ? 32 : 20);
     });
-    if (!r.entries.length) aoa.push([tr("Koi entry nahi hai.")]);
-    aoa.push(["Total", "", "", "", r.filteredNet]);
-    // v235 fix: sheet workbook mein append karna reh gaya tha — X.write
-    // "Workbook is empty" throw karta tha aur catch sirf error toast
-    // dikhata tha (CSV fallback sirf lib-load fail par tha). Ab append
-    // bhi hai aur koi bhi xlsx error aye to foran CSV fallback (BOM ke
-    // sath, Excel mein khul jata hai) — user ko error nahi milta.
+    var entLast = aoa.length - 1;
+    var emptyRow = -1;
+    if (!r.entries.length) { emptyRow = push([tr("Koi entry nahi hai.")], 20); mergeRow(emptyRow); }
+    var totalRow = push(["Total", "", "", "", r.filteredNet], 24);
+    merges.push({ s: { r: totalRow, c: 0 }, e: { r: totalRow, c: 3 } });
+    // v235: koi bhi xlsx error aye to foran CSV fallback (BOM ke sath,
+    // Excel mein khul jata hai) — user ko error toast nahi milta.
     function personalCsvFallback() {
       var csv = aoa.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
       downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), personalReportFileBase(r.monthKey) + ".csv");
@@ -12407,8 +12494,86 @@
     try {
       var wb = X.utils.book_new();
       var ws = X.utils.aoa_to_sheet(aoa);
-      ws["!cols"] = [{ wch: 34 }, { wch: 18 }, { wch: 20 }, { wch: 34 }, { wch: 16 }];
-      ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } }];
+      ws["!cols"] = [{ wch: 14 }, { wch: 17 }, { wch: 19 }, { wch: 36 }, { wch: 16 }];
+      ws["!merges"] = merges;
+      ws["!rows"] = rowH;
+      ws["!margins"] = { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 };
+      if (r.entries.length) ws["!autofilter"] = { ref: "A" + (entHead + 1) + ":E" + (entLast + 1) };
+      // Teal palette — app theme (XS navy wale purane exports se alag,
+      // personal module ka apna teal).
+      var TEAL = "FF00695C", TEAL2 = "FF26A69A", LIGHT = "FFE0F2F1", ZEBRA = "FFF1F5F9",
+        WHITE = "FFFFFFFF", INK = "FF0F172A", GREY = "FF64748B", RED = "FFDC2626",
+        GREEN = "FF16A34A", LINEC = "FFDCE3EA";
+      function fill(rgb) { return { patternType: "solid", fgColor: { rgb: rgb } }; }
+      function bord(top) {
+        var thin = { style: "thin", color: { rgb: LINEC } };
+        return { left: thin, right: thin, bottom: thin, top: top || thin };
+      }
+      function styleRange(row, c0, c1, style, numFmt) {
+        for (var c = c0; c <= c1; c++) xCell(ws, "ABCDE"[c] + (row + 1), style, c === c1 ? numFmt : undefined);
+      }
+      function headStyle(center) {
+        return { font: { bold: true, sz: 11, color: { rgb: WHITE } }, fill: fill(TEAL),
+          alignment: { horizontal: center ? "center" : "left", vertical: "center" }, border: bord() };
+      }
+      function sectionStyle() {
+        return { font: { bold: true, sz: 12.5, color: { rgb: TEAL } }, fill: fill(LIGHT),
+          alignment: { horizontal: "left", vertical: "center" } };
+      }
+      // Title banner + subtitle (merged, poori width rang).
+      styleRange(titleRow, 0, 4, { font: { bold: true, sz: 16, color: { rgb: WHITE } }, fill: fill(TEAL), alignment: { horizontal: "left", vertical: "center" } });
+      styleRange(subRow, 0, 4, { font: { sz: 10, color: { rgb: TEAL } }, fill: fill(LIGHT), alignment: { horizontal: "left", vertical: "center" } });
+      // Summary section + header + rows (Safe band teal / negative red).
+      styleRange(secSum, 0, 4, sectionStyle());
+      styleRange(sumHead, 0, 3, headStyle(false));
+      xCell(ws, "E" + (sumHead + 1), headStyle(true));
+      for (var i = sumFirst; i <= sumLast; i++) {
+        var last = i === sumLast, zebra = (i - sumFirst) % 2 === 1;
+        var lab = last
+          ? { font: { bold: true, sz: 12, color: { rgb: WHITE } }, fill: fill(s.safe < 0 ? RED : TEAL), alignment: { horizontal: "left", vertical: "center" }, border: bord() }
+          : { font: { sz: 11, color: { rgb: INK } }, fill: zebra ? fill(ZEBRA) : undefined, alignment: { horizontal: "left", vertical: "center" }, border: bord() };
+        var val = last
+          ? { font: { bold: true, sz: 12, color: { rgb: WHITE } }, fill: fill(s.safe < 0 ? RED : TEAL), alignment: { horizontal: "right", vertical: "center" }, border: bord() }
+          : { font: { bold: true, sz: 11, color: { rgb: INK } }, fill: zebra ? fill(ZEBRA) : undefined, alignment: { horizontal: "right", vertical: "center" }, border: bord() };
+        styleRange(i, 0, 3, lab);
+        xCell(ws, "E" + (i + 1), val, "#,##0");
+      }
+      // Category table.
+      if (secCat >= 0) {
+        styleRange(secCat, 0, 4, sectionStyle());
+        styleRange(catHead, 0, 2, headStyle(false));
+        xCell(ws, "D" + (catHead + 1), headStyle(true));
+        xCell(ws, "E" + (catHead + 1), headStyle(true));
+        for (var j = catFirst; j <= catLast; j++) {
+          var zb = (j - catFirst) % 2 === 1;
+          var base = { font: { sz: 11, color: { rgb: INK } }, fill: zb ? fill(ZEBRA) : undefined, alignment: { horizontal: "left", vertical: "center" }, border: bord() };
+          styleRange(j, 0, 2, base);
+          xCell(ws, "D" + (j + 1), { font: { bold: true, sz: 11, color: { rgb: RED } }, fill: zb ? fill(ZEBRA) : undefined, alignment: { horizontal: "right", vertical: "center" }, border: bord() }, "#,##0");
+          xCell(ws, "E" + (j + 1), { font: { sz: 11, color: { rgb: GREY } }, fill: zb ? fill(ZEBRA) : undefined, alignment: { horizontal: "center", vertical: "center" }, border: bord() }, '0"%"');
+        }
+      }
+      // Entries table — kisam + raqam rang mein, zebra, note wrap.
+      styleRange(secEnt, 0, 4, sectionStyle());
+      for (var c = 0; c < 5; c++) xCell(ws, "ABCDE"[c] + (entHead + 1), headStyle(c === 4));
+      r.entries.forEach(function (e, k) {
+        var row = entFirst + k, inc = e.type === "income", zb2 = k % 2 === 1;
+        var colr = inc ? GREEN : RED;
+        function ds(font, align) {
+          return { font: font, fill: zb2 ? fill(ZEBRA) : undefined, alignment: align, border: bord() };
+        }
+        xCell(ws, "A" + (row + 1), ds({ sz: 11, color: { rgb: GREY } }, { horizontal: "left", vertical: "center" }));
+        xCell(ws, "B" + (row + 1), ds({ bold: true, sz: 11, color: { rgb: colr } }, { horizontal: "left", vertical: "center" }));
+        xCell(ws, "C" + (row + 1), ds({ sz: 11, color: { rgb: INK } }, { horizontal: "left", vertical: "center", wrapText: true }));
+        xCell(ws, "D" + (row + 1), ds({ sz: 11, color: { rgb: INK } }, { horizontal: "left", vertical: "center", wrapText: true }));
+        xCell(ws, "E" + (row + 1), ds({ bold: true, sz: 11, color: { rgb: colr } }, { horizontal: "right", vertical: "center" }), "#,##0");
+      });
+      if (emptyRow >= 0) {
+        styleRange(emptyRow, 0, 4, { font: { italic: true, sz: 11, color: { rgb: GREY } }, alignment: { horizontal: "left", vertical: "center" } });
+      }
+      // Total band — upar medium border, light fill.
+      var totBord = bord({ style: "medium", color: { rgb: TEAL } });
+      styleRange(totalRow, 0, 3, { font: { bold: true, sz: 11.5, color: { rgb: INK } }, fill: fill(LIGHT), alignment: { horizontal: "left", vertical: "center" }, border: totBord });
+      xCell(ws, "E" + (totalRow + 1), { font: { bold: true, sz: 11.5, color: { rgb: r.filteredNet < 0 ? RED : TEAL } }, fill: fill(LIGHT), alignment: { horizontal: "right", vertical: "center" }, border: totBord }, "#,##0");
       X.utils.book_append_sheet(wb, ws, "Personal Hisaab");
       var bytes = X.write(wb, { bookType: "xlsx", type: "array", cellStyles: true });
       downloadBlob(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), personalReportFileBase(r.monthKey) + ".xlsx");
