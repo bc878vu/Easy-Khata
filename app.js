@@ -10525,6 +10525,7 @@
   "Phone par save hai — database sync baaki hai": "Saved on phone — database sync pending",
   "Database se sync ho raha hai…": "Syncing with database…",
   "Login karein to ye hisaab database mein save hoga.": "Log in to save this account in the database.",
+  "Mahine ka opening aur budget": "Month opening and budget",
   "Mahine ke shuru mein mere paas (Rs)": "I had at month start (Rs)",
   "Is mahine ka budget (Rs)": "This month's budget (Rs)",
   "Kharcha": "Expense", "Aamdani": "Income",
@@ -12059,8 +12060,8 @@
     if (bi && document.activeElement !== bi) bi.value = set.budget ? String(set.budget) : "";
     var dt = $("personalDate"); if (dt && !dt.value) dt.value = todayLocal();
     fillPersonalCategories();
-    function stat(label, val, cls) {
-      return '<div class="personal-stat"><span>' + esc(tr(label)) + '</span><strong class="' + (cls || "") + '">' + esc(fmtRs(val)) + '</strong></div>';
+    function stat(label, val, cls, hero) {
+      return '<div class="personal-stat' + (hero ? " personal-stat-hero" : "") + '"><span>' + esc(tr(label)) + '</span><strong class="' + (cls || "") + '">' + esc(fmtRs(val)) + '</strong></div>';
     }
     var html = '<div class="personal-grid">' +
       stat("Aaj ka kharcha", sum.todayExpense, sum.todayExpense > 0 ? "neg" : "") +
@@ -12068,7 +12069,7 @@
       stat("Is mahine kharcha", sum.expense, sum.expense > 0 ? "neg" : "") +
       stat("Shuru mein thay", sum.opening, "") +
       stat("Budget baqi", sum.budgetLeft, sum.budget > 0 && sum.budgetLeft < 0 ? "neg" : "pos") +
-      stat("Safe / bacha hua", sum.safe, sum.safe < 0 ? "neg" : "pos") +
+      stat("Safe / bacha hua", sum.safe, sum.safe < 0 ? "neg" : "pos", true) +
       '</div>';
     if (sum.budget > 0) {
       html += '<div class="budget-bar"><i style="width:' + Math.min(sum.budgetPct, 100) + '%" class="' + (sum.expense >= sum.budget ? "over" : sum.budgetPct >= 80 ? "warn" : "") + '"></i></div>' +
@@ -12077,6 +12078,9 @@
           : sum.budgetPct >= 80 ? '<p class="budget-alert warn">⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.</p>'
           : '<p class="budget-alert ok">Budget ke andar hain.</p>');
     }
+    var summaryEl = $("personalSummary");
+    if (summaryEl) summaryEl.innerHTML = html;
+    html = "";
     if (sum.byCategory.length) {
       html += '<p class="section-label personal-sec">' + esc(tr("Kahan kahan laga")) + '</p>' + sum.byCategory.map(function (c) {
         return '<div class="personal-cat-row"><span>' + esc(tr(c.category)) + '</span><span class="personal-cat-bar"><i style="width:' + c.sharePct + '%"></i></span><strong>' + esc(fmtRs(c.amount)) + ' · ' + c.sharePct + '%</strong></div>';
