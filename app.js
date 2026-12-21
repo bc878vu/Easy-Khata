@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v228";
+  var APP_VERSION = "v229";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -994,9 +994,10 @@
     if ($("monthlyView")) $("monthlyView").hidden = name !== "monthly";
     if ($("mapView")) $("mapView").hidden = name !== "map";
     if ($("businessView")) $("businessView").hidden = name !== "business"; // v174: Business module
+    if ($("personalView")) $("personalView").hidden = name !== "personal"; // v229: Personal module full page
     if ($("cardView")) $("cardView").hidden = name !== "card"; // v151: Khata Card view
     if ($("historyView")) $("historyView").hidden = name !== "history"; // v150
-    $("navKhata").classList.toggle("active", name === "khata" || name === "detail" || name === "history" || name === "card"); // v150: History bhi Khata tab ka hissa; v151: Card bhi
+    $("navKhata").classList.toggle("active", name === "khata" || name === "detail" || name === "history" || name === "card" || name === "personal"); // v150: History bhi Khata tab ka hissa; v151: Card bhi
     $("navMap").classList.toggle("active", name === "map");
     $("navAccount").classList.toggle("active", name === "account" || name === "admin" || name === "adminUser" || name === "hidden" || name === "backup" || name === "recurring" || name === "monthly" || name === "business");
     $("fabAdd").hidden = name !== "khata";
@@ -1009,6 +1010,7 @@
     if (name === "map") { refreshMap(); startMapPolling(); } // v140: har dafa taaza pins; v155: map khula ho to pins har 15s taaza
     else stopMapPolling(); // v155: map band ho to polling band
     if (name === "business") renderBusiness(); // v174: Business module — har dafa taaza (workspace switch bhi)
+    if (name === "personal") renderPersonal(); // v229: personal module har dafa taaza
     // v213: view badla ho to peeche jaane ka rasta yaad rakho (restore ya
     // programmatic nav par nahi — navNoPush / same view par nahi). Drawer aur
     // tool modal showView se pehle hi band ho chuke hain, is liye un ke level
@@ -11190,6 +11192,8 @@
   "Unit": "Unit",
   "Dukaan ka mukammal setup — products, stock aur hisaab, aik jagah.": "Complete shop setup — products, stock and accounts, in one place.",
   "Dashboard": "Dashboard",
+  "Talash karein (note ya category)": "Search (note or category)",
+  "Is filter se koi entry nahi mili.": "No entries match this filter.",
   "Products": "Products",
   "Stock": "Stock",
   "Setup": "Setup",
@@ -11479,7 +11483,7 @@
   // v124/v125: tool modals (Diary + Household + Due + Budget + Goal) — aik waqt
   // mein sirf aik khulta hai; app-dialog-overlay pattern (body.dialog-open =
   // background scroll band). dialog-open sirf tab hat-ta hai jab koi overlay khula na ho.
-  var TOOL_MODALS = ["diaryModal", "householdModal", "dueModal", "budgetModal", "goalModal", "personalModal"];
+  var TOOL_MODALS = ["diaryModal", "householdModal", "dueModal", "budgetModal", "goalModal"]; // v229: personal ab full module hai, modal nahi
   function openToolModal(id) {
     TOOL_MODALS.forEach(function (x) { var m = $(x); if (m && x !== id) m.hidden = true; });
     var m = $(id); if (!m) return;
@@ -11501,7 +11505,7 @@
   function jumpToDue() { renderDueSoon(); openToolModal("dueModal"); }
   function jumpToBudget() { renderBudget(); openToolModal("budgetModal"); }
   function jumpToGoal() { renderSavingsGoal(); openToolModal("goalModal"); }
-  function jumpToPersonal() { personalMonth = todayLocal().slice(0, 7); renderPersonal(); openToolModal("personalModal"); syncPersonalFromCloud(); } // v227: khulte hi database sync
+  function jumpToPersonal() { personalMonth = todayLocal().slice(0, 7); showPersonalTab("dash"); showView("personal"); syncPersonalFromCloud(); } // v229: full module page + database sync
 
   /* ---------- v208: first-time onboarding wizard ----------
      Naya user pehli dafa app khole to har feature ka chhota card, aik aik
@@ -12063,6 +12067,18 @@
     sel.innerHTML = cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(tr(c)) + '</option>'; }).join("");
     if (cats.indexOf(cur) !== -1) sel.value = cur;
   }
+  var personalTab = "dash"; // v229: module tabs
+  function showPersonalTab(name) {
+    personalTab = ["dash", "add", "history", "budget"].indexOf(name) !== -1 ? name : "dash";
+    [["dash", "personalTabDash"], ["add", "personalTabAdd"], ["history", "personalTabHistory"], ["budget", "personalTabBudget"]].forEach(function (p) {
+      var pane = $(p[1]); if (pane) pane.hidden = p[0] !== personalTab;
+    });
+    document.querySelectorAll("[data-personal-tab]").forEach(function (b) {
+      var on = b.getAttribute("data-personal-tab") === personalTab;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
   function renderPersonal() {
     var body = $("personalBody"); if (!body) return;
     if (!personalMonth) personalMonth = todayLocal().slice(0, 7);
@@ -12097,24 +12113,50 @@
       '</div>';
     var summaryEl = $("personalSummary");
     if (summaryEl) summaryEl.innerHTML = html;
-    html = "";
-    if (sum.byCategory.length) {
-      html += '<p class="section-label personal-sec">' + esc(tr("Kahan kahan laga")) + '</p>' + sum.byCategory.map(function (c) {
-        return '<div class="personal-cat-row"><span class="personal-cat-ico" aria-hidden="true">' + personalCatIcon(c.category) + '</span><span class="personal-cat-name">' + esc(tr(c.category)) + '</span><span class="personal-cat-bar"><i style="width:' + c.sharePct + '%"></i></span><strong>' + esc(fmtRs(c.amount)) + ' · ' + c.sharePct + '%</strong></div>';
-      }).join("");
+    // v229 Dashboard: kahan kahan laga
+    var catsEl = $("personalCats");
+    if (catsEl) {
+      catsEl.innerHTML = sum.byCategory.length
+        ? '<p class="section-label personal-sec">' + esc(tr("Kahan kahan laga")) + '</p>' + sum.byCategory.map(function (c) {
+            return '<div class="personal-cat-row"><span class="personal-cat-ico" aria-hidden="true">' + personalCatIcon(c.category) + '</span><span class="personal-cat-name">' + esc(tr(c.category)) + '</span><span class="personal-cat-bar"><i style="width:' + c.sharePct + '%"></i></span><strong>' + esc(fmtRs(c.amount)) + ' · ' + c.sharePct + '%</strong></div>';
+          }).join("")
+        : "";
     }
-    var list = data.entries.filter(function (e) { return String(e.date || "").slice(0, 7) === personalMonth; })
-      .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || String(b.created_at || "").localeCompare(String(a.created_at || "")); });
-    html += '<p class="section-label personal-sec">' + esc(monthName(personalMonth + "-01")) + '</p>';
-    if (!list.length) html += '<p class="empty">' + esc(tr("Is mahine koi personal entry nahi hai.")) + '</p>';
+    // v229 Budget tab: budget vs kharcha + safe equation
+    var budgetEl = $("personalBudgetBody");
+    if (budgetEl) {
+      budgetEl.innerHTML = '<div class="personal-hero' + (sum.safe < 0 ? " is-neg" : "") + '">' +
+        '<span class="personal-hero-label">🛡️ ' + esc(tr("Safe / bacha hua")) + '</span>' +
+        '<strong class="personal-hero-amt">' + esc(fmtRs(sum.safe)) + '</strong>' +
+        '<div class="personal-hero-eq">' + esc(tr("Shuru mein thay")) + ' ' + esc(fmtRs(sum.opening)) + ' + ' + esc(tr("Is mahine aamdani")) + ' ' + esc(fmtRs(sum.income)) + ' − ' + esc(tr("Is mahine kharcha")) + ' ' + esc(fmtRs(sum.expense)) + '</div>' +
+        budgetHtml + '</div>';
+    }
+    // v229 History: search + type/category filter
+    var fc = $("personalFilterCat");
+    if (fc) {
+      var curCat = fc.value;
+      var allCats = PERSONAL_EXP_CATS.concat(PERSONAL_INC_CATS.filter(function (c) { return PERSONAL_EXP_CATS.indexOf(c) === -1; }));
+      fc.innerHTML = '<option value="">' + esc(tr("Sab")) + '</option>' + allCats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(tr(c)) + '</option>'; }).join("");
+      fc.value = curCat;
+    }
+    var q = (($("personalSearch") && $("personalSearch").value) || "").trim().toLowerCase();
+    var fType = ($("personalFilterType") && $("personalFilterType").value) || "";
+    var fCat = fc ? fc.value : "";
+    var monthList = data.entries.filter(function (e) { return String(e.date || "").slice(0, 7) === personalMonth; });
+    var list = monthList.filter(function (e) {
+      if (fType && e.type !== fType) return false;
+      if (fCat && e.category !== fCat) return false;
+      if (q && (String(e.note || "") + " " + String(e.category || "")).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || String(b.created_at || "").localeCompare(String(a.created_at || "")); });
+    html = '<p class="section-label personal-sec">' + esc(monthName(personalMonth + "-01")) + '</p>';
+    if (!monthList.length) html += '<p class="empty">' + esc(tr("Is mahine koi personal entry nahi hai.")) + '</p>';
+    else if (!list.length) html += '<p class="empty">' + esc(tr("Is filter se koi entry nahi mili.")) + '</p>';
     else html += list.map(function (e) {
       var inc = e.type === "income";
       return '<div class="personal-row"><span class="personal-row-ico ' + (inc ? "is-inc" : "is-exp") + '" aria-hidden="true">' + personalCatIcon(e.category || "Other") + '</span><div class="personal-row-main"><div class="personal-row-title">' + esc(tr(e.category || "Other")) + (e.note ? ' <span class="personal-row-note">— ' + esc(e.note) + '</span>' : '') + '</div><div class="personal-row-sub">' + esc(fmtDate(e.date)) + '</div></div>' +
         '<strong class="personal-row-amt ' + (inc ? "pos" : "neg") + '">' + (inc ? "+ " : "− ") + esc(fmtRs(e.amount)) + '</strong>' +
         '<button class="personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="Delete">🗑</button></div>';
-        '<div class="diary-row-sub">' + esc(fmtDate(e.date)) + '</div>' +
-        '<strong class="diary-row-amt ' + (inc ? "pos" : "neg") + '">' + (inc ? "+ " : "− ") + esc(fmtRs(e.amount)) + '</strong>' +
-        '<button class="btn btn-ghost personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="Delete">🗑</button></div>';
     }).join("");
     body.innerHTML = html;
     renderPersonalSyncStatus();
@@ -13554,7 +13596,7 @@
   $("budgetJumpBtn").addEventListener("click", jumpToBudget);
   $("goalJumpBtn").addEventListener("click", jumpToGoal);
   $("personalJumpBtn").addEventListener("click", jumpToPersonal); // v226
-  ["household", "due", "budget", "goal", "personal"].forEach(function (k) {
+  ["household", "due", "budget", "goal"].forEach(function (k) { // v229: personal modal khatam, full module
     $(k + "CloseBtn").addEventListener("click", closeToolModals);
     $(k + "Modal").addEventListener("click", function (e) { if (e.target === $(k + "Modal")) closeToolModals(); });
   });
@@ -13589,6 +13631,14 @@
   $("personalSettingsBtn").addEventListener("click", savePersonalSettings);
   $("personalPrevBtn").addEventListener("click", function () { personalMonth = personalShiftMonth(personalMonth, -1); renderPersonal(); });
   $("personalNextBtn").addEventListener("click", function () { personalMonth = personalShiftMonth(personalMonth, 1); renderPersonal(); });
+  document.querySelectorAll("[data-personal-tab]").forEach(function (b) {
+    b.addEventListener("click", function () { showPersonalTab(b.getAttribute("data-personal-tab")); });
+  }); // v229 module tabs
+  $("personalBackBtn").addEventListener("click", function () { showView("khata"); });
+  ["personalSearch", "personalFilterType", "personalFilterCat"].forEach(function (id) {
+    $(id).addEventListener("input", renderPersonal);
+    $(id).addEventListener("change", renderPersonal);
+  }); // v229 history filter
   $("personalBody").addEventListener("click", function (e) {
     var b = e.target && e.target.closest ? e.target.closest("[data-personal-del]") : null;
     if (!b) return;

@@ -94,7 +94,7 @@ window.addEventListener("error", function (e) {
     </div>
     <!-- v139: version stamp — login screen par kaun sa version hai, yahi
          se pata chale (footer "Developed by Asad" mein version KABHI nahi). -->
-    <p id="authVersion" class="auth-version">v228</p>
+    <p id="authVersion" class="auth-version">v229</p>
   </div>
   <!-- Auth -->
   <section id="authBox" class="card auth accent" hidden>
@@ -1004,6 +1004,60 @@ window.addEventListener("error", function (e) {
         <p class="muted" data-i18n="Business data is device par mehfooz hai — offline bhi kaam karta hai. Cloud sync agle hisse mein aayega.">Business data is device par mehfooz hai — offline bhi kaam karta hai. Cloud sync agle hisse mein aayega.</p>
       </div>
     </section>
+    <!-- v229: Mera Personal Hisaab — proper full module (card/modal nahi). -->
+    <section id="personalView" hidden>
+      <div class="personal-head">
+        <button id="personalBackBtn" class="btn btn-ghost personal-back" type="button" data-i18n="← Wapas">← Wapas</button>
+        <div class="personal-head-text">
+          <h2 class="page-title"><span aria-hidden="true">🧾</span> <span data-i18n="Mera Personal Hisaab">Mera Personal Hisaab</span></h2>
+          <p class="muted" data-i18n="Aaj ka kharcha, mahine ki aamdani, budget aur bacha hua — sirf aap ka apna hisaab.">Aaj ka kharcha, mahine ki aamdani, budget aur bacha hua — sirf aap ka apna hisaab.</p>
+        </div>
+      </div>
+      <p id="personalSync" class="personal-sync" role="status"></p>
+      <div class="personal-month-row"><button id="personalPrevBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Pichhla mahina" data-i18n-aria="Pichhla mahina">‹</button><strong id="personalMonthLabel"></strong><button id="personalNextBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Agla mahina" data-i18n-aria="Agla mahina">›</button></div>
+      <div class="personal-tabs" role="tablist" aria-label="Mera Personal Hisaab">
+        <button id="personalTabDashBtn" type="button" class="personal-tab is-active" data-personal-tab="dash" role="tab" aria-selected="true"><span aria-hidden="true">📊</span> <span data-i18n="Dashboard">Dashboard</span></button>
+        <button id="personalTabAddBtn" type="button" class="personal-tab" data-personal-tab="add" role="tab" aria-selected="false"><span aria-hidden="true">＋</span> <span data-i18n="Entry add karein">Entry add karein</span></button>
+        <button id="personalTabHistoryBtn" type="button" class="personal-tab" data-personal-tab="history" role="tab" aria-selected="false"><span aria-hidden="true">🕐</span> <span data-i18n="History">History</span></button>
+        <button id="personalTabBudgetBtn" type="button" class="personal-tab" data-personal-tab="budget" role="tab" aria-selected="false"><span aria-hidden="true">💰</span> <span data-i18n="Budget">Budget</span></button>
+      </div>
+      <p id="personalMsg" class="msg" role="status"></p>
+      <div id="personalTabDash" class="personal-pane">
+        <div id="personalSummary"></div>
+        <div id="personalCats"></div>
+      </div>
+      <div id="personalTabAdd" class="personal-pane" hidden>
+        <div class="personal-form personal-form-add">
+          <input id="personalType" type="hidden" value="expense">
+          <div class="personal-seg personal-wide" role="group" aria-label="Kisam">
+            <button id="personalTypeExpense" class="personal-seg-btn is-on" type="button" data-personal-type="expense" aria-pressed="true"><span aria-hidden="true">↑</span> <span data-i18n="Kharcha">Kharcha</span></button>
+            <button id="personalTypeIncome" class="personal-seg-btn" type="button" data-personal-type="income" aria-pressed="false"><span aria-hidden="true">↓</span> <span data-i18n="Aamdani">Aamdani</span></button>
+          </div>
+          <label class="personal-wide personal-amount-label"><span data-i18n="Raqam (Rs)">Raqam (Rs)</span><span class="personal-amount-wrap"><span class="personal-rs" aria-hidden="true">Rs</span><input id="personalAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="500" autocomplete="off" data-lpignore="true"></span></label>
+          <label><span data-i18n="Category">Category</span><select id="personalCategory"></select></label>
+          <label><span data-i18n="Tareekh">Tareekh</span><input id="personalDate" type="date"></label>
+          <label class="personal-wide"><span data-i18n="Kahan laga (note)">Kahan laga (note)</span><input id="personalNote" type="text" maxlength="120" placeholder="e.g. Ghar ka rashan" autocomplete="off" data-lpignore="true"></label>
+          <button id="personalAddBtn" class="btn btn-primary personal-add-btn" type="button" data-i18n="Entry add karein">＋ Entry add karein</button>
+        </div>
+      </div>
+      <div id="personalTabHistory" class="personal-pane" hidden>
+        <div class="personal-filter-row">
+          <input id="personalSearch" type="search" data-i18n-ph="Talash karein (note ya category)" placeholder="Talash karein (note ya category)" autocomplete="off" data-lpignore="true">
+          <select id="personalFilterType" aria-label="Kisam"><option value="" data-i18n="Sab">Sab</option><option value="expense" data-i18n="Kharcha">Kharcha</option><option value="income" data-i18n="Aamdani">Aamdani</option></select>
+          <select id="personalFilterCat" aria-label="Category"></select>
+        </div>
+        <div id="personalBody"></div>
+      </div>
+      <div id="personalTabBudget" class="personal-pane" hidden>
+        <div id="personalBudgetBody"></div>
+        <div class="personal-form">
+          <label><span data-i18n="Mahine ke shuru mein mere paas (Rs)">Mahine ke shuru mein mere paas (Rs)</span><input id="personalOpening" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 5000" autocomplete="off" data-lpignore="true"></label>
+          <label><span data-i18n="Is mahine ka budget (Rs)">Is mahine ka budget (Rs)</span><input id="personalBudget" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20000" autocomplete="off" data-lpignore="true"></label>
+          <button id="personalSettingsBtn" class="btn btn-primary" type="button" data-i18n="Save">Save</button>
+        </div>
+        <p class="muted personal-note" data-i18n="Login ho to ye hisaab database mein save hota hai — sirf aap ka apna, dusra user nahi dekh sakta. Bina login phone par save hota hai.">Login ho to ye hisaab database mein save hota hai — sirf aap ka apna, dusra user nahi dekh sakta. Bina login phone par save hota hai.</p>
+      </div>
+    </section>
     <section id="notifView" hidden>
       <div class="card">
         <button id="notifBackBtn" class="btn btn-ghost" type="button" data-i18n="← Wapas">← Wapas</button>
@@ -1269,34 +1323,6 @@ window.addEventListener("error", function (e) {
 <div id="dueModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="dueModalTitle"><div class="tool-modal-head"><h2 id="dueModalTitle" data-i18n="due">⏰ Due-soon</h2><button id="dueCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="dueCard"><p class="muted" data-i18n="Aane wale 7 din mein due hone wale udhaar — aur overdue.">Aane wale 7 din mein due hone wale udhaar — aur overdue.</p><p id="dueMsg" class="msg" role="status"></p><div id="dueBody"></div></div></section></div>
 <div id="budgetModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle"><div class="tool-modal-head"><h2 id="budgetModalTitle" data-i18n="budget">💰 Monthly Budget</h2><button id="budgetCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="budgetCard"><p class="muted" data-i18n="Is mahine kitna kharch kar sakte hain — 80% par alert milega.">Is mahine kitna kharch kar sakte hain — 80% par alert milega.</p><div class="budget-set-row"><input id="budgetInput" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20000" data-i18n-ph="e.g. 20000" autocomplete="off" data-lpignore="true"><button id="budgetSaveBtn" class="btn btn-primary" type="button" data-i18n="Save">Save</button></div><p id="budgetMsg" class="msg" role="status"></p><div id="budgetBody"></div></div></section></div>
 <div id="goalModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle"><div class="tool-modal-head"><h2 id="goalModalTitle" data-i18n="goal">🎯 Bachat Goal</h2><button id="goalCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div><div id="goalCard"><p class="muted" data-i18n="Kuch khaas ke liye bachat karein — target set karein aur progress dekhein.">Kuch khaas ke liye bachat karein — target set karein aur progress dekhein.</p><div id="goalBody"></div><div class="goal-set-row"><input id="goalNameInput" type="text" placeholder="Goal ka naam (e.g. Bike)" data-i18n-ph="Goal ka naam (e.g. Bike)" autocomplete="off" data-lpignore="true"><input id="goalTargetInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Target (Rs)" data-i18n-ph="Target (Rs)" autocomplete="off" data-lpignore="true"><button id="goalSaveBtn" class="btn btn-soft" type="button" data-i18n="Goal Save">Goal Save</button></div><div class="goal-set-row"><input id="goalAddInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Bachat add karein (Rs)" data-i18n-ph="Bachat add karein (Rs)" autocomplete="off" data-lpignore="true"><button id="goalAddBtn" class="btn btn-primary" type="button" data-i18n="Add">Add</button></div><p id="goalMsg" class="msg" role="status"></p></div></section></div>
-<div id="personalModal" class="app-dialog-overlay" hidden><section class="app-dialog tool-dialog card personal-dialog" role="dialog" aria-modal="true" aria-labelledby="personalModalTitle"><div class="tool-modal-head"><h2 id="personalModalTitle" data-i18n="Mera Personal Hisaab">🧾 Mera Personal Hisaab</h2><button id="personalCloseBtn" class="icon-btn" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button></div>
-<p class="muted personal-intro" data-i18n="Aaj ka kharcha, mahine ki aamdani, budget aur bacha hua — sirf aap ka apna hisaab.">Aaj ka kharcha, mahine ki aamdani, budget aur bacha hua — sirf aap ka apna hisaab.</p>
-<p id="personalSync" class="personal-sync" role="status"></p>
-<div class="personal-month-row"><button id="personalPrevBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Pichhla mahina" data-i18n-aria="Pichhla mahina">‹</button><strong id="personalMonthLabel"></strong><button id="personalNextBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Agla mahina" data-i18n-aria="Agla mahina">›</button></div>
-<div id="personalSummary"></div>
-<div class="personal-form personal-form-add">
-<input id="personalType" type="hidden" value="expense">
-<div class="personal-seg personal-wide" role="group" aria-label="Kisam">
-<button id="personalTypeExpense" class="personal-seg-btn is-on" type="button" data-personal-type="expense" aria-pressed="true"><span aria-hidden="true">↑</span> <span data-i18n="Kharcha">Kharcha</span></button>
-<button id="personalTypeIncome" class="personal-seg-btn" type="button" data-personal-type="income" aria-pressed="false"><span aria-hidden="true">↓</span> <span data-i18n="Aamdani">Aamdani</span></button>
-</div>
-<label class="personal-wide personal-amount-label"><span data-i18n="Raqam (Rs)">Raqam (Rs)</span><span class="personal-amount-wrap"><span class="personal-rs" aria-hidden="true">Rs</span><input id="personalAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="500" autocomplete="off" data-lpignore="true"></span></label>
-<label><span data-i18n="Category">Category</span><select id="personalCategory"></select></label>
-<label><span data-i18n="Tareekh">Tareekh</span><input id="personalDate" type="date"></label>
-<label class="personal-wide"><span data-i18n="Kahan laga (note)">Kahan laga (note)</span><input id="personalNote" type="text" maxlength="120" placeholder="e.g. Ghar ka rashan" autocomplete="off" data-lpignore="true"></label>
-<button id="personalAddBtn" class="btn btn-primary personal-add-btn" type="button" data-i18n="Entry add karein">＋ Entry add karein</button>
-</div>
-<details class="personal-details"><summary data-i18n="Mahine ka opening aur budget">Mahine ka opening aur budget</summary>
-<div class="personal-form">
-<label><span data-i18n="Mahine ke shuru mein mere paas (Rs)">Mahine ke shuru mein mere paas (Rs)</span><input id="personalOpening" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 5000" autocomplete="off" data-lpignore="true"></label>
-<label><span data-i18n="Is mahine ka budget (Rs)">Is mahine ka budget (Rs)</span><input id="personalBudget" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20000" autocomplete="off" data-lpignore="true"></label>
-<button id="personalSettingsBtn" class="btn btn-soft" type="button" data-i18n="Save">Save</button>
-</div>
-</details>
-<p class="muted personal-note" data-i18n="Login ho to ye hisaab database mein save hota hai — sirf aap ka apna, dusra user nahi dekh sakta. Bina login phone par save hota hai.">Login ho to ye hisaab database mein save hota hai — sirf aap ka apna, dusra user nahi dekh sakta. Bina login phone par save hota hai.</p>
-<p id="personalMsg" class="msg" role="status"></p>
-<div id="personalBody"></div>
-</section></div>
 <!-- v180: record save success popup + auto-reminder popup -->
 <div id="saveSuccessOverlay" class="app-dialog-overlay" hidden><section class="app-dialog save-success-dialog card" role="dialog" aria-modal="true" aria-labelledby="saveSuccessTitle"><div class="save-success-check" aria-hidden="true">✓</div><h2 id="saveSuccessTitle" data-i18n="Record save ho gaya!">Record save ho gaya!</h2><p id="saveSuccessDetail" class="save-success-detail"></p><button id="saveSuccessOkBtn" class="btn btn-primary btn-block" type="button" data-i18n="Theek hai">Theek hai</button></section></div>
 <div id="autoRemindOverlay" class="app-dialog-overlay" hidden><section class="app-dialog save-success-dialog card" role="dialog" aria-modal="true" aria-labelledby="autoRemindTitle"><button id="autoRemindCloseBtn" class="icon-btn auto-remind-close" type="button" aria-label="Band karein" data-i18n-aria="Band karein">✕</button><div class="save-success-check remind-check" aria-hidden="true">🔔</div><h2 id="autoRemindTitle" data-i18n="Udhaar ki yaad-dihani">Udhaar ki yaad-dihani</h2><p class="muted" data-i18n="Ye hisaab abhi baaqi hai.">Ye hisaab abhi baaqi hai.</p><div id="autoRemindCounter" class="muted"></div><div id="autoRemindList" class="remind-list"></div><button id="autoRemindOkBtn" class="btn btn-primary btn-block" type="button" data-i18n="Theek hai">Theek hai</button></section></div>
