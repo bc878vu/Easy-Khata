@@ -94,7 +94,7 @@ window.addEventListener("error", function (e) {
     </div>
     <!-- v139: version stamp — login screen par kaun sa version hai, yahi
          se pata chale (footer "Developed by Asad" mein version KABHI nahi). -->
-    <p id="authVersion" class="auth-version">v232</p>
+    <p id="authVersion" class="auth-version">v233</p>
   </div>
   <!-- Auth -->
   <section id="authBox" class="card auth accent" hidden>
@@ -1039,6 +1039,11 @@ window.addEventListener("error", function (e) {
           <select id="personalFilterType" aria-label="Kisam"><option value="" data-i18n="Sab">Sab</option><option value="expense" data-i18n="Kharcha">Kharcha</option><option value="income" data-i18n="Aamdani">Aamdani</option></select>
           <select id="personalFilterCat" aria-label="Category"></select>
         </div>
+        <div class="personal-download-row">
+          <button id="personalDownloadPdfBtn" class="btn btn-soft personal-download-btn" type="button"><span aria-hidden="true">⬇</span> <span data-i18n="PDF download">PDF download</span></button>
+          <button id="personalDownloadXlsxBtn" class="btn btn-soft personal-download-btn" type="button"><span aria-hidden="true">⬇</span> <span data-i18n="Excel download">Excel download</span></button>
+        </div>
+        <p class="muted personal-download-note" data-i18n="Jo history mein dikh raha hai wahi download hoga (filter ke sath) — summary poore mahine ka hoga.">Jo history mein dikh raha hai wahi download hoga (filter ke sath) — summary poore mahine ka hoga.</p>
         <div id="personalBody"></div>
       </div>
       <div id="personalTabBudget" class="personal-pane" hidden>

@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v232";
+  var APP_VERSION = "v233";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10553,6 +10553,13 @@
   "Safe / bacha hua": "Safe / saved",
   "Kahan kahan laga": "Where it went",
   "Is mahine koi personal entry nahi hai.": "No personal entries this month.",
+  "PDF download": "Download PDF", "Excel download": "Download Excel",
+  "Jo history mein dikh raha hai wahi download hoga (filter ke sath) — summary poore mahine ka hoga.": "What you see in history is what downloads (with filters) — the summary is for the full month.",
+  "Mera Personal Hisaab": "My Personal Account",
+  "Mahine ka budget": "Monthly budget",
+  "Entries (filter ke sath)": "Entries (with filters)",
+  "Koi entry nahi hai.": "No entries.",
+  "Personal report download ho gaya.": "Personal report downloaded.",
   "Pichhla mahina": "Previous month", "Agla mahina": "Next month",
   "Entry add karein": "Add entry",
   "Salary": "Salary", "Business": "Business", "Udhaar wapas": "Loan returned", "Mobile": "Mobile", "Ghar": "Home",
@@ -12208,6 +12215,184 @@
     syncPersonalFromCloud(); // v227
   }
 
+
+  /* ---------- v233: Personal hisaab download (Boss: "Ye download b ho sky") ----------
+     History tab se PDF + Excel. Jo history mein dikh raha hai wahi
+     entries download hoti hain (search/type/category filter ke sath),
+     summary + category breakdown poore mahine ka. Empty month par bhi
+     report banti hai (zeros + no entries). Existing lazy jsPDF/xlsx
+     pattern reuse. */
+  // Pure report data (extraction-safe; personalMonthSummary par depend).
+  function personalReportData(entries, monthKey, todayStr, opening, budget, filters) {
+    var f = filters || {};
+    var q = String(f.q || "").trim().toLowerCase();
+    var sum = personalMonthSummary(entries, monthKey, todayStr, opening, budget);
+    var list = (entries || []).filter(function (e) {
+      if (!e || String(e.date || "").slice(0, 7) !== monthKey) return false;
+      if (f.type && e.type !== f.type) return false;
+      if (f.cat && e.category !== f.cat) return false;
+      if (q && (String(e.note || "") + " " + String(e.category || "")).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    }).slice().sort(function (a, b) {
+      return String(b.date).localeCompare(String(a.date)) || String(b.created_at || "").localeCompare(String(a.created_at || ""));
+    });
+    var fIncome = 0, fExpense = 0;
+    list.forEach(function (e) {
+      var amt = Math.round(Number(e.amount) || 0);
+      if (e.type === "income") fIncome += amt; else if (e.type === "expense") fExpense += amt;
+    });
+    return {
+      monthKey: monthKey, isCurrentMonth: String(todayStr || "").slice(0, 7) === monthKey,
+      summary: sum, entries: list, count: list.length,
+      filteredIncome: fIncome, filteredExpense: fExpense, filteredNet: fIncome - fExpense,
+      filtered: !!(q || f.type || f.cat)
+    };
+  }
+  function personalReportFileBase(monthKey) {
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var p = String(monthKey || "").split("-");
+    return "Mera_Personal_Hisaab_" + (months[Number(p[1]) - 1] || "Month") + "_" + (p[0] || "");
+  }
+  function currentPersonalReport() {
+    if (!personalMonth) personalMonth = todayLocal().slice(0, 7);
+    var data = loadPersonal();
+    var set = data.months[personalMonth] || {};
+    return personalReportData(data.entries, personalMonth, todayLocal(), set.opening, set.budget, {
+      q: ($("personalSearch") && $("personalSearch").value) || "",
+      type: ($("personalFilterType") && $("personalFilterType").value) || "",
+      cat: ($("personalFilterCat") && $("personalFilterCat").value) || ""
+    });
+  }
+  function personalReportSummaryRows(r) {
+    var s = r.summary, rows = [
+      [tr("Shuru mein thay"), s.opening],
+      [tr("Is mahine aamdani"), s.income],
+      [tr("Is mahine kharcha"), s.expense]
+    ];
+    if (r.isCurrentMonth) rows.push([tr("Aaj ka kharcha"), s.todayExpense]);
+    rows.push([tr("Mahine ka budget"), s.budget]);
+    rows.push([tr("Budget baqi"), s.budgetLeft]);
+    rows.push([tr("Safe / bacha hua"), s.safe]);
+    return rows;
+  }
+  async function downloadPersonalPdf() {
+    var PdfCtor = await ensureReportLib("jspdf");
+    if (!PdfCtor) { setPersonalMsg("PDF tayyar nahi ho saki. Internet check karke dobara try karein."); return; }
+    try {
+      var r = currentPersonalReport(), s = r.summary;
+      var doc = new PdfCtor({ unit: "pt", format: "a4" });
+      var base = pdfBase(doc), M = 40, R = 555;
+      // App teal theme header (existing navy band ki jagah apna teal).
+      doc.setFillColor(0, 105, 92); doc.rect(0, 0, 595, 64, "F");
+      doc.setFillColor(38, 166, 154); doc.rect(0, 64, 595, 3, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(18);
+      doc.text("EASY KHATA", M, 30);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+      doc.text(tr("Mera Personal Hisaab") + " — " + monthName(r.monthKey + "-01"), M, 50);
+      doc.setFontSize(10);
+      doc.text(fmtDateLong(todayLocal()), R, 30, { align: "right" });
+      doc.setTextColor(0, 0, 0);
+      var y = 92;
+      function need(h) { if (y + h > 775) { doc.addPage(); y = 52; } }
+      function section(title) {
+        need(34); y += 6;
+        doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(0, 105, 92);
+        doc.text(title, M, y); y += 8;
+        doc.setDrawColor(220, 226, 235); doc.line(M, y, R, y); y += 18;
+        doc.setTextColor(0, 0, 0);
+      }
+      function kv(label, val, bold, color) {
+        need(18);
+        doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42); doc.text(label, M, y);
+        if (color) doc.setTextColor(color[0], color[1], color[2]);
+        doc.text(fmtRs(val), R, y, { align: "right" });
+        doc.setTextColor(0, 0, 0); y += 17;
+      }
+      section(tr("Dashboard") + " — " + monthName(r.monthKey + "-01"));
+      personalReportSummaryRows(r).forEach(function (row, i, arr) {
+        kv(row[0], row[1], i === arr.length - 1, i === arr.length - 1 ? (s.safe < 0 ? [220, 38, 38] : [0, 105, 92]) : null);
+      });
+      if (s.byCategory.length) {
+        section(tr("Kahan kahan laga"));
+        s.byCategory.forEach(function (c) {
+          need(18);
+          doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+          doc.text(tr(c.category), M, y);
+          doc.text(fmtRs(c.amount) + "  (" + c.sharePct + "%)", R, y, { align: "right" });
+          y += 17;
+        });
+      }
+      section(tr("Entries (filter ke sath)") + " — " + r.count);
+      if (!r.entries.length) {
+        doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.setTextColor(100, 116, 139);
+        doc.text(tr("Koi entry nahi hai."), M, y); y += 17; doc.setTextColor(0, 0, 0);
+      } else {
+        r.entries.forEach(function (e) {
+          need(18);
+          var inc = e.type === "income";
+          doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
+          doc.setTextColor(100, 116, 139); doc.text(fmtDate(e.date), M, y);
+          doc.setTextColor(15, 23, 42);
+          var label = tr(inc ? "Aamdani" : "Kharcha") + " · " + tr(e.category || "Other") + (e.note ? " — " + e.note : "");
+          while (label.length > 4 && doc.getTextWidth(label) > 300) label = label.slice(0, -1);
+          doc.text(label, M + 72, y);
+          doc.setTextColor(inc ? 22 : 220, inc ? 163 : 38, inc ? 74 : 38);
+          doc.text((inc ? "+ " : "- ") + fmtRs(e.amount), R, y, { align: "right" });
+          doc.setTextColor(0, 0, 0); y += 16;
+        });
+        y += 4;
+        kv(tr("Is mahine aamdani"), r.filteredIncome, false, [22, 163, 74]);
+        kv(tr("Is mahine kharcha"), r.filteredExpense, false, [220, 38, 38]);
+        kv("Total", r.filteredNet, true, r.filteredNet < 0 ? [220, 38, 38] : [0, 105, 92]);
+      }
+      downloadBlob(doc.output("blob"), personalReportFileBase(r.monthKey) + ".pdf");
+      setPersonalMsg(tr("Personal report download ho gaya.") + " (" + r.count + ")");
+    } catch (e) {
+      setPersonalMsg("PDF nahi ban saka — dobara try karein.");
+    }
+  }
+  async function downloadPersonalXlsx() {
+    var r = currentPersonalReport(), s = r.summary;
+    var aoa = [];
+    aoa.push([tr("Mera Personal Hisaab") + " — " + monthName(r.monthKey + "-01")]);
+    aoa.push(["Easy Khata · " + fmtDateLong(todayLocal()) + " · " + r.count]);
+    aoa.push([]);
+    personalReportSummaryRows(r).forEach(function (row) { aoa.push([row[0], row[1]]); });
+    aoa.push([]);
+    aoa.push([tr("Kahan kahan laga")]);
+    aoa.push([tr("Category"), tr("Kharcha"), "%"]);
+    s.byCategory.forEach(function (c) { aoa.push([tr(c.category), c.amount, c.sharePct]); });
+    aoa.push([]);
+    aoa.push([tr("Entries (filter ke sath)") + " — " + r.count]);
+    aoa.push([tr("Tareekh"), tr("Kharcha") + " / " + tr("Aamdani"), tr("Category"), tr("Kahan laga (note)"), "Rs"]);
+    r.entries.forEach(function (e) {
+      var inc = e.type === "income";
+      aoa.push([fmtDate(e.date), tr(inc ? "Aamdani" : "Kharcha"), tr(e.category || "Other"), e.note || "", (inc ? 1 : -1) * Math.round(Number(e.amount) || 0)]);
+    });
+    if (!r.entries.length) aoa.push([tr("Koi entry nahi hai.")]);
+    aoa.push(["Total", "", "", "", r.filteredNet]);
+    var X = await ensureReportLib("xlsx");
+    if (!X) { // Excel lib na mile to CSV (Excel mein khul jata hai)
+      var csv = aoa.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
+      downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), personalReportFileBase(r.monthKey) + ".csv");
+      setPersonalMsg(tr("Personal report download ho gaya.") + " (CSV, " + r.count + ")");
+      return;
+    }
+    try {
+      var wb = X.utils.book_new();
+      var ws = X.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = [{ wch: 34 }, { wch: 18 }, { wch: 20 }, { wch: 34 }, { wch: 16 }];
+      ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } }];
+      var bytes = X.write(wb, { bookType: "xlsx", type: "array", cellStyles: true });
+      downloadBlob(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), personalReportFileBase(r.monthKey) + ".xlsx");
+      setPersonalMsg(tr("Personal report download ho gaya.") + " (" + r.count + ")");
+    } catch (e) {
+      setPersonalMsg("Excel nahi ban saka — dobara try karein.");
+    }
+  }
+
   /* ---------- v232: Personal auto-link doston ke ledger se (Boss order) ----------
      Cash asal mein jo jaib se gaya/aaya wahi personal mein: maine diye =
      kharcha, mujhe mile = aamdani. Split mein sirf "Aap ne diye" wali
@@ -13793,6 +13978,8 @@
   ["personalTypeExpense", "personalTypeIncome"].forEach(function (id) {
     $(id).addEventListener("click", function () { setPersonalType($(id).getAttribute("data-personal-type")); });
   }); // v228 segmented toggle
+  $("personalDownloadPdfBtn").addEventListener("click", downloadPersonalPdf); // v233
+  $("personalDownloadXlsxBtn").addEventListener("click", downloadPersonalXlsx); // v233
   $("personalAddBtn").addEventListener("click", addPersonalEntry);
   $("personalSettingsBtn").addEventListener("click", savePersonalSettings);
   $("personalAutoLink").addEventListener("change", function () { // v232 toggle
