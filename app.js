@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v236";
+  var APP_VERSION = "v237";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -12668,10 +12668,12 @@
     return data;
   }
   function personalLinkAllowed() {
+    // v237: Business workspace (Boss ka Power House dost-ledger) bhi
+    // personal autolink hoga — asal use-case yahi hai. Sirf Dukaan/shop
+    // mode exclude hai: wahan customers ki sales/udhaar personal
+    // income/expense nahi banni chahiye.
     if (typeof dukaanMode !== "undefined" && dukaanMode) return false; // shop mode: customers ka hisaab personal nahi
-    if (guestMode) return true;
-    var active = (workspaces || []).filter(function (w) { return w.id === currentWorkspaceId; })[0];
-    return !(active && active.type === "business"); // business workspace exclude
+    return true; // guest, personal aur business workspace sab allowed
   }
   function personalSaveAndSync(data) {
     if (!savePersonalStore(data)) return false;
