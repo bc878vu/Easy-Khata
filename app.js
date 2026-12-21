@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v234";
+  var APP_VERSION = "v235";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -7778,7 +7778,7 @@
     reportLibLoading[kind] = new Promise(function (resolve) {
       var s = document.createElement("script");
       s.src = lib.url; s.setAttribute("integrity", lib.integrity); s.setAttribute("crossorigin", "anonymous"); s.async = true;
-      s.onload = function () { resolve(lib.global()); };
+      s.onload = function () { var g = lib.global(); if (!g) reportLibLoading[kind] = null; resolve(g); };
       s.onerror = function () { reportLibLoading[kind] = null; resolve(null); };
       document.head.appendChild(s);
     });
@@ -12392,23 +12392,29 @@
     });
     if (!r.entries.length) aoa.push([tr("Koi entry nahi hai.")]);
     aoa.push(["Total", "", "", "", r.filteredNet]);
-    var X = await ensureReportLib("xlsx");
-    if (!X) { // Excel lib na mile to CSV (Excel mein khul jata hai)
+    // v235 fix: sheet workbook mein append karna reh gaya tha — X.write
+    // "Workbook is empty" throw karta tha aur catch sirf error toast
+    // dikhata tha (CSV fallback sirf lib-load fail par tha). Ab append
+    // bhi hai aur koi bhi xlsx error aye to foran CSV fallback (BOM ke
+    // sath, Excel mein khul jata hai) — user ko error nahi milta.
+    function personalCsvFallback() {
       var csv = aoa.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
       downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), personalReportFileBase(r.monthKey) + ".csv");
       setPersonalMsg(tr("Personal report download ho gaya.") + " (CSV)");
-      return;
     }
+    var X = await ensureReportLib("xlsx");
+    if (!X) { personalCsvFallback(); return; }
     try {
       var wb = X.utils.book_new();
       var ws = X.utils.aoa_to_sheet(aoa);
       ws["!cols"] = [{ wch: 34 }, { wch: 18 }, { wch: 20 }, { wch: 34 }, { wch: 16 }];
       ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } }];
+      X.utils.book_append_sheet(wb, ws, "Personal Hisaab");
       var bytes = X.write(wb, { bookType: "xlsx", type: "array", cellStyles: true });
       downloadBlob(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), personalReportFileBase(r.monthKey) + ".xlsx");
       setPersonalMsg(tr("Personal report download ho gaya."));
     } catch (e) {
-      setPersonalMsg(tr("Excel nahi ban saka — dobara try karein."));
+      personalCsvFallback();
     }
   }
 
