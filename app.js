@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v224";
+  var APP_VERSION = "v225";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10424,6 +10424,11 @@
   "Apna len-den asaani se darj karein": "Record your transactions easily",
   "Naya record": "New record",
   "Raqam (Rs)": "Amount (Rs)",
+  "Aap ne diye (Rs)": "You paid (Rs)",
+  "Aap ne diye": "You paid",
+  "Kull khana: ": "Total meal: ",
+  "ko aap ko dene hain": "owes you",
+  "ko aap ne dene hain": "you owe",
   "Dost ka naam": "Friend's name",
   "Kis ke saath?": "With whom?",
   "Kisam": "Type",
@@ -12274,34 +12279,36 @@
     $("txnForm").scrollIntoView({ behavior: "smooth", block: "center" });
   }
   /* ---------- group split (split equally) ---------- */
-  // v180: multi-payer split — pure hisaab (paisa/minor units, extraction-safe).
-  // totalMinor: kull bill (paisa). paidMinors: har selected dost ne kitne diye
-  // (paisa, order = ids order). Returns { nets, myPaidMinor, myShareMinor, error }.
+  // v225: multi-payer split — pure hisaab (paisa/minor units, extraction-safe).
+  // myPaidMinor: MAINE kitne diye (main "Aap ne diye" box). paidMinors: har
+  // selected dost ne kitne diye (paisa, order = ids order).
+  // KULL bill = mere diye + doston ke diye — pehle main box ko kull bill
+  // samjha jata tha, is liye "maine 200, dost ne 30" par hissa 100 aur
+  // udhaar 70 ban jata tha (sahi: kull 230, hissa 115, udhaar 85).
   // nets[i] = { paidMinor, shareMinor, netMinor } — net > 0: dost ko mujhe
   // dene hain, net < 0: mujhe dost ko dene hain, 0: barabar (koi record nahi).
   // Baaqi rupay (total % people) aakhri dost ke hisse mein — pehle wala rule.
-  function splitMealNets(totalMinor, paidMinors) {
-    // v209: hissa poore rupay mein — total aur diye hue pehle rupay mein
-    // badlo, phir baanto; wapas paisa (x100) mein do taake baaki code waisa hi chale.
-    var totalRs = Math.round(totalMinor / 100);
+  function splitMealNets(myPaidMinor, paidMinors) {
+    // v209: hissa poore rupay mein — diye hue pehle rupay mein badlo,
+    // phir baanto; wapas paisa (x100) mein do taake baaki code waisa hi chale.
+    var myPaid = Math.round(myPaidMinor / 100);
     var paidRs = paidMinors.map(function (m) { return Math.round(m / 100); });
     var n = paidRs.length;
     var people = n + 1;
-    var share = Math.floor(totalRs / people);
-    var remainder = totalRs - share * people;
     var paidSum = 0;
     var i;
     for (i = 0; i < n; i++) paidSum += paidRs[i];
-    var myPaid = totalRs - paidSum;
-    if (myPaid < 0) return { nets: [], myPaidMinor: myPaid * 100, myShareMinor: share * 100, error: "overpaid" };
+    var totalRs = myPaid + paidSum;
+    if (myPaid < 0 || totalRs <= 0) return { nets: [], myPaidMinor: myPaid * 100, myShareMinor: 0, totalMinor: totalRs * 100, error: "badtotal" };
+    var share = Math.floor(totalRs / people);
+    var remainder = totalRs - share * people;
     var nets = [];
     for (i = 0; i < n; i++) {
       var sh = share + (i === n - 1 ? remainder : 0);
       nets.push({ paidMinor: paidRs[i] * 100, shareMinor: sh * 100, netMinor: (sh - paidRs[i]) * 100 });
     }
-    return { nets: nets, myPaidMinor: myPaid * 100, myShareMinor: share * 100, error: "" };
+    return { nets: nets, myPaidMinor: myPaid * 100, myShareMinor: share * 100, totalMinor: totalRs * 100, error: "" };
   }
-  // Selected doston ke "diye" boxes parhi hui raqam (paisa). Khaali = 0.
   function splitPaidMinors() {
     var ids = selectedSplitIds();
     var out = [];
@@ -12313,15 +12320,15 @@
     }
     return out;
   }
-  // Paid boxes ki validation: "badpaid" | "overpaid" | "".
-  function splitPaidError(total) {
+  // Paid boxes ki validation: "badpaid" | "". v225: "overpaid" khatam —
+  // kull bill mere + doston ke diye se banta hai, dost ke diye kull se
+  // zyada ho hi nahi sakte.
+  function splitPaidError() {
     var ids = selectedSplitIds();
     for (var i = 0; i < ids.length; i++) {
       var inp = document.querySelector('#splitList input[data-split-paid="' + ids[i] + '"]');
       var v = inp ? parseFloat(inp.value) : 0;
-      if (!v) continue;
-      if (v < 0) return "badpaid"; // v209: decimal chalta hai — gol kar diya jata hai
-      if (v > total) return "overpaid";
+      if (v && v < 0) return "badpaid";
     }
     return "";
   }
@@ -12354,28 +12361,31 @@
     return ids;
   }
   function updateSplitHint() {
-    var total = roundRs(parseFloat($("txnAmount").value) || 0); // v209: hint bhi poore rupay mein
+    var myPaid = roundRs(parseFloat($("txnAmount").value) || 0); // v225: main box = aap ne diye
     var ids = selectedSplitIds();
     if (!ids.length) { $("splitHint").textContent = tr("Pehle dost chunein, phir raqam likhein."); return; }
-    if (!total || total <= 0) { $("splitHint").textContent = ids.length + " dost chune — ab kull raqam likhein."; return; }
-    var people = ids.length + 1; // friends + you — your share counts too
-    var share = Math.floor(total / people);
-    // Last friend gets the leftover rupees so the split adds up to the total exactly.
-    var remainder = total - share * people;
-    var extra = remainder > 0 ? " · aakhri dost ko " + fmtRs(share + remainder) + " (baaqi rupay)" : "";
     var paidMinors = splitPaidMinors();
-    var paidSumMinor = 0; paidMinors.forEach(function (m) { paidSumMinor += m; });
-    var paidTotal = moneyFromMinor(paidSumMinor);
-    var paidPart = "";
-    if (paidTotal > 0) {
-      var myPaid = total - paidTotal;
-      paidPart = " · " + tr("Doston ne diye: ") + fmtRs(paidTotal) + " · " + tr("Aap ne diye: ") + fmtRs(myPaid);
-    }
-    $("splitHint").textContent = tr("Har aik ka hissa: ") + fmtRs(share) + " (" + ids.length + " " + tr("dost") + " + " + tr("aap") + " · " + tr("kull") + " " + fmtRs(total) + " · " + tr("aap ka hissa") + " " + fmtRs(share) + ")" + extra + paidPart;
+    var calc = splitMealNets(moneyToMinor(myPaid), paidMinors);
+    if (calc.error) { $("splitHint").textContent = tr("Aap ne diye") + " + " + tr("Doston ne diye: ") + "— " + tr("Raqam 0 se zyada likhein."); return; }
+    var total = moneyFromMinor(calc.totalMinor);
+    var share = moneyFromMinor(calc.myShareMinor);
+    var parts = [tr("Kull khana: ") + fmtRs(total) + " (" + tr("Aap ne diye: ") + fmtRs(myPaid) + ")"];
+    parts.push(tr("Har aik ka hissa: ") + fmtRs(share));
+    ids.forEach(function (id, idx) {
+      var net = moneyFromMinor(calc.nets[idx].netMinor);
+      var nm = profileName(id);
+      if (net > 0) parts.push(nm + " " + tr("ko aap ko dene hain") + " " + fmtRs(net));
+      else if (net < 0) parts.push(nm + " " + tr("ko aap ne dene hain") + " " + fmtRs(-net));
+    });
+    $("splitHint").textContent = parts.join(" · ");
   }
   function setSplitMode(on) {
     splitMode = on;
     $("txnSplit").checked = on;
+    // v225: split mein main box "Aap ne diye" hai, kull bill nahi — label
+    // saaf likho taake 200 (mere) + 30 (dost) = kull 230 khud ban jaye.
+    var amtLabel = document.querySelector('label[for="txnAmount"]');
+    if (amtLabel) amtLabel.textContent = on ? tr("Aap ne diye (Rs)") : tr("Raqam (Rs)");
     $("txnPersonRow").hidden = on;
     $("txnDirRow").hidden = on;
     $("splitBox").hidden = !on;
@@ -12389,14 +12399,12 @@
   function guestAddSplitTxns(amount, note, date, category, btn) { // v113: category flows in
     var ids = selectedSplitIds();
     if (!ids.length) { setTxnMsg("Baantne ke liye kam se kam aik dost chunein.", false); return; }
-    var perr = splitPaidError(amount);
+    var perr = splitPaidError();
     if (perr === "badpaid") { setTxnMsg("Diye hue paisay 0 se zyada likhein.", false); return; }
-    if (perr === "overpaid") { setTxnMsg("Doston ke diye hue paisay kull raqam se zyada hain.", false); return; }
     var me = myId();
-    var totalMinor = moneyToMinor(amount);
-    if (totalMinor < ids.length + 1) { setTxnMsg("Raqam baantne ke liye bohat choti hai.", false); return; }
-    var calc = splitMealNets(totalMinor, splitPaidMinors());
-    if (calc.error) { setTxnMsg("Doston ke diye hue paisay kull raqam se zyada hain.", false); return; }
+    var calc = splitMealNets(moneyToMinor(amount), splitPaidMinors()); // v225: amount = aap ne diye
+    if (calc.error) { setTxnMsg("Raqam 0 se zyada likhein.", false); return; }
+    var totalMinor = calc.totalMinor;
     var saved = 0;
     ids.forEach(function (id, idx) {
       var net = calc.nets[idx].netMinor;
@@ -12418,19 +12426,17 @@
       return;
     }
     setTxnMsg(saved + " records save ho gaye (barabar baant diye)!" + (saved < ids.length ? " " + (ids.length - saved) + " dost ka hissa barabar tha." : ""), true);
-    confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(amount)));
+    confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(moneyFromMinor(totalMinor))));
   }
   function addSplitTxns(amount, note, date, category, btn) { // v113: category flows in
     var ids = selectedSplitIds();
     if (!ids.length) { setTxnMsg("Baantne ke liye kam se kam aik dost chunein.", false); return; }
-    var perr = splitPaidError(amount);
+    var perr = splitPaidError();
     if (perr === "badpaid") { setTxnMsg("Diye hue paisay 0 se zyada likhein.", false); return; }
-    if (perr === "overpaid") { setTxnMsg("Doston ke diye hue paisay kull raqam se zyada hain.", false); return; }
     var me = myId();
-    var totalMinor = moneyToMinor(amount);
-    if (totalMinor < ids.length + 1) { setTxnMsg("Raqam baantne ke liye bohat choti hai.", false); return; }
-    var calc = splitMealNets(totalMinor, splitPaidMinors());
-    if (calc.error) { setTxnMsg("Doston ke diye hue paisay kull raqam se zyada hain.", false); return; }
+    var calc = splitMealNets(moneyToMinor(amount), splitPaidMinors()); // v225: amount = aap ne diye
+    if (calc.error) { setTxnMsg("Raqam 0 se zyada likhein.", false); return; }
+    var totalMinor = calc.totalMinor;
     var jobs = [];
     ids.forEach(function (id, idx) {
       var net = calc.nets[idx];
@@ -12457,7 +12463,7 @@
     renderAll();
     resetTxnForm();
     setTxnMsg(jobs.length + " records save ho gaye (barabar baant diye)!", true);
-    confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(amount)));
+    confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(moneyFromMinor(totalMinor))));
     if (btn) btn.disabled = false;
     var done = 0, failed = 0, i = 0, offlineSaved = false;
     function next() {
@@ -12590,7 +12596,10 @@
     var dueDate = $("txnDueDate").value || null; // v113
     var photo = txnPhotoDataUrl || null; // v113
     if (!splitMode && !person) { setTxnMsg("Pehle dost chunein.", false); return; }
-    if (!amount || amount <= 0) { setTxnMsg("Raqam 0 se zyada likhein.", false); return; }
+    // v225: split mein "Aap ne diye" khaali/0 ho sakta hai (dost ne sab
+    // diya ho); kull 0 ho to split saver khud rok deta hai.
+    if (splitMode && isNaN(amount)) amount = 0;
+    if (isNaN(amount) || amount < 0 || (!splitMode && amount <= 0)) { setTxnMsg("Raqam 0 se zyada likhein.", false); return; }
     if (amount > 10000000) { setTxnMsg("Raqam zyada se zyada Rs 10,000,000 ho sakti hai.", false); return; }
     if (note.length > 500) { setTxnMsg("Note zyada se zyada 500 harf ka ho sakta hai.", false); return; }
     amount = roundRs(amount); // v209: decimal ho to poora rupee bana do — paisa kabhi save nahi
