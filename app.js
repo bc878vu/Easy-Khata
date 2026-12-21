@@ -159,7 +159,7 @@
     return !!ADMIN_EMAIL && session && session.user && session.user.email === ADMIN_EMAIL;
   }
   function myName() {
-    if (guestMode) return guestMeName || "Aap";
+    if (guestMode) return guestMeName || tr("Aap");
     if (!session || !session.user) return "";
     var m = session.user.user_metadata || {};
     return m.full_name || session.user.email || "";
@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v240";
+  var APP_VERSION = "v241";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -376,7 +376,7 @@
   var GUEST_KEY = "easykhata_guest_v1";
   var guestMode = false;
   var guestMeId = "";
-  var guestMeName = "Aap";
+  var guestMeName = tr("Aap");
   function loadGuestStore() {
     try {
       var raw = window.localStorage.getItem(GUEST_KEY);
@@ -407,7 +407,7 @@
     var g = loadGuestStore();
     var hadMeId = !!(g && g.me && g.me.id);
     guestMeId = (g && g.me && g.me.id) || ("guest-" + newUuid());
-    guestMeName = (g && g.me && g.me.name) || "Aap";
+    guestMeName = (g && g.me && g.me.name) || tr("Aap");
     profiles = [{ id: guestMeId, name: guestMeName, email: "", phone: "" }];
     // v71 PRIVACY PURGE: guest ka har apna record us se jura hota hai
     // (payer ya receiver = guest me). Jo record dono taraf se guest se na
@@ -488,7 +488,7 @@
       return true;
     } catch (e) {
       try { console.error("Easy Khata: offline queue could not be saved", e); } catch (e2) {}
-      setTxnMsg("Phone mein jagah kam hai. Kuch space khaali karke dobara try karein.", false);
+      setTxnMsg(tr("Phone mein jagah kam hai. Kuch space khaali karke dobara try karein."), false);
       renderOffline();
       return false;
     }
@@ -568,7 +568,7 @@
     // promise pehle hi resolve ho chuka) — overlay band kiye baghair.
     if(appDialogCurrent){var prev=appDialogCurrent;appDialogCurrent=null;cancel.removeEventListener("click",prev.onCancel);ok.removeEventListener("click",prev.onOk);overlay.removeEventListener("click",prev.onBackdrop);document.removeEventListener("keydown",prev.onKey);if(prev.onInput)input.removeEventListener("input",prev.onInput);}
     title.textContent=opts.title||"Easy Khata";body.textContent=String(message||"");input.hidden=opts.mode!=="prompt";input.value=opts.value==null?"":String(opts.value);input.placeholder=opts.placeholder||"";input.type=opts.inputType||"text";input.classList.toggle("pin-masked",!!opts.masked);input.inputMode=opts.inputmode||"";input.maxLength=opts.maxlength?opts.maxlength:524288;
-    input.autocomplete=opts.autocomplete||"off";cancel.hidden=opts.mode==="notice";cancel.textContent=opts.cancelText||"Cancel";ok.textContent=opts.okText||(opts.mode==="notice"?"OK":opts.mode==="prompt"?"Save":"Continue");overlay.hidden=false;document.body.classList.add("dialog-open");backPush({kind:"appDialog"});var settled=false; // v213: back par dialog band ho (cancel)
+    input.autocomplete=opts.autocomplete||"off";cancel.hidden=opts.mode==="notice";cancel.textContent=opts.cancelText||tr("Cancel");ok.textContent=opts.okText||(opts.mode==="notice"?tr("OK"):opts.mode==="prompt"?tr("Save"):tr("Continue"));overlay.hidden=false;document.body.classList.add("dialog-open");backPush({kind:"appDialog"});var settled=false; // v213: back par dialog band ho (cancel)
     function teardown(){if(!appDialogCurrent)return;var cur=appDialogCurrent;appDialogCurrent=null;cancel.removeEventListener("click",cur.onCancel);ok.removeEventListener("click",cur.onOk);overlay.removeEventListener("click",cur.onBackdrop);document.removeEventListener("keydown",cur.onKey);if(cur.onInput)input.removeEventListener("input",cur.onInput);}
     function finish(value){if(settled)return;settled=true;backRemoveKind("appDialog");overlay.hidden=true;document.body.classList.remove("dialog-open");teardown();resolve(value);}
     function onCancel(){finish(opts.mode==="prompt"?null:false);}
@@ -579,7 +579,7 @@
     if(opts.autoSubmitLength&&opts.mode==="prompt"){onInput=function(){if((input.value||"").length>=opts.autoSubmitLength)onOk();};input.addEventListener("input",onInput);}
     appDialogCurrent={onOk:onOk,onCancel:onCancel,onBackdrop:onBackdrop,onKey:onKey,onInput:onInput};
     cancel.addEventListener("click",onCancel);ok.addEventListener("click",onOk);overlay.addEventListener("click",onBackdrop);document.addEventListener("keydown",onKey);setTimeout(function(){(opts.mode==="prompt"?input:ok).focus();},30);});}
-  function appConfirm(message,opts){return appDialog(message,Object.assign({mode:"confirm",title:"Confirm action"},opts||{}));}
+  function appConfirm(message,opts){return appDialog(message,Object.assign({mode:"confirm",title:tr("Confirm action")},opts||{}));}
   // v240 (Boss order 21 Dec 19:39: "koi b km Krny SE double confirmation
   // lazmi ho"): har DELETE / destructive kaam par DO-step confirmation —
   // pehle aam confirm, phir "Pakka delete? Wapis nahi ayega" wala doosra
@@ -596,20 +596,20 @@
     opts = opts || {};
     var second = secondMessage || tr("Pakka delete karein? Ye wapis nahi ayega.");
     return doubleConfirmSteps(function (step) {
-      if (step === 1) return appDialog(message, Object.assign({}, opts, { mode: "confirm", title: opts.title || "Confirm action", stayOpen: true }));
+      if (step === 1) return appDialog(message, Object.assign({}, opts, { mode: "confirm", title: opts.title || tr("Confirm action"), stayOpen: true }));
       return appDialog(second, Object.assign({}, opts, { mode: "confirm", title: tr("Pakka delete karein?"), okText: tr("Haan, pakka delete karein"), cancelText: opts.cancelText || tr("Wapas") }));
     }, 1, 2);
   }
-  function appPrompt(message,value,opts){return appDialog(message,Object.assign({mode:"prompt",title:"Enter details",value:value},opts||{}));}
+  function appPrompt(message,value,opts){return appDialog(message,Object.assign({mode:"prompt",title:tr("Enter details"),value:value},opts||{}));}
 
   function profileName(id) {
     for (var i = 0; i < profiles.length; i++) {
-      if (profiles[i].id === id) return profiles[i].name || profiles[i].email || "Unknown";
+      if (profiles[i].id === id) return profiles[i].name || profiles[i].email || tr("Unknown");
     }
     for (var j = 0; j < myContacts.length; j++) {
-      if (myContacts[j].id === id) return myContacts[j].name || "Unknown";
+      if (myContacts[j].id === id) return myContacts[j].name || tr("Unknown");
     }
-    return id === myId() ? myName() : "Naam nahi mila";
+    return id === myId() ? myName() : tr("Naam nahi mila");
   }
 
   function partyNameMarkup(id) {
@@ -623,15 +623,15 @@
       }
     }
     if (!name && id === myId()) name = myName();
-    return name ? esc(name) : '<button class="btn-danger" type="button" data-missing-name="' + esc(id) + '">Naam set karein</button>';
+    return name ? esc(name) : '<button class="btn-danger" type="button" data-missing-name="' + esc(id) + tr('">Naam set karein</button>');
   }
   async function saveMissingPartyName(id) {
     if (!id || !myId()) return;
-    var name = await appPrompt("Is record mein is shakhs ka asal naam likhein:", "", {title:"Contact name"});
+    var name = await appPrompt(tr("Is record mein is shakhs ka asal naam likhein:"), "", {title:tr("Contact name")});
     if (name === null) return;
     name = name.trim();
-    if (!name) { setTxnMsg("Naam khali nahi ho sakta.", false); return; }
-    if (name.length > 80) { setTxnMsg("Naam 80 haroof se chhota rakhein.", false); return; }
+    if (!name) { setTxnMsg(tr("Naam khali nahi ho sakta."), false); return; }
+    if (name.length > 80) { setTxnMsg(tr("Naam 80 haroof se chhota rakhein."), false); return; }
     // v154: per-workspace row — naya UUID + linked_profile_id (party id).
     // id = party id wali purani design doosri workspace mein 409 deti thi
     // (khata_contacts.id PRIMARY KEY — wohi bug jo Add-friend mein tha).
@@ -641,7 +641,7 @@
       myContacts.push(contact);
       saveGuestStore();
       renderAll();
-      setTxnMsg("Naam save ho gaya — ab har record mein yehi naam nazar aayega.", true);
+      setTxnMsg(tr("Naam save ho gaya — ab har record mein yehi naam nazar aayega."), true);
       return;
     }
     function applyName() {
@@ -649,13 +649,13 @@
       myContacts.push(contact);
       saveCache();
       renderAll();
-      setTxnMsg("Naam save ho gaya — ab har record mein yehi naam nazar aayega.", true);
+      setTxnMsg(tr("Naam save ho gaya — ab har record mein yehi naam nazar aayega."), true);
     }
     sb("khata_contacts", { method: "POST", prefer: "return=minimal", body: { id: contact.id, owner_id: myId(), workspace_id: currentWorkspaceId, name: name, phone: null, linked_profile_id: id } })
       .then(function (res) {
-        if (!res.ok) { setTxnMsg("Naam save nahi hua. Dobara try karein.", false); return; }
+        if (!res.ok) { setTxnMsg(tr("Naam save nahi hua. Dobara try karein."), false); return; }
         applyName();
-      }).catch(function () { setTxnMsg("Naam save nahi hua — internet check karein.", false); });
+      }).catch(function () { setTxnMsg(tr("Naam save nahi hua — internet check karein."), false); });
   }
   function initials(name) {
     var parts = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -707,7 +707,7 @@
           if (c.credit_limit != null && !isNaN(c.credit_limit)) exL.credit_limit = Number(c.credit_limit);
           exL.friend = true;
         } else {
-          map[linkId] = { name: c.name || "Unknown", phone: "", avatar_url: null, givenMinor: 0, takenMinor: 0, given: 0, taken: 0, net: 0, first: null, last: null, friend: true, credit_limit: (c.credit_limit == null ? null : Number(c.credit_limit)) };
+          map[linkId] = { name: c.name || tr("Unknown"), phone: "", avatar_url: null, givenMinor: 0, takenMinor: 0, given: 0, taken: 0, net: 0, first: null, last: null, friend: true, credit_limit: (c.credit_limit == null ? null : Number(c.credit_limit)) };
         }
         return;
       }
@@ -723,7 +723,7 @@
         ex.friend = true; // v147: contacts mein joda hua (Add-friend / rename)
         return;
       }
-      map[c.id] = { name: c.name || "Unknown", phone: c.phone || "", givenMinor: 0, takenMinor: 0, given: 0, taken: 0, net: 0, manual: true, first: null, last: null, credit_limit: (c.credit_limit == null ? null : Number(c.credit_limit)) }; // v115: dukaan credit limit
+      map[c.id] = { name: c.name || tr("Unknown"), phone: c.phone || "", givenMinor: 0, takenMinor: 0, given: 0, taken: 0, net: 0, manual: true, first: null, last: null, credit_limit: (c.credit_limit == null ? null : Number(c.credit_limit)) }; // v115: dukaan credit limit
     });
     function bump(p, d) {
       if (!d) return;
@@ -814,7 +814,7 @@
     if (!lockedCache) lockedCache = computeLockedIds();
     return !!lockedCache[t.id];
   }
-  var LOCK_MSG = "Ye record locked hai — settled history ko edit/delete nahi kar sakte.";
+  var LOCK_MSG = tr("Ye record locked hai — settled history ko edit/delete nahi kar sakte.");
 
   /* ---------- Bharosa Score (v151) ----------
      Sirf apne hisaab se — koi bahari rating nahi, koi andaza nahi, koi
@@ -827,7 +827,7 @@
        record abhi tak khula hai (ada nahi hua).
      - Due aane wali hai aur record khula hai: abhi faisla nahi — count nahi.
      Score = round(100 * onTime / (onTime + late)). Koi due history na ho
-     to score null — UI mein "Naya" dikhta hai, kabhi jhootha number nahi.
+     to score null — UI mein tr("Naya") dikhta hai, kabhi jhootha number nahi.
      otherId = null → mera apna score (saare dost); warna us dost ke saath
      mera hisaab (doosre ki poori history hum dekh hi nahi sakte — sirf
      apna hisaab us ke saath). */
@@ -902,7 +902,7 @@
     $("signupPhoneRow").hidden = authMode !== "signup";
     $("forgotRow").hidden = authMode !== "login";
     if ($("signupCommunityBox")) $("signupCommunityBox").hidden = authMode !== "signup";
-    $("authSubmitBtn").textContent = authMode === "signup" ? "Account banayein" : "Login karein";
+    $("authSubmitBtn").textContent = authMode === "signup" ? "Account banayein" : tr("Login karein");
     $("authPassword").setAttribute("autocomplete", authMode === "signup" ? "new-password" : "current-password");
     setAuthMsg("");
   }
@@ -919,7 +919,7 @@
     // (localStorage key) mehfooz rehta hai — sirf memory saaf hoti hai.
     guestMode = false;
     guestMeId = "";
-    guestMeName = "Aap";
+    guestMeName = tr("Aap");
     profiles = [];
     txns = [];
     myContacts = [];
@@ -1224,7 +1224,7 @@
     var pb = $("acctPushBtn"); if (pb) pb.hidden = guestMode; // Notifications sirf logged-in
     var nb = $("drawerNotifBtn"); if (nb) nb.hidden = guestMode; // v158: inbox bhi sirf logged-in
     renderLocRow(); // acctLocBtn: guest mein chhupa (v140 s9/s19 boot contract)
-    renderPinLockMenu(); // PIN label + "Abhi lock karein" visibility
+    renderPinLockMenu(); // PIN label + tr("Abhi lock karein") visibility
     renderInstallBtn(); // install prompt aaya ho to dikhao
     renderAcctLang(); // Language row ki value
     updatePushToggleLabel(); // Notifications label (On/Blocked/On karein)
@@ -1248,23 +1248,23 @@
     // Show the server's real reason — a generic line had hidden the real error (2026-11-05).
     var raw = res.body && (res.body.msg || res.body.message || res.body.error_description || res.body.error);
     var m = typeof raw === "string" ? raw : "";
-    if (/invalid login/i.test(m)) return "Email ya password ghalat hai.";
-    if (/already registered|already exists/i.test(m)) return "Is email par account pehle se hai — login karein.";
-    if (/email not confirmed/i.test(m)) return "Email confirm nahi hui — inbox mein confirmation link check karein, phir login karein.";
-    if (/only request this after|too many requests|rate limit/i.test(m) || res.status === 429) return "Thori der ruk kar dobara try karein.";
-    if (/sending.*(mail|email)|confirmation.*(mail|email)|smtp/i.test(m)) return "Confirmation email bhejne mein masla hua — thori der baad dobara try karein.";
-    if (/password/i.test(m) && /short|least|8/i.test(m)) return "Password kam se kam 8 harf ka ho.";
-    if (/email/i.test(m) && /invalid/i.test(m)) return "Sahi email likhein.";
+    if (/invalid login/i.test(m)) return tr("Email ya password ghalat hai.");
+    if (/already registered|already exists/i.test(m)) return tr("Is email par account pehle se hai — login karein.");
+    if (/email not confirmed/i.test(m)) return tr("Email confirm nahi hui — inbox mein confirmation link check karein, phir login karein.");
+    if (/only request this after|too many requests|rate limit/i.test(m) || res.status === 429) return tr("Thori der ruk kar dobara try karein.");
+    if (/sending.*(mail|email)|confirmation.*(mail|email)|smtp/i.test(m)) return tr("Confirmation email bhejne mein masla hua — thori der baad dobara try karein.");
+    if (/password/i.test(m) && /short|least|8/i.test(m)) return tr("Password kam se kam 8 harf ka ho.");
+    if (/email/i.test(m) && /invalid/i.test(m)) return tr("Sahi email likhein.");
     if (!m) { try { console.warn("EasyKhata auth error", res.status, res.body); } catch (e) {} }
-    return m || "Kuch ghalat ho gaya — dobara try karein.";
+    return m || tr("Kuch ghalat ho gaya — dobara try karein.");
   }
 
   // v137: timeout ko "internet nahi" mat kaho — request chal rahi thi, sirf
   // slow thi (0.15-1.21 KB/s par 12s mein poori nahi hoti thi). Sirf asal
   // timeout par "slow" likho; baaki errors par purana text waisa hi.
   function authNetErrText(err) {
-    if (err && err.message === "request-timeout") return "Internet slow hai — dobara koshish karein.";
-    return "Internet connection nahi mil raha. Dobara koshish karein.";
+    if (err && err.message === "request-timeout") return tr("Internet slow hai — dobara koshish karein.");
+    return tr("Internet connection nahi mil raha. Dobara koshish karein.");
   }
 
   // v139: login screen par "Internet check karein" — do ALAG checks, har
@@ -1300,17 +1300,17 @@
     if (!btn || !box) return;
     btn.disabled = true;
     box.hidden = false;
-    setNetCheckLine("netCheckApp", "App server: check ho raha hai…", null);
-    setNetCheckLine("netCheckSb", "Supabase server: check ho raha hai…", null);
+    setNetCheckLine("netCheckApp", tr("App server: check ho raha hai…"), null);
+    setNetCheckLine("netCheckSb", tr("Supabase server: check ho raha hai…"), null);
     var appUrl = window.location.origin + "/";
     var sbUrl = API + "/auth/v1/health";
     Promise.all([netCheckOne(appUrl, "App server"), netCheckOne(sbUrl, "Supabase server")]).then(function (rs) {
       if (btn) btn.disabled = false;
       rs.forEach(function (r) {
         var id = r.label === "App server" ? "netCheckApp" : "netCheckSb";
-        if (r.ok) setNetCheckLine(id, "✓ " + r.label + ": theek hai (" + r.secs + "s)", true);
-        else if (r.timeout) setNetCheckLine(id, "✗ " + r.label + ": waqt par jawab nahi mila (slow/timeout)", false);
-        else setNetCheckLine(id, "✗ " + r.label + ": nahi mil raha", false);
+        if (r.ok) setNetCheckLine(id, "✓ " + r.label + tr(": theek hai (") + r.secs + "s)", true);
+        else if (r.timeout) setNetCheckLine(id, "✗ " + r.label + tr(": waqt par jawab nahi mila (slow/timeout)"), false);
+        else setNetCheckLine(id, "✗ " + r.label + tr(": nahi mil raha"), false);
       });
     });
   }
@@ -1696,7 +1696,7 @@
     } catch (e) { return false; }
   }
   function locMarkerIcon(name, avatarUrl, online) {
-    var nm = String(name || "Dost");
+    var nm = String(name || tr("Dost"));
     var initial = (nm.trim().charAt(0) || "D").toUpperCase();
     var hue = 0;
     for (var i = 0; i < nm.length; i++) hue = (hue * 31 + nm.charCodeAt(i)) % 360;
@@ -1728,9 +1728,9 @@
   // r.address); logged-in rows mein profiles se (profileById).
   function mapUserPopupHtml(r, isGuest) {
     var p = (r && r.user_id) ? profileById(r.user_id) : null;
-    var nm = (p && p.name) || (r && r.name) || (r && r.display_name) || "Dost";
+    var nm = (p && p.name) || (r && r.name) || (r && r.display_name) || tr("Dost");
     var isSelf = !!(r && r.user_id && r.user_id === myId());
-    if (isSelf) nm += " • Aap";
+    if (isSelf) nm += tr(" • Aap");
     var role = (p && p.business_role) || (r && r.business_role);
     var addr = (p && p.address) || (r && r.address);
     var phone = (!isGuest && p && p.phone) || "";
@@ -2104,12 +2104,12 @@
   }
   function loadSignupCommunityDirectory(search) {
     var list=$("signupCommunityDirectory"); if(!list)return;
-    list.innerHTML='<p class="muted">Groups load ho rahe hain…</p>';
+    list.innerHTML=tr('<p class="muted">Groups load ho rahe hain…</p>');
     sb("rpc/khata_list_communities",{method:"POST",body:{p_search:search||""}}).then(function(res){
       if(!res.ok)throw new Error("directory");
       var rows=Array.isArray(res.body)?res.body:[];
       list.innerHTML="";
-      if(!rows.length){var empty=document.createElement("p");empty.className="community-empty";empty.textContent="Koi public group nahi mila. Aap apna group create kar sakte hain.";list.appendChild(empty);return;}
+      if(!rows.length){var empty=document.createElement("p");empty.className="community-empty";empty.textContent=tr("Koi public group nahi mila. Aap apna group create kar sakte hain.");list.appendChild(empty);return;}
       rows.forEach(function(w){
         var card=document.createElement("article");card.className="community-card";
         var title=document.createElement("strong");title.textContent=w.community_name;
@@ -2118,13 +2118,13 @@
         var pick=document.createElement("button");pick.type="button";pick.className="btn btn-primary community-join-pick";pick.textContent="Select group";
         pick.addEventListener("click",function(){
           saveSignupCommunityIntent("join",w.community_username);
-          $("signupCommunityChoice").textContent="Group select ho gaya: "+w.community_name+" (@"+w.community_username+"). Account banane ke baad password darj karke join request bhej dein.";
+          $("signupCommunityChoice").textContent=tr("Group select ho gaya: ")+w.community_name+" (@"+w.community_username+tr("). Account banane ke baad password darj karke join request bhej dein.");
           $("signupCommunityChoice").className="msg ok";
           $("signupCommunityChoice").className="msg ok";
         });
         card.appendChild(title);card.appendChild(handle);card.appendChild(meta);card.appendChild(pick);list.appendChild(card);
       });
-    }).catch(function(){list.innerHTML='<p class="community-empty">Group list nahi khul saki. Internet check karke dobara try karein.</p>';});
+    }).catch(function(){list.innerHTML=tr('<p class="community-empty">Group list nahi khul saki. Internet check karke dobara try karein.</p>');});
   }
 
   function afterAuth(res, isSignup) {
@@ -2135,7 +2135,7 @@
         if (isSignup) {
           try { window.localStorage.setItem(communityOnboardingKey(pendingUser.email), "1"); } catch(e) {}
         }
-        setAuthMsg("Account ban gaya! Email mein bheja gaya confirmation link khol kar account confirm karein, phir login karein. Us ke baad aap apna hisaab shuru kar sakte hain ya group bana/join kar sakte hain.", true);
+        setAuthMsg(tr("Account ban gaya! Email mein bheja gaya confirmation link khol kar account confirm karein, phir login karein. Us ke baad aap apna hisaab shuru kar sakte hain ya group bana/join kar sakte hain."), true);
         authMode = "login";
         renderAuthMode();
         return;
@@ -2144,7 +2144,7 @@
       return;
     }
     saveSession(res.body);
-    setAuthMsg("Ho gaya!", true);
+    setAuthMsg(tr("Ho gaya!"), true);
     ensureProfile().catch(function () {}).then(function () {
       showApp();
       loadAll();
@@ -2161,14 +2161,14 @@
     var password = $("authPassword").value;
     var name = $("authName").value.trim();
     var phone = $("authPhone").value.trim();
-    if (!email || !password) { setAuthMsg("Email aur password zaroori hain.", false); return; }
-    if (authMode === "signup" && !name) { setAuthMsg("Apna naam likhein.", false); return; }
-    if (authMode === "signup" && phone && !normPhone(phone)) { setAuthMsg("Sahi phone number likhein (example: 0300 1234567).", false); return; }
+    if (!email || !password) { setAuthMsg(tr("Email aur password zaroori hain."), false); return; }
+    if (authMode === "signup" && !name) { setAuthMsg(tr("Apna naam likhein."), false); return; }
+    if (authMode === "signup" && phone && !normPhone(phone)) { setAuthMsg(tr("Sahi phone number likhein (example: 0300 1234567)."), false); return; }
     // v79 (#7): server (Supabase Auth) ab kam se kam 8 harf mangta hai.
     // Sirf SIGNUP par 8 check karo — login par nahi, warna purane 6-7 harf
     // wale password se login band ho jayega (server login par length nahi
     // check karta, sirf signup/change par).
-    if (authMode === "signup" && password.length < 8) { setAuthMsg("Password kam se kam 8 harf ka ho.", false); return; }
+    if (authMode === "signup" && password.length < 8) { setAuthMsg(tr("Password kam se kam 8 harf ka ho."), false); return; }
     var btn = $("authSubmitBtn");
     var isSignup = authMode === "signup";
     if(isSignup){try{if(signupCommunityIntentMemory)window.localStorage.setItem(signupCommunityIntentKey(email),JSON.stringify(signupCommunityIntentMemory));var pendingIntent=window.localStorage.getItem(signupCommunityIntentKey(email));if(!pendingIntent)saveSignupCommunityIntent("join","");}catch(e){}}
@@ -2197,7 +2197,7 @@
       // Sirf login par, sirf aik dafa. NOTE: click handler event object bhejta
       // hai, is liye truthiness check NAHI — sirf isRetry === true rokta hai.
       if (err && err.message === "request-timeout" && !isSignup && isRetry !== true) {
-        setAuthMsg("Internet slow hai — dobara koshish ho rahi hai…", false);
+        setAuthMsg(tr("Internet slow hai — dobara koshish ho rahi hai…"), false);
         setTimeout(function () { doAuth(true); }, 2000);
         return;
       }
@@ -2206,7 +2206,7 @@
       // slow hai aur woh khud dobara try kare. Speed ka number NAHI likhte —
       // app speed napta nahi, sirf timeout janta hai.
       if (err && err.message === "request-timeout" && !isSignup && isRetry === true) {
-        setAuthMsg("Net bahut slow hai — login poora nahi ho saka. Speed behtar hote hi 'Login karein' dobara dabayein.", false);
+        setAuthMsg(tr("Net bahut slow hai — login poora nahi ho saka. Speed behtar hote hi 'Login karein' dobara dabayein."), false);
         return;
       }
       setAuthMsg(authNetErrText(err), false);
@@ -2246,14 +2246,14 @@
   }
   function doForgot() {
     var email = $("forgotEmail").value.trim();
-    if (!email) { setForgotMsg("Apna email likhein.", false); return; }
+    if (!email) { setForgotMsg(tr("Apna email likhein."), false); return; }
     var btn = $("forgotSendBtn");
     btn.disabled = true;
     authCall("/recover", { email: email, redirect_to: window.location.origin + "/" })
       .then(function (res) {
         if (btn) btn.disabled = false;
         if (!res.ok) { setForgotMsg(authErrorText(res), false); return; }
-        setForgotMsg("Reset link bhej diya — apna inbox (aur spam/junk bhi) check karein.", true);
+        setForgotMsg(tr("Reset link bhej diya — apna inbox (aur spam/junk bhi) check karein."), true);
       }).catch(function (err) {
         if (btn) btn.disabled = false;
         setForgotMsg(authNetErrText(err), false);
@@ -2277,7 +2277,7 @@
   function doChangePass() {
     var p1 = $("newPass1").value;
     var p2 = $("newPass2").value;
-    if (!p1 || p1.length < 8) { setPassMsg("Password kam se kam 8 harf ka ho.", false); return; }
+    if (!p1 || p1.length < 8) { setPassMsg(tr("Password kam se kam 8 harf ka ho."), false); return; }
     if (p1 !== p2) { setPassMsg("Dono password aik jaise hon.", false); return; }
     var btn = $("savePassBtn");
     btn.disabled = true;
@@ -2295,7 +2295,7 @@
   function doReset() {
     var p1 = $("resetPassword").value;
     var p2 = $("resetPassword2").value;
-    if (!p1 || p1.length < 8) { setResetMsg("Password kam se kam 8 harf ka ho.", false); return; }
+    if (!p1 || p1.length < 8) { setResetMsg(tr("Password kam se kam 8 harf ka ho."), false); return; }
     if (p1 !== p2) { setResetMsg("Dono password aik jaise hon.", false); return; }
     var btn = $("resetBtn");
     btn.disabled = true;
@@ -2306,7 +2306,7 @@
       $("resetPassword2").value = "";
       saveSession(null);
       showAuth();
-      setAuthMsg("Password badal gaya — naye password se login karein.", true);
+      setAuthMsg(tr("Password badal gaya — naye password se login karein."), true);
     }).catch(function (err) {
       if (btn) btn.disabled = false;
       setResetMsg(authNetErrText(err), false);
@@ -2457,7 +2457,7 @@
         html += cdItemHtml(node, sel.value);
       }
     });
-    menu.innerHTML = html || '<div class="cd-empty">Koi option nahi</div>';
+    menu.innerHTML = html || tr('<div class="cd-empty">Koi option nahi</div>');
   }
   function cdCloseAll() {
     document.querySelectorAll(".cd-menu").forEach(function (m) { m.hidden = true; });
@@ -2577,7 +2577,7 @@
     // ho kar poora switch fail ho jata tha.
     sb("rpc/khata_set_active_workspace",{method:"POST",body:{p_workspace_id:id}, timeoutMs: SLOW_TIMEOUT_MS}).then(function(res){
       $("workspaceSelect").disabled=false;
-      if(!res.ok){setTxnMsg("Group change nahi ho saka. Dobara koshish karein.",false);renderWorkspaceBar();return;}
+      if(!res.ok){setTxnMsg(tr("Group change nahi ho saka. Dobara koshish karein."),false);renderWorkspaceBar();return;}
       currentWorkspaceId=id;
       try { window.localStorage.setItem(ACTIVE_WS_KEY,id); } catch(e) {}
       // v136: pehle target workspace ka saved hisaab foran dikhao (cache-first),
@@ -2586,7 +2586,7 @@
       if (switchedCache) { applyCacheToState(switchedCache); renderWorkspaceBar(); renderAll(); renderNotifBadge(); }
       else { profiles=[];txns=[];myContacts=[];hiddenTxnIds={}; }
       teardownRealtime();loadAll();
-    }).catch(function(){$("workspaceSelect").disabled=false;renderWorkspaceBar();setTxnMsg("Group change nahi ho saka. Internet check karke dobara koshish karein.",false);});
+    }).catch(function(){$("workspaceSelect").disabled=false;renderWorkspaceBar();setTxnMsg(tr("Group change nahi ho saka. Internet check karke dobara koshish karein."),false);});
   }
   function createBusinessWorkspace(){ openCommunityModal("create"); }
   function openCommunityModal(tab){
@@ -2609,12 +2609,12 @@
     var el=$("communityMsg");el.textContent=msg;el.className="msg "+(ok?"success":"error");el.hidden=false;
   }
   function loadCommunityDirectory(search){
-    var list=$("communityDirectory");list.innerHTML='<p class="muted">Groups load ho rahe hain…</p>';
+    var list=$("communityDirectory");list.innerHTML=tr('<p class="muted">Groups load ho rahe hain…</p>');
     sb("rpc/khata_list_communities",{method:"POST",body:{p_search:search||""}}).then(function(res){
       if(!res.ok)throw new Error("directory");
       var rows=Array.isArray(res.body)?res.body:[];
       list.innerHTML="";
-      if(!rows.length){var empty=document.createElement("p");empty.className="community-empty";empty.textContent="Abhi koi public group nahi mila. Username se search karein.";list.appendChild(empty);return;}
+      if(!rows.length){var empty=document.createElement("p");empty.className="community-empty";empty.textContent=tr("Abhi koi public group nahi mila. Username se search karein.");list.appendChild(empty);return;}
       rows.forEach(function(w){
         var card=document.createElement("article");card.className="community-card";
         var title=document.createElement("strong");title.textContent=w.community_name;
@@ -2628,48 +2628,48 @@
         });
         card.appendChild(title);card.appendChild(handle);card.appendChild(meta);card.appendChild(btn);list.appendChild(card);
       });
-    }).catch(function(){list.innerHTML='<p class="community-empty">Group list load nahi hui. Internet check karein.</p>';});
+    }).catch(function(){list.innerHTML=tr('<p class="community-empty">Group list load nahi hui. Internet check karein.</p>');});
   }
   function submitCommunityCreate(){
     var name=$("newCommunityName").value.trim(),username=$("newCommunityUsername").value.trim().toLowerCase(),password=$("newCommunityPassword").value,description=$("newCommunityDescription").value.trim();
-    if(name.length<2||name.length>100){showCommunityMessage("Group name 2-100 characters ka hona chahiye.",false);return;}
+    if(name.length<2||name.length>100){showCommunityMessage(tr("Group name 2-100 characters ka hona chahiye."),false);return;}
     if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)){showCommunityMessage("Username 3-30 characters: a-z, 0-9, dot, underscore ya hyphen.",false);return;}
-    if(password.length<10){showCommunityMessage("Password kam az kam 10 characters ka rakhein.",false);return;}
+    if(password.length<10){showCommunityMessage(tr("Password kam az kam 10 characters ka rakhein."),false);return;}
     $("communityCreateSubmit").disabled=true;
     sb("rpc/khata_create_business_community",{method:"POST",body:{p_name:name,p_username:username,p_password:password,p_description:description}}).then(function(res){
       $("communityCreateSubmit").disabled=false;
-      if(!res.ok){showCommunityMessage((res.body&&res.body.message)||"Group create nahi hua. Username availability check karein.",false);return;}
+      if(!res.ok){showCommunityMessage((res.body&&res.body.message)||tr("Group create nahi hua. Username availability check karein."),false);return;}
       closeCommunityModal();$("newCommunityPassword").value="";currentWorkspaceId=(typeof res.body==="string"?res.body:(Array.isArray(res.body)?res.body[0]:res.body));
       if(currentWorkspaceId&&typeof currentWorkspaceId==="object")currentWorkspaceId=currentWorkspaceId.khata_create_business_community;
       teardownRealtime();loadAll();
       if(isAdmin()){
-        setAdminMsg("Group create ho gaya. Admin group list refresh ho rahi hai…",true);
+        setAdminMsg(tr("Group create ho gaya. Admin group list refresh ho rahi hai…"),true);
         loadAdminWorkspaceManagement();
       }
-    }).catch(function(){$("communityCreateSubmit").disabled=false;showCommunityMessage("Group create nahi hua. Internet check karein.",false);});
+    }).catch(function(){$("communityCreateSubmit").disabled=false;showCommunityMessage(tr("Group create nahi hua. Internet check karein."),false);});
   }
   function submitCommunityJoin(){
     var username=$("joinCommunityUsername").value.trim().toLowerCase(),password=$("joinCommunityPassword").value;
-    if(!username||!password){showCommunityMessage("Group username aur password dono likhein.",false);return;}
+    if(!username||!password){showCommunityMessage(tr("Group username aur password dono likhein."),false);return;}
     $("communityJoinSubmit").disabled=true;
     sb("rpc/khata_request_community_join",{method:"POST",body:{p_username:username,p_password:password}}).then(function(res){
       $("communityJoinSubmit").disabled=false;
-      if(!res.ok){showCommunityMessage((res.body&&res.body.message)||"Username ya password sahi nahi.",false);return;}
+      if(!res.ok){showCommunityMessage((res.body&&res.body.message)||tr("Username ya password sahi nahi."),false);return;}
       var status=Array.isArray(res.body)?res.body[0]:res.body;
       if(status&&typeof status==="object")status=status.khata_request_community_join;
       $("joinCommunityPassword").value="";
-      showCommunityMessage(status==="already_member"?"Aap pehle se is group ke member hain.":status==="pending"?"Request owner ko bhej di gayi hai. Approval ke baad group aapki list mein aa jayega.":"Join request submit ho gayi.",true);
-    }).catch(function(){$("communityJoinSubmit").disabled=false;showCommunityMessage("Request submit nahi hui. Internet check karein.",false);});
+      showCommunityMessage(status==="already_member"?tr("Aap pehle se is group ke member hain."):status==="pending"?tr("Request owner ko bhej di gayi hai. Approval ke baad group aapki list mein aa jayega."):tr("Join request submit ho gayi."),true);
+    }).catch(function(){$("communityJoinSubmit").disabled=false;showCommunityMessage(tr("Request submit nahi hui. Internet check karein."),false);});
   }
   function submitCommunityPassword(){
     var password=$("communitySetupPassword").value;
-    if(password.length<10){showCommunityMessage("Password kam az kam 10 characters ka hona chahiye.",false);return;}
+    if(password.length<10){showCommunityMessage(tr("Password kam az kam 10 characters ka hona chahiye."),false);return;}
     $("communitySetupSubmit").disabled=true;
     sb("rpc/khata_set_community_password",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_password:password,p_listed:true}}).then(function(res){
       $("communitySetupSubmit").disabled=false;
-      if(!res.ok){showCommunityMessage("Password save nahi hua. Sirf group owner change kar sakta hai.",false);return;}
+      if(!res.ok){showCommunityMessage(tr("Password save nahi hua. Sirf group owner change kar sakta hai."),false);return;}
       $("communitySetupPassword").value="";closeCommunityModal();loadAll();
-    }).catch(function(){$("communitySetupSubmit").disabled=false;showCommunityMessage("Password save nahi hua.",false);});
+    }).catch(function(){$("communitySetupSubmit").disabled=false;showCommunityMessage(tr("Password save nahi hua."),false);});
   }
   function manageWorkspaceMembers(){
     if(!currentWorkspaceId)return;
@@ -2701,13 +2701,13 @@
     var el=document.createElement("span");el.className="cm-role-chip role-"+r;el.textContent=label;return el;
   }
   function loadCommunityJoinRequests(){
-    var box=$("communityRequestsList");box.innerHTML='<p class="muted">Requests load ho rahi hain…</p>';
+    var box=$("communityRequestsList");box.innerHTML=tr('<p class="muted">Requests load ho rahi hain…</p>');
     var countEl=$("communityRequestsCount");if(countEl)countEl.textContent="";
     sb("rpc/khata_list_community_join_requests",{method:"POST",body:{p_workspace_id:currentWorkspaceId}}).then(function(res){
       if(!res.ok)throw new Error("requests");
       var rows=Array.isArray(res.body)?res.body:[];box.innerHTML="";
       if(countEl)countEl.textContent=rows.length?"("+rows.length+")":"";
-      if(!rows.length){var p=document.createElement("p");p.className="community-empty";p.textContent="Koi pending join request nahi.";box.appendChild(p);return;}
+      if(!rows.length){var p=document.createElement("p");p.className="community-empty";p.textContent=tr("Koi pending join request nahi.");box.appendChild(p);return;}
       rows.forEach(function(r){
         var card=document.createElement("article");card.className="community-request-card";
         var top=document.createElement("div");top.className="cm-member-top";
@@ -2720,20 +2720,20 @@
         var actions=document.createElement("div");actions.className="community-request-actions";
         [["Approve",true],["Reject",false]].forEach(function(pair){
           var b=document.createElement("button");b.type="button";b.className="btn "+(pair[1]?"btn-primary":"btn-neutral");b.textContent=pair[0];
-          b.addEventListener("click",function(){b.disabled=true;sb("rpc/khata_review_community_join_request",{method:"POST",body:{p_request_id:r.request_id,p_approve:pair[1]}}).then(function(out){if(!out.ok){b.disabled=false;setTxnMsg("Request update nahi hui.",false);return;}loadCommunityJoinRequests();loadWorkspaceMemberCards();});});
+          b.addEventListener("click",function(){b.disabled=true;sb("rpc/khata_review_community_join_request",{method:"POST",body:{p_request_id:r.request_id,p_approve:pair[1]}}).then(function(out){if(!out.ok){b.disabled=false;setTxnMsg(tr("Request update nahi hui."),false);return;}loadCommunityJoinRequests();loadWorkspaceMemberCards();});});
           actions.appendChild(b);
         });
         card.appendChild(top);card.appendChild(actions);box.appendChild(card);
       });
-    }).catch(function(){box.innerHTML='<p class="community-empty">Requests load nahi ho sakin.</p>';});
+    }).catch(function(){box.innerHTML=tr('<p class="community-empty">Requests load nahi ho sakin.</p>');});
   }
   function loadWorkspaceMemberCards(){
-    var box=$("workspaceMemberCards");box.innerHTML='<p class="muted">Members load ho rahe hain…</p>';
+    var box=$("workspaceMemberCards");box.innerHTML=tr('<p class="muted">Members load ho rahe hain…</p>');
     sb("khata_workspace_members?select=user_id,role,status,joined_at&workspace_id=eq."+encodeURIComponent(currentWorkspaceId)+"&status=in.(active,suspended)&order=joined_at.asc").then(function(res){
       if(!res.ok)throw new Error("members");
       lastMemberRows=Array.isArray(res.body)?res.body:[];
       renderWorkspaceMemberCards(lastMemberRows);
-    }).catch(function(){box.innerHTML='<p class="community-empty">Members load nahi ho sake.</p>';});
+    }).catch(function(){box.innerHTML=tr('<p class="community-empty">Members load nahi ho sake.</p>');});
   }
   function renderWorkspaceMemberCards(rows){
     var box=$("workspaceMemberCards");if(!box)return;box.innerHTML="";
@@ -2749,7 +2749,7 @@
     if(sub){var active=workspaces.filter(function(w){return w.id===currentWorkspaceId;})[0];if(active)sub.textContent=active.name+" · "+rows.length+" members";}
     if(!shown.length){
       var p=document.createElement("p");p.className="community-empty";
-      p.textContent=q?"Koi member nahi mila — search badal kar dekhein.":"Abhi koi member nahi.";
+      p.textContent=q?tr("Koi member nahi mila — search badal kar dekhein."):tr("Abhi koi member nahi.");
       box.appendChild(p);return;
     }
     var myRole=(workspaces.filter(function(w){return w.id===currentWorkspaceId;})[0]||{}).current_role;
@@ -2778,18 +2778,18 @@
         ["admin","accountant","staff","viewer"].forEach(function(r){var op=document.createElement("option");op.value=r;op.textContent=r.charAt(0).toUpperCase()+r.slice(1);roleSelect.appendChild(op);});
         roleSelect.value=m.role;
         var saveRole=document.createElement("button");saveRole.type="button";saveRole.className="btn btn-neutral";saveRole.textContent="Save role";
-        saveRole.addEventListener("click",function(){saveRole.disabled=true;sb("rpc/khata_set_workspace_member_role",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_role:roleSelect.value}}).then(function(out){saveRole.disabled=false;if(out.ok){setTxnMsg("Member role update ho gaya.",true);loadWorkspaceMemberCards();}else setTxnMsg("Role update nahi hua — owner/admin permission check karein.",false);});});
+        saveRole.addEventListener("click",function(){saveRole.disabled=true;sb("rpc/khata_set_workspace_member_role",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_role:roleSelect.value}}).then(function(out){saveRole.disabled=false;if(out.ok){setTxnMsg(tr("Member role update ho gaya."),true);loadWorkspaceMemberCards();}else setTxnMsg(tr("Role update nahi hua — owner/admin permission check karein."),false);});});
         var remove=document.createElement("button");remove.type="button";remove.className="btn btn-neutral";remove.textContent="Remove";
-        remove.addEventListener("click",async function(){if(!(await appConfirmDouble("Is member ka group access band karein? Purana hisaab mehfooz rahega.")))return;sb("rpc/khata_remove_workspace_member",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id}}).then(function(out){if(out.ok)loadWorkspaceMemberCards();else setTxnMsg("Member remove nahi hua.",false);});});
+        remove.addEventListener("click",async function(){if(!(await appConfirmDouble(tr("Is member ka group access band karein? Purana hisaab mehfooz rahega."))))return;sb("rpc/khata_remove_workspace_member",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id}}).then(function(out){if(out.ok)loadWorkspaceMemberCards();else setTxnMsg(tr("Member remove nahi hua."),false);});});
         // v96: Suspend/Restore — group admin (owner/admin) ke liye;
         // server: khata_set_workspace_member_status (admin owner/admin ko
         // chhu nahi sakta; last owner + platform-blocked mehfooz hain).
         var suspended=String(m.status||"").toLowerCase()==="suspended";
         var suspBtn=document.createElement("button");suspBtn.type="button";suspBtn.className="btn btn-neutral";suspBtn.textContent=suspended?"Restore":"Suspend";
         suspBtn.addEventListener("click",async function(){
-          if(!suspended&&!(await appConfirmDouble("Is member ko temporarily suspend karein? Un ka group access ruk jayega, purana hisaab mehfooz rahega.")))return;
+          if(!suspended&&!(await appConfirmDouble(tr("Is member ko temporarily suspend karein? Un ka group access ruk jayega, purana hisaab mehfooz rahega."))))return;
           suspBtn.disabled=true;
-          sb("rpc/khata_set_workspace_member_status",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_status:suspended?"active":"suspended"}}).then(function(out){suspBtn.disabled=false;if(out.ok){setTxnMsg(suspended?"Member restore ho gaya.":"Member suspend ho gaya.",true);loadWorkspaceMemberCards();}else setTxnMsg("Member update nahi hua — owner/admin permission check karein.",false);});
+          sb("rpc/khata_set_workspace_member_status",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_status:suspended?"active":"suspended"}}).then(function(out){suspBtn.disabled=false;if(out.ok){setTxnMsg(suspended?tr("Member restore ho gaya."):tr("Member suspend ho gaya."),true);loadWorkspaceMemberCards();}else setTxnMsg(tr("Member update nahi hua — owner/admin permission check karein."),false);});
         });
         actions.appendChild(roleSelect);cdAttach(roleSelect);actions.appendChild(saveRole);actions.appendChild(remove);actions.appendChild(suspBtn);card.appendChild(actions);
       }
@@ -2806,26 +2806,26 @@
   }
   function copyCommunityJoinLink(){
     var active=workspaces.filter(function(w){return w.id===currentWorkspaceId;})[0];
-    if(!active||active.type!=="business"||!active.community_username){setTxnMsg("Group username set nahi hai. Owner se setup complete karwayein.",false);return;}
+    if(!active||active.type!=="business"||!active.community_username){setTxnMsg(tr("Group username set nahi hai. Owner se setup complete karwayein."),false);return;}
     var link=window.location.origin+window.location.pathname+"?community="+encodeURIComponent(active.community_username);
-    copyText(link).then(function(){setTxnMsg("Group join link copy ho gaya. Link khol kar username aur password se join request bheji ja sakti hai.",true);})
+    copyText(link).then(function(){setTxnMsg(tr("Group join link copy ho gaya. Link khol kar username aur password se join request bheji ja sakti hai."),true);})
       .catch(function(){setTxnMsg("Group join link: "+link,true);});
   }
   function submitWorkspaceInvite(){
     if(!currentWorkspaceId||workspaceInviteBusy)return;
     var email=$("workspaceInviteEmail").value.trim(),role=$("workspaceInviteRole").value;
-    if(!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email)){setTxnMsg("Valid email address likhein.",false);return;}
+    if(!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email)){setTxnMsg(tr("Valid email address likhein."),false);return;}
     workspaceInviteBusy=true;$("workspaceInviteSubmit").disabled=true;
     sb("rpc/khata_create_workspace_invite",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_email:email,p_role:role}}).then(function(res){
       workspaceInviteBusy=false;$("workspaceInviteSubmit").disabled=false;
-      if(!res.ok||!res.body){setTxnMsg("Invite create nahi hua. Owner/admin permission check karein.",false);return;}
+      if(!res.ok||!res.body){setTxnMsg(tr("Invite create nahi hua. Owner/admin permission check karein."),false);return;}
       var token=typeof res.body==="string"?res.body:(Array.isArray(res.body)?res.body[0]:res.body);
       if(token&&typeof token==="object")token=token.khata_create_workspace_invite;
       var link=window.location.origin+window.location.pathname+"?invite="+encodeURIComponent(token);
-      copyText(link).then(function(){setTxnMsg("7 din valid invite link copy ho gaya. Isay "+email+" ko bhej dein.",true);})
+      copyText(link).then(function(){setTxnMsg(tr("7 din valid invite link copy ho gaya. Isay ")+email+tr(" ko bhej dein."),true);})
         .catch(function(){setTxnMsg("Invite bana. Link: "+link,true);});
       $("workspaceInviteEmail").value="";
-    }).catch(function(){workspaceInviteBusy=false;$("workspaceInviteSubmit").disabled=false;setTxnMsg("Invite create nahi hua.",false);});
+    }).catch(function(){workspaceInviteBusy=false;$("workspaceInviteSubmit").disabled=false;setTxnMsg(tr("Invite create nahi hua."),false);});
   }
   var inviteAccepting=false;
   function acceptInviteFromUrl(){
@@ -2833,7 +2833,7 @@
     var token="";try{token=new URLSearchParams(window.location.search).get("invite")||"";}catch(e){}
     if(!token)return Promise.resolve(false);inviteAccepting=true;
     return sb("rpc/khata_accept_workspace_invite",{method:"POST",body:{p_token:token}}).then(function(res){
-      inviteAccepting=false;if(!res.ok){setTxnMsg("Invite accept nahi hua. Email, login aur expiry check karein.",false);return false;}
+      inviteAccepting=false;if(!res.ok){setTxnMsg(tr("Invite accept nahi hua. Email, login aur expiry check karein."),false);return false;}
       try{window.history.replaceState(null,"",window.location.pathname);}catch(e){}
       var id=typeof res.body==="string"?res.body:(Array.isArray(res.body)?res.body[0]:res.body);if(id&&typeof id==="object")id=id.khata_accept_workspace_invite;
       if(!id)return false;
@@ -2884,7 +2884,7 @@
     if (!ops.length) return Promise.resolve(false);
     syncing = true;
     renderOffline(); // v136: badge foran "Syncing…" dikhaye (flush slow link par 13s+ chal sakta hai)
-    setTxnMsg("Aap ke pending records update ho rahe hain…", true);
+    setTxnMsg(tr("Aap ke pending records update ho rahe hain…"), true);
     var done = 0, skipped = 0, skippedSettled = 0;
     function dropOp(key) {
       var rest = loadOutbox().filter(function (o) { return o.key !== key; });
@@ -2897,7 +2897,7 @@
         renderOffline();
         if (loadOutbox().length) return flushOutbox(); // sync ke dauran naye ops aa gaye
         loadAll();
-        var msg = "Ho gaya! " + done + " record update ho gaye.";
+        var msg = tr("Ho gaya! ") + done + " record update ho gaye.";
         if (skipped) msg += " " + skipped + " skip hue" + (skipped === skippedSettled ? " (settled history)." : ".");
         setTxnMsg(msg, true);
         return Promise.resolve(true);
@@ -2924,7 +2924,7 @@
               var other = op.body.payer_id === myId() ? op.body.receiver_id : op.body.payer_id;
               if (other && other !== myId()) {
                 var isSettle = String(op.body.note || "").indexOf("Settled up") === 0;
-                triggerPush(other, isSettle ? "Hisaab barabar ho gaya" : myName() + " ne record add kiya", notifBodyFor(op.body, other), op.body.id, isSettle ? "settle" : "record");
+                triggerPush(other, isSettle ? tr("Hisaab barabar ho gaya") : myName() + " ne record add kiya", notifBodyFor(op.body, other), op.body.id, isSettle ? "settle" : "record");
               }
             } catch (e) {}
           }
@@ -2933,7 +2933,7 @@
         if (res.status === 401 || res.status === 403) {
           syncing = false;
           renderOffline();
-          setTxnMsg("Records update nahi ho sake. Dobara login karke try karein.", false);
+          setTxnMsg(tr("Records update nahi ho sake. Dobara login karke try karein."), false);
           return Promise.resolve(false);
         }
         var errMsg = (res.body && res.body.message) || "";
@@ -3051,7 +3051,7 @@
 
   function renderHiddenTxns() {
     var list = txns.filter(function (t) { return !!hiddenTxnIds[t.id]; });
-    if (!list.length) { $("hiddenTxnList").innerHTML = '<p class="empty">Koi hidden record nahi.</p>'; return; }
+    if (!list.length) { $("hiddenTxnList").innerHTML = tr('<p class="empty">Koi hidden record nahi.</p>'); return; }
     var html = "";
     list.sort(function (a,b) { return String(b.txn_date || "").localeCompare(String(a.txn_date || "")); }).forEach(function (t) {
       var other = t.payer_id === myId() ? t.receiver_id : t.payer_id;
@@ -3066,7 +3066,7 @@
     delete hiddenTxnIds[id]; saveCache(); renderAll(); renderHiddenTxns();
     sb("khata_txn_hidden?txn_id=eq." + encodeURIComponent(id) + "&user_id=eq." + encodeURIComponent(myId()), { method: "DELETE" })
       .then(function (res) {
-        if (!res.ok) { hiddenTxnIds[id] = true; saveCache(); renderAll(); renderHiddenTxns(); setTxnMsg("Record wapas nahi aa saka. Dobara try karein.", false); }
+        if (!res.ok) { hiddenTxnIds[id] = true; saveCache(); renderAll(); renderHiddenTxns(); setTxnMsg(tr("Record wapas nahi aa saka. Dobara try karein."), false); }
       }).catch(function () {
         queueOp({ key: newUuid(), op: "unhide", table: "khata_txn_hidden", id: id, ts: Date.now() });
       });
@@ -3279,7 +3279,7 @@
         renderWorkspaceBar();
         renderAll();
         renderNotifBadge();
-        setTxnMsg("Connection nahi mil raha. Filhal aapko is group ka aakhri saved hisaab dikhaya ja raha hai.", false);
+        setTxnMsg(tr("Connection nahi mil raha. Filhal aapko is group ka aakhri saved hisaab dikhaya ja raha hai."), false);
         renderOffline();
         runRecurringDue(); // v87: offline bhi due record queue ho jaye
         maybeMonthlyReport(); // v88: offline bhi banner dikhe, PDF online aate hi
@@ -3292,7 +3292,7 @@
       offlineMode = true;
       offlineReason = !navigator.onLine ? "offline" : (isTimeoutErr(err) ? "timeout" : "server");
       startOfflineRecheck();
-      setTxnMsg("Records load nahi hue — refresh karein.", false);
+      setTxnMsg(tr("Records load nahi hue — refresh karein."), false);
       renderAll(); // v24.8: cache na ho to bhi khaali state saaf render ho (blank screen nahi)
       renderOffline();
     });
@@ -3324,12 +3324,12 @@
     if (!guestHasData()) return;
     var g = loadGuestStore();
     var n = (g.txns || []).length, c = (g.contacts || []).length, rr = (g.recurring || []).length;
-    askConfirm("Guest hisaab save karein?",
-      "Aap ke guest mode ke " + n + " records aur " + c + " dost is account mein save ho jayenge — phir ye cloud par mehfooz rahenge." + (rr ? " " + rr + " recurring rules bhi saath aayenge." : ""),
-      "Save karein", function () {
-        askConfirm("Pakka save karein?",
-          "Ye " + n + " records aur " + c + " dost aap ke account mein save ho jayenge, aur guest mode se hat jayenge. Ye wapas nahi hoga.",
-          "Haan, save karein", doGuestMigration);
+    askConfirm(tr("Guest hisaab save karein?"),
+      tr("Aap ke guest mode ke ") + n + tr(" records aur ") + c + tr(" dost is account mein save ho jayenge — phir ye cloud par mehfooz rahenge.") + (rr ? " " + rr + tr(" recurring rules bhi saath aayenge.") : ""),
+      tr("Save karein"), function () {
+        askConfirm(tr("Pakka save karein?"),
+          "Ye " + n + tr(" records aur ") + c + tr(" dost aap ke account mein save ho jayenge, aur guest mode se hat jayenge. Ye wapas nahi hoga."),
+          tr("Haan, save karein"), doGuestMigration);
       });
   }
   function doGuestMigration() {
@@ -3372,14 +3372,14 @@
       });
     }).then(function (failed) {
       if (failed) {
-        setTxnMsg(failed + " records migrate nahi hue — guest hisaab mehfooz hai, agle login par phir poocha jayega.", false);
+        setTxnMsg(failed + tr(" records migrate nahi hue — guest hisaab mehfooz hai, agle login par phir poocha jayega."), false);
         return;
       }
       try { window.localStorage.removeItem(GUEST_KEY); } catch (e) {}
       loadAll(); // pehle load (ye txnMsg saaf karta hai), phir kamyabi ka message
-      setTxnMsg("Aap ka guest hisaab account mein save ho gaya! ✓", true);
+      setTxnMsg(tr("Aap ka guest hisaab account mein save ho gaya! ✓"), true);
     }).catch(function () {
-      setTxnMsg("Hisaab transfer nahi ho saka. Internet check karke dobara koshish karein. Aapka mehmaan wala hisaab mehfooz hai.", false);
+      setTxnMsg(tr("Hisaab transfer nahi ho saka. Internet check karke dobara koshish karein. Aapka mehmaan wala hisaab mehfooz hai."), false);
     });
   }
 
@@ -3544,8 +3544,8 @@
     var a = fmtRs(t.amount);
     var note = t.note || "Food";
     var date = fmtDate(t.txn_date);
-    if (t.payer_id === recipientId) return "Aap ne " + other + " ko " + a + " diye — " + note + " · " + date;
-    return actor + " ne aap ko " + a + " diye — " + note + " · " + date;
+    if (t.payer_id === recipientId) return tr("Aap ne ") + other + tr(" ko ") + a + tr(" diye — ") + note + " · " + date;
+    return actor + tr(" ne aap ko ") + a + tr(" diye — ") + note + " · " + date;
   }
   // v200: sendNotif HATA DIYA — client-side sb() POST khata_notifications
   // mein user_id=dost hota hai aur RLS cross-user INSERT rokta hai (v198
@@ -3563,8 +3563,8 @@
     var paid = fmtRs(moneyFromMinor(paidMinor));
     var share = fmtRs(moneyFromMinor(shareMinor));
     var net = fmtRs(t.amount);
-    if (t.payer_id === recipientId) return total + " ka khana — aap ne " + paid + " diye (hissa " + share + "), baaki " + net + " " + myName() + " dega — " + note + " · " + date;
-    return total + " ka khana — aap ne " + paid + " diye (hissa " + share + "), baaki " + net + " udhaar — " + note + " · " + date;
+    if (t.payer_id === recipientId) return total + tr(" ka khana — aap ne ") + paid + tr(" diye (hissa ") + share + "), baaki " + net + " " + myName() + " dega — " + note + " · " + date;
+    return total + tr(" ka khana — aap ne ") + paid + tr(" diye (hissa ") + share + "), baaki " + net + tr(" udhaar — ") + note + " · " + date;
   }
   var notifAudioCtx = null, notifAudioUnlocked = false, notifFirstLoad = true, seenNotifIds = {};
   function unlockNotifAudio() {
@@ -3692,7 +3692,7 @@
           if (document.visibilityState === "visible") {
             playNotifSound();
             if (window.Notification && Notification.permission === "granted") {
-              fresh.slice(0, 3).forEach(function (n) { try { new Notification(n.title || "Easy Khata", { body: n.body || "Nayi notification aayi hai.", icon: "icons/icon.svg", tag: "easy-khata-" + n.id }); } catch (e) {} });
+              fresh.slice(0, 3).forEach(function (n) { try { new Notification(n.title || "Easy Khata", { body: n.body || tr("Nayi notification aayi hai."), icon: "icons/icon.svg", tag: "easy-khata-" + n.id }); } catch (e) {} });
             }
           }
         }
@@ -3753,14 +3753,14 @@
       var d = new Date(ts).getTime();
       if (!d) return fmtDate(ts);
       var s = Math.max(0, Math.floor((Date.now() - d) / 1000));
-      if (s < 60) return "Abhi";
+      if (s < 60) return tr("Abhi");
       var m = Math.floor(s / 60);
-      if (m < 60) return m + " minute pehle";
+      if (m < 60) return m + tr(" minute pehle");
       var h = Math.floor(m / 60);
-      if (h < 24) return h + (h === 1 ? " ghanta pehle" : " ghante pehle");
+      if (h < 24) return h + (h === 1 ? tr(" ghanta pehle") : tr(" ghante pehle"));
       var days = Math.floor(h / 24);
       if (days === 1) return "Kal";
-      if (days < 7) return days + " din pehle";
+      if (days < 7) return days + tr(" din pehle");
       return fmtDate(ts);
     } catch (e) { return fmtDate(ts); }
   }
@@ -3805,7 +3805,7 @@
     document.querySelectorAll("[data-notif-filter]").forEach(function (b) {
       var f = b.getAttribute("data-notif-filter");
       var n = f === "unread" ? unread : f === "read" ? (notifs.length - unread) : notifs.length;
-      b.textContent = (f === "all" ? "Sab" : f === "unread" ? "Naye" : "Parhe hue") + " (" + n + ")";
+      b.textContent = (f === "all" ? tr("Sab") : f === "unread" ? "Naye" : "Parhe hue") + " (" + n + ")";
       b.classList.toggle("is-active", f === notifFilter);
     });
     var list = notifs.filter(function (x) {
@@ -3813,9 +3813,9 @@
     });
     if (!list.length) {
       $("notifList").innerHTML = '<p class="empty">' +
-        (notifFilter === "unread" ? "Koi nayi yaad dehani nahi — sab parha hua hai. ✓"
-          : notifFilter === "read" ? "Abhi koi parhi hui notification nahi."
-          : "Abhi koi notification nahi.") + "</p>";
+        (notifFilter === "unread" ? tr("Koi nayi yaad dehani nahi — sab parha hua hai. ✓")
+          : notifFilter === "read" ? tr("Abhi koi parhi hui notification nahi.")
+          : tr("Abhi koi notification nahi.")) + "</p>";
       return;
     }
     var html = "";
@@ -4052,17 +4052,17 @@
     var list = recurringRules.slice().sort(function (a, b) { return (a.next_due || "") < (b.next_due || "") ? -1 : 1; });
     if (!list.length) {
       // v92: rich empty state — icon + wazeh text + seedha Khata form par le jane wala button.
-      box.innerHTML = '<div class="rec-empty"><div class="rec-empty-ico">🔁</div><strong>Abhi koi recurring record nahi</strong><p class="muted">Naya record save karte waqt “Har dafa repeat karein” tick karein — phir har mahina ya har hafta record khud ban jayega.</p><button class="btn btn-primary" type="button" data-rec-new>➕ Naya record banayein</button></div>';
+      box.innerHTML = tr('<div class="rec-empty"><div class="rec-empty-ico">🔁</div><strong>Abhi koi recurring record nahi</strong><p class="muted">Naya record save karte waqt “Har dafa repeat karein” tick karein — phir har mahina ya har hafta record khud ban jayega.</p><button class="btn btn-primary" type="button" data-rec-new>➕ Naya record banayein</button></div>');
       return;
     }
     var html = "";
     list.forEach(function (r) {
       var other = r.payer_id === myId() ? r.receiver_id : r.payer_id;
       var name = profileName(other) || "—";
-      var dir = r.payer_id === myId() ? "Diye" : "Liye";
+      var dir = r.payer_id === myId() ? tr("Diye") : tr("Liye");
       var freqTxt = r.frequency === "weekly"
         ? ("Har hafta · " + WEEKDAYS_UR[(r.day_value || 1) - 1])
-        : ("Har mahina · " + r.day_value + " tareekh");
+        : (tr("Har mahina · ") + r.day_value + tr(" tareekh"));
       html += '<div class="rec-rule"><span class="rec-dot ' + (r.is_active ? "on" : "off") + '" aria-hidden="true"></span><div class="rec-rule-main"><strong>' + esc(name) + " — " + esc(fmtRs(r.amount)) + " (" + dir + ")</strong>"
         + '<span class="muted">' + esc(freqTxt) + " · Agla: " + esc(r.next_due || "—") + (r.is_active ? "" : " · ⏸ Paused") + "</span>"
         + (r.note ? '<span class="muted">' + esc(r.note) + "</span>" : "")
@@ -4078,14 +4078,14 @@
     rule.is_active = !rule.is_active;
     renderRecurringList();
     saveRecurringRule(rule);
-    setRecurringMsg(rule.is_active ? "Recurring dobara on ho gaya." : "Recurring pause ho gaya — agla record nahi banega.", true);
+    setRecurringMsg(rule.is_active ? tr("Recurring dobara on ho gaya.") : tr("Recurring pause ho gaya — agla record nahi banega."), true);
   }
   function deleteRecurringRule(id) {
     var rule = null;
     recurringRules.forEach(function (r) { if (r.id === id) rule = r; });
     if (!rule) return;
     var other = rule.payer_id === myId() ? rule.receiver_id : rule.payer_id;
-    askDoubleConfirm("Recurring hatayein?", "Ye repeat band ho jayega — " + (profileName(other) || "dost") + " ke saath " + fmtRs(rule.amount) + " ka record ab khud nahi banega. Pehle se bane hue records nahi hatenge.", "Hata dein", function () {
+    askDoubleConfirm(tr("Recurring hatayein?"), tr("Ye repeat band ho jayega — ") + (profileName(other) || tr("dost")) + tr(" ke saath ") + fmtRs(rule.amount) + tr(" ka record ab khud nahi banega. Pehle se bane hue records nahi hatenge."), tr("Hata dein"), function () {
       recurringRules = recurringRules.filter(function (r) { return r.id !== id; });
       renderRecurringList();
       if (guestMode) { saveGuestStore(); setRecurringMsg("Recurring hata diya gaya.", true); return; }
@@ -4093,7 +4093,7 @@
         .then(function (res) {
           if (res.ok) { saveCache(); setRecurringMsg("Recurring hata diya gaya.", true); return; }
           if (isTransientResponse(res)) { queueOp({ key: newUuid(), op: "delete", table: "khata_recurring", id: id, ts: Date.now() }); saveCache(); setRecurringMsg("Recurring hata diya gaya. Internet aate hi update ho jayega.", true); return; }
-          setRecurringMsg("Recurring hataya nahi gaya — dobara try karein.", false);
+          setRecurringMsg(tr("Recurring hataya nahi gaya — dobara try karein."), false);
         }).catch(function () {
           queueOp({ key: newUuid(), op: "delete", table: "khata_recurring", id: id, ts: Date.now() });
           saveCache();
@@ -4115,15 +4115,15 @@
   function addContact() {
     var name = $("newContactName").value.trim();
     var phoneRaw = $("newContactPhone").value.trim();
-    if (!name) { setContactMsg("Dost ka naam likhein.", false); return; }
+    if (!name) { setContactMsg(tr("Dost ka naam likhein."), false); return; }
     var phone = phoneRaw ? normPhone(phoneRaw) : "";
-    if (phoneRaw && !phone) { setContactMsg("Sahi phone number likhein (example: 0300 1234567).", false); return; }
+    if (phoneRaw && !phone) { setContactMsg(tr("Sahi phone number likhein (example: 0300 1234567)."), false); return; }
     var dupProfile = null;
     profiles.forEach(function (p) { if (phone && contactPhoneMatch(phone, p.phone)) dupProfile = p; });
-    if (dupProfile) { setContactMsg("Ye number pehle se app par hai (" + (dupProfile.name || dupProfile.email) + ") — unhein seedha chunein.", false); return; }
+    if (dupProfile) { setContactMsg(tr("Ye number pehle se app par hai (") + (dupProfile.name || dupProfile.email) + ") — unhein seedha chunein.", false); return; }
     var dupContact = null;
     myContacts.forEach(function (c) { if (phone && contactPhoneMatch(phone, c.phone)) dupContact = c; });
-    if (dupContact) { setContactMsg("Ye number pehle se aap ke contacts mein hai (" + (dupContact.name || "") + ").", false); return; }
+    if (dupContact) { setContactMsg(tr("Ye number pehle se aap ke contacts mein hai (") + (dupContact.name || "") + ").", false); return; }
     if (guestMode) {
       // v24: guest contact — sirf local store, server ko kuch nahi.
       var guestRec = { id: newUuid(), owner_id: guestMeId, name: name, phone: phone || null, created_at: new Date().toISOString(), manual: true };
@@ -4131,7 +4131,7 @@
       saveGuestStore();
       $("newContactName").value = "";
       $("newContactPhone").value = "";
-      setContactMsg("Dost add ho gaya!", true);
+      setContactMsg(tr("Dost add ho gaya!"), true);
       renderSummary();
       refreshPeopleUI();
       $("txnPerson").value = guestRec.id;
@@ -4144,14 +4144,14 @@
     sb("khata_contacts", { method: "POST", prefer: "return=representation", body: contactBody }).then(function (res) {
       if (btn) btn.disabled = false;
       if (!res.ok) {
-        if(isTransientResponse(res)){markConnectionIssue();var queued=offlineContactInsert(contactBody);$("newContactName").value="";$("newContactPhone").value="";setContactMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Dost ka naam phone mein save ho gaya; thodi der mein khud update ho jayega.",true);renderSummary();refreshPeopleUI();$("txnPerson").value=queued.id;cdSync($("txnPerson"));return;}
-        setContactMsg("Dost save nahi hua ("+res.status+")" + saveErrDetail(res) + " — dobara try karein.", false); return;
+        if(isTransientResponse(res)){markConnectionIssue();var queued=offlineContactInsert(contactBody);$("newContactName").value="";$("newContactPhone").value="";setContactMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + tr(". Dost ka naam phone mein save ho gaya; thodi der mein khud update ho jayega."),true);renderSummary();refreshPeopleUI();$("txnPerson").value=queued.id;cdSync($("txnPerson"));return;}
+        setContactMsg(tr("Dost save nahi hua (")+res.status+")" + saveErrDetail(res) + tr(" — dobara try karein."), false); return;
       }
       var created = res.body && res.body[0];
       if (created) { created.manual = true; myContacts.push(created); }
       $("newContactName").value = "";
       $("newContactPhone").value = "";
-      setContactMsg("Dost add ho gaya!", true);
+      setContactMsg(tr("Dost add ho gaya!"), true);
       renderSummary();
       refreshPeopleUI();
       if (created) { $("txnPerson").value = created.id; cdSync($("txnPerson")); } // v73: label sync
@@ -4160,7 +4160,7 @@
       var createdOffline = offlineContactInsert(contactBody);
       $("newContactName").value = "";
       $("newContactPhone").value = "";
-      setContactMsg("Dost ka naam save ho gaya. Internet aate hi update ho jayega.", true);
+      setContactMsg(tr("Dost ka naam save ho gaya. Internet aate hi update ho jayega."), true);
       renderSummary();
       refreshPeopleUI();
       $("txnPerson").value = createdOffline.id;
@@ -4180,11 +4180,11 @@
     visibleTxns().forEach(function (t) {
       if ((t.payer_id === id || t.receiver_id === id) && (t.payer_id === myId() || t.receiver_id === myId())) { count++; if (isTxnLocked(t)) hasLocked = true; }
     });
-    if (hasLocked) { setPeopleMsg("Is dost ka locked hisaab history mein save hai — usay delete nahi kar sakte.", false); return; }
+    if (hasLocked) { setPeopleMsg(tr("Is dost ka locked hisaab history mein save hai — usay delete nahi kar sakte."), false); return; }
     var text = count > 0
-      ? "'" + (c.name || "") + "' — contacts se remove karein? Un ke " + count + " records sirf aapki history se hat jayenge — doosre dost ko koi fark nahi parega. Ye wapas nahi hoga."
-      : "'" + (c.name || "") + "' ko contacts se remove karein?";
-    askDoubleConfirm("Dost remove karein?", text, "Remove karein", function () {
+      ? "'" + (c.name || "") + tr("' — contacts se remove karein? Un ke ") + count + tr(" records sirf aapki history se hat jayenge — doosre dost ko koi fark nahi parega. Ye wapas nahi hoga.")
+      : "'" + (c.name || "") + tr("' ko contacts se remove karein?");
+    askDoubleConfirm(tr("Dost remove karein?"), text, tr("Remove karein"), function () {
       if (guestMode) {
         var guestDelIds = txns.filter(function (t) { return t.payer_id === id || t.receiver_id === id; }).map(function (t) { return t.id; }); // v232
         // v24: guest contact — sirf local: us ke saare records + contact
@@ -4195,7 +4195,7 @@
         saveGuestStore();
         guestDelIds.forEach(function (tid) { unlinkPersonalFromTxn(tid); }); // v232
         renderAll(); // v86: poora render — khata list + detail bhi taaza (stale rows na rahein)
-        setPeopleMsg("Contact remove ho gaya.", true);
+        setPeopleMsg(tr("Contact remove ho gaya."), true);
         return;
       }
       var deleteRowOffline = function () {
@@ -4207,7 +4207,7 @@
         saveCache();
         renderSummary();
         refreshPeopleUI();
-        setPeopleMsg("Dost ka naam remove ho gaya. Internet aate hi update ho jayega.", true);
+        setPeopleMsg(tr("Dost ka naam remove ho gaya. Internet aate hi update ho jayega."), true);
       };
       var deleteTxnsOffline = function () {
         // v24.11: mere + is dost ke saare visible records (banane wala koi bhi ho) — sirf mere liye hide, delete nahi. Locked wale pehle hi rok diye gaye.
@@ -4217,11 +4217,11 @@
       var deleteRow = function () {
         sb("khata_contacts?id=eq." + encodeURIComponent(c.id), { method: "DELETE" })
           .then(function (res) {
-            if (!res.ok) { setPeopleMsg("Contact delete nahi hua.", false); return; }
+            if (!res.ok) { setPeopleMsg(tr("Contact delete nahi hua."), false); return; }
             myContacts = myContacts.filter(function (x) { return x.id !== c.id; });
             renderSummary();
             refreshPeopleUI();
-            setPeopleMsg("Contact remove ho gaya.", true);
+            setPeopleMsg(tr("Contact remove ho gaya."), true);
           }).catch(function () {
             deleteTxnsOffline();
             deleteRowOffline();
@@ -4499,23 +4499,23 @@
   // Har failure ki ASAL wajah — v22 ka generic "dobara khol kar try karein"
   // chhupa deta tha ke kaunsa step fail hua (user ko 23:11 PKT wahi mila tha).
   function pushReasonText(reason, detail) {
-    if (reason === "unsupported") return "Is browser mein notifications available nahi hain. Chrome mein app khol kar try karein.";
-    if (reason === "permission-denied") return "Notifications block hain — Chrome ki site settings mein ja kar Easy Khata ke liye Notifications allow karein.";
-    if (reason === "permission-default") return "Chrome ne permission ka popup nahi dikhaya — aap ne pehle kai dafa mana kiya hoga, is liye Chrome ne prompt band kar diya hai. Chrome ke address bar mein lock 🔒 icon par tap karein → Site settings → Notifications → Allow karein, phir dobara try karein.";
-    if (reason === "sw-not-ready") return "Service worker ready nahi hua — app band kar ke dobara kholein, phir try karein.";
+    if (reason === "unsupported") return tr("Is browser mein notifications available nahi hain. Chrome mein app khol kar try karein.");
+    if (reason === "permission-denied") return tr("Notifications block hain — Chrome ki site settings mein ja kar Easy Khata ke liye Notifications allow karein.");
+    if (reason === "permission-default") return tr("Chrome ne permission ka popup nahi dikhaya — aap ne pehle kai dafa mana kiya hoga, is liye Chrome ne prompt band kar diya hai. Chrome ke address bar mein lock 🔒 icon par tap karein → Site settings → Notifications → Allow karein, phir dobara try karein.");
+    if (reason === "sw-not-ready") return tr("Service worker ready nahi hua — app band kar ke dobara kholein, phir try karein.");
     if (reason === "subscribe-failed") {
       var d = detail || "";
       // v191: "push service error" ka matlab browser Google push service se
       // rabta nahi kar saka (purani tooti subscription, Play Services, ya
       // in-app browser) — app pehle hi unsubscribe + dobara try kar chuka hai.
-      if (/push service error/i.test(d)) return "Push service se rabta nahi ho raha (Google push service) — purani subscription saaf karke dobara try kiya, phir bhi nahi bani. Chrome mein kholein (WhatsApp/Facebook ke andar wale browser se nahi), phone restart karein aur Google Play Services update check karein, phir dobara try karein.";
-      return "Subscription nahi bani" + (detail ? " (" + detail + ")" : "") + " — Chrome mein kholein (WhatsApp/Facebook ke andar wale browser se nahi), internet check karein, phir try karein.";
+      if (/push service error/i.test(d)) return tr("Push service se rabta nahi ho raha (Google push service) — purani subscription saaf karke dobara try kiya, phir bhi nahi bani. Chrome mein kholein (WhatsApp/Facebook ke andar wale browser se nahi), phone restart karein aur Google Play Services update check karein, phir dobara try karein.");
+      return tr("Subscription nahi bani") + (detail ? " (" + detail + ")" : "") + tr(" — Chrome mein kholein (WhatsApp/Facebook ke andar wale browser se nahi), internet check karein, phir try karein.");
     }
-    if (reason === "fcm-init-failed") return "Firebase start nahi hua" + (detail ? " (" + detail + ")" : "") + " — app refresh kar ke dobara try karein.";
-    if (reason === "fcm-token-failed") return "FCM token nahi mila" + (detail ? " (" + detail + ")" : "") + " — internet check karein aur app refresh kar ke dobara try karein.";
-    if (reason === "save-failed") return "Internet se rabta nahi ho raha. Dobara try karein.";
-    if (reason === "save-denied") return "Notifications on nahi ho sakin. App dobara khol kar try karein.";
-    return "Notifications on nahi hui — dobara try karein.";
+    if (reason === "fcm-init-failed") return tr("Firebase start nahi hua") + (detail ? " (" + detail + ")" : "") + tr(" — app refresh kar ke dobara try karein.");
+    if (reason === "fcm-token-failed") return tr("FCM token nahi mila") + (detail ? " (" + detail + ")" : "") + tr(" — internet check karein aur app refresh kar ke dobara try karein.");
+    if (reason === "save-failed") return tr("Internet se rabta nahi ho raha. Dobara try karein.");
+    if (reason === "save-denied") return tr("Notifications on nahi ho sakin. App dobara khol kar try karein.");
+    return tr("Notifications on nahi hui — dobara try karein.");
   }
   // v187: APK native push state — bridge se token lo, web saver se save
   // karo (idempotent upsert). Token na ho (abhi fetch ho raha ho) to
@@ -4718,11 +4718,11 @@
       return;
     }
     var wasOn = (pushState === "on");
-    setPushMsg("Notifications on ho rahi hain…", true);
+    setPushMsg(tr("Notifications on ho rahi hain…"), true);
     enablePush().then(function (r) {
       if (r.ok) {
-        if (wasOn) setPushMsg("Notifications pehle se on hain ✓", true);
-        else setPushMsg("Notifications on ho gayi! ✓ Ab jab koi record save karega to popup aayega — app band ho to bhi.", true);
+        if (wasOn) setPushMsg(tr("Notifications pehle se on hain ✓"), true);
+        else setPushMsg(tr("Notifications on ho gayi! ✓ Ab jab koi record save karega to popup aayega — app band ho to bhi."), true);
       } else {
         // v191: fail = On nahi — jhootha "On ✓" label na rahe. "denied"
         // apni state rakhta hai, baaki sab "off" (dobara "On karein" dikhe).
@@ -4784,7 +4784,7 @@
   }
   function adminDateKey(value) { return String(value || "").slice(0, 10); }
   function adminChartBars(items, formatter, showValues) {
-    if (!items.length) return '<p class="empty">Abhi chart ke liye data nahi.</p>';
+    if (!items.length) return tr('<p class="empty">Abhi chart ke liye data nahi.</p>');
     var max = Math.max.apply(Math, items.map(function (x) { return Number(x.value) || 0; }).concat([1]));
     return '<div class="admin-bars">' + items.map(function (x) {
       var value = Number(x.value) || 0;
@@ -4876,7 +4876,7 @@
       {key:"today",label:"Today’s activity",value:todayCount,meta:"Transactions dated today",icon:"◷",tone:"amber"}
     ];
     $("adminKpis").innerHTML = kpis.map(function (k) {
-      return '<article class="admin-kpi" role="button" tabindex="0" data-admin-kpi="'+k.key+'" aria-label="'+esc(k.label+" — kholein")+'"><div class="admin-kpi-top"><span>'+esc(k.label)+'</span><span class="admin-kpi-top-right"><i class="admin-kpi-icon '+k.tone+'">'+k.icon+'</i><span class="admin-kpi-go" aria-hidden="true">›</span></span></div><strong>'+esc(k.value)+'</strong><small>'+esc(k.meta)+'</small></article>';
+      return '<article class="admin-kpi" role="button" tabindex="0" data-admin-kpi="'+k.key+'" aria-label="'+esc(k.label+tr(" — kholein"))+'"><div class="admin-kpi-top"><span>'+esc(k.label)+'</span><span class="admin-kpi-top-right"><i class="admin-kpi-icon '+k.tone+'">'+k.icon+'</i><span class="admin-kpi-go" aria-hidden="true">›</span></span></div><strong>'+esc(k.value)+'</strong><small>'+esc(k.meta)+'</small></article>';
     }).join('');
     var dayItems=[];
     for(var d=13;d>=0;d--){
@@ -4937,7 +4937,7 @@
     });
     var shown=list.slice(0,adminUserShown);
     $("adminUserCount").textContent="Showing "+shown.length+" of "+list.length+" users";
-    if(!list.length){$("adminUserList").innerHTML='<p class="empty">Is filter ke mutabiq koi user nahi mila.</p>';return;}
+    if(!list.length){$("adminUserList").innerHTML=tr('<p class="empty">Is filter ke mutabiq koi user nahi mila.</p>');return;}
     var me=myId();
     $("adminUserList").innerHTML=shown.map(function(u){
       var isMe=u.id===me;
@@ -4964,15 +4964,15 @@
     // v153: RPCs sirf tab jab admin page khula ho — boot/har save par nahi.
     var av = $("adminView"), auv = $("adminUserView");
     if (av && av.hidden && auv && auv.hidden) return;
-    setAdminMsg("Dashboard data load ho raha hai…",true);
+    setAdminMsg(tr("Dashboard data load ho raha hai…"),true);
     sb("rpc/admin_list_users", { method: "POST", body: {} })
       .then(function (res) {
-        if (!res.ok) { setAdminMsg("Users load nahi hue ("+res.status+") — dobara try karein.", false); return; }
+        if (!res.ok) { setAdminMsg(tr("Users load nahi hue (")+res.status+tr(") — dobara try karein."), false); return; }
         adminUsers = Array.isArray(res.body) ? res.body : [];
         renderAdminDashboard();
         loadAdminWorkspaceManagement();
-        setAdminMsg("Dashboard update ho gaya · "+new Date().toLocaleTimeString(), true);
-      }).catch(function () { setAdminMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+        setAdminMsg(tr("Dashboard update ho gaya · ")+new Date().toLocaleTimeString(), true);
+      }).catch(function () { setAdminMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
   function adminSetCommunityEditMsg(message, ok) {
     var el=$("adminCommunityEditMsg"); if(!el)return;
@@ -4992,8 +4992,8 @@
       renderAdminCommunities();renderAdminCommunityMembers();
       return true;
     }).catch(function(){
-      $("adminCommunityList").innerHTML='<p class="empty">Groups load nahi ho sakin. Refresh karein.</p>';
-      $("adminCommunityMemberList").innerHTML='<p class="empty">Members load nahi ho sake.</p>';
+      $("adminCommunityList").innerHTML=tr('<p class="empty">Groups load nahi ho sakin. Refresh karein.</p>');
+      $("adminCommunityMemberList").innerHTML=tr('<p class="empty">Members load nahi ho sake.</p>');
       return false;
     });
   }
@@ -5008,7 +5008,7 @@
       if(status!=="all"&&w.status!==status)return false;
       return !q||[w.name,w.community_username,w.id].join(" ").toLowerCase().indexOf(q)!==-1;
     });
-    if(!rows.length){box.innerHTML='<p class="empty">Koi group nahi mila.</p>';return;}
+    if(!rows.length){box.innerHTML=tr('<p class="empty">Koi group nahi mila.</p>');return;}
     var shown=rows.slice(0,adminCommunityShown);
     box.innerHTML=shown.map(function(w){
       var suspended=w.status!=="active";
@@ -5038,7 +5038,7 @@
     });
     var countEl=$("adminCommunityMemberCount");
     if(countEl)countEl.textContent=rows.length?rows.length+" members"+(q||communityId?" — filtered":""):"";
-    if(!rows.length){box.innerHTML='<p class="empty">Koi group member nahi mila.</p>';return;}
+    if(!rows.length){box.innerHTML=tr('<p class="empty">Koi group member nahi mila.</p>');return;}
     var shown=rows.slice(0,adminCommunityMemberShown);
     box.innerHTML=shown.map(function(m){
       var owner=m.role==="owner";
@@ -5074,35 +5074,35 @@
     var username=$("adminCommunityUsername").value.trim().toLowerCase();
     var description=$("adminCommunityDescription").value.trim();
     var password=$("adminCommunityPassword").value;
-    if(name.length<2||name.length>100||!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)){adminSetCommunityEditMsg("Group name ya username sahi nahi.",false);return;}
-    if(password&&password.length<10){adminSetCommunityEditMsg("Naya password kam az kam 10 characters ka ho.",false);return;}
+    if(name.length<2||name.length>100||!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)){adminSetCommunityEditMsg(tr("Group name ya username sahi nahi."),false);return;}
+    if(password&&password.length<10){adminSetCommunityEditMsg(tr("Naya password kam az kam 10 characters ka ho."),false);return;}
     var btn=$("adminCommunityEditSave");btn.disabled=true;
     sb("rpc/admin_update_workspace",{method:"POST",body:{
       p_workspace_id:adminEditingWorkspace.id,p_name:name,p_username:username,
       p_description:description,p_listed:$("adminCommunityListed").checked,p_password:password||null
     }}).then(function(res){
       btn.disabled=false;
-      if(!res.ok){adminSetCommunityEditMsg((res.body&&res.body.message)||"Group update nahi hua.",false);return;}
+      if(!res.ok){adminSetCommunityEditMsg((res.body&&res.body.message)||tr("Group update nahi hua."),false);return;}
       $("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;
-      setAdminMsg("Group update ho gaya.",true);loadAdminWorkspaceManagement();
-    }).catch(function(){btn.disabled=false;adminSetCommunityEditMsg("Connection issue — changes save nahi huay.",false);});
+      setAdminMsg(tr("Group update ho gaya."),true);loadAdminWorkspaceManagement();
+    }).catch(function(){btn.disabled=false;adminSetCommunityEditMsg(tr("Connection issue — changes save nahi huay."),false);});
   }
   async function setAdminCommunityStatus(id,status) {
     var w=adminWorkspaces.filter(function(x){return x.id===id;})[0];if(!w)return;
-    if(status==="suspended"){if(!(await appConfirmDouble("Group suspend karein? Ledger history delete nahi hogi.")))return;}
-    else if(!(await appConfirm("Group restore karein? Ledger history delete nahi hogi.")))return;
+    if(status==="suspended"){if(!(await appConfirmDouble(tr("Group suspend karein? Ledger history delete nahi hogi."))))return;}
+    else if(!(await appConfirm(tr("Group restore karein? Ledger history delete nahi hogi."))))return;
     sb("rpc/admin_set_workspace_status",{method:"POST",body:{p_workspace_id:id,p_status:status}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||"Group status update nahi hua.",false);return;}
-      setAdminMsg("Group status update ho gaya.",true);loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg("Connection issue — status update nahi hua.",false);});
+      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Group status update nahi hua."),false);return;}
+      setAdminMsg(tr("Group status update ho gaya."),true);loadAdminWorkspaceManagement();
+    }).catch(function(){setAdminMsg(tr("Connection issue — status update nahi hua."),false);});
   }
   async function deleteAdminCommunity(id) {
     var w=adminWorkspaces.filter(function(x){return x.id===id;})[0];if(!w)return;
-    if(!(await appConfirmDouble("'"+w.name+"' permanently delete sirf tab hoga jab is mein transactions aur contacts na hon aur sirf ek active member ho. Financial data wala group delete nahi hoga. Continue?")))return;
+    if(!(await appConfirmDouble("'"+w.name+tr("' permanently delete sirf tab hoga jab is mein transactions aur contacts na hon aur sirf ek active member ho. Financial data wala group delete nahi hoga. Continue?"))))return;
     sb("rpc/admin_delete_workspace",{method:"POST",body:{p_workspace_id:id}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||"Group delete nahi hua. Data wale group ko suspend karein.",false);return;}
-      setAdminMsg("Empty group delete ho gaya.",true);loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg("Connection issue — group delete nahi hua.",false);});
+      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Group delete nahi hua. Data wale group ko suspend karein."),false);return;}
+      setAdminMsg(tr("Empty group delete ho gaya."),true);loadAdminWorkspaceManagement();
+    }).catch(function(){setAdminMsg(tr("Connection issue — group delete nahi hua."),false);});
   }
   // v96: group card se seedha us group ke members — filter set +
   // list render + member panel tak scroll (admin panel se user manage).
@@ -5116,35 +5116,35 @@
   function adminAddCommunityMember(id) {
     var email=$("adminCommunityList").querySelector('[data-admin-add-email="'+id+'"]').value.trim();
     var role=$("adminCommunityList").querySelector('[data-admin-add-role="'+id+'"]').value;
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setAdminMsg("Registered user ka valid email likhein.",false);return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setAdminMsg(tr("Registered user ka valid email likhein."),false);return;}
     sb("rpc/admin_add_workspace_member",{method:"POST",body:{p_workspace_id:id,p_email:email,p_role:role}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||"Member add nahi hua. Email account registered hona chahiye.",false);return;}
-      setAdminMsg("User group mein add ho gaya.",true);loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg("Connection issue — member add nahi hua.",false);});
+      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Member add nahi hua. Email account registered hona chahiye."),false);return;}
+      setAdminMsg(tr("User group mein add ho gaya."),true);loadAdminWorkspaceManagement();
+    }).catch(function(){setAdminMsg(tr("Connection issue — member add nahi hua."),false);});
   }
   function adminSaveCommunityMember(key) {
     var parts=key.split("|"),id=parts[0],user=parts[1];
     var role=$("adminCommunityMemberList").querySelector('[data-admin-member-role="'+key+'"]').value;
     var status=$("adminCommunityMemberList").querySelector('[data-admin-member-status="'+key+'"]').value;
     sb("rpc/admin_update_workspace_member",{method:"POST",body:{p_workspace_id:id,p_user_id:user,p_role:role,p_status:status}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||"Member update nahi hua. Last owner ko transfer kiye baghair remove nahi kar sakte.",false);scrollAdminMsgIntoView();return;}
+      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Member update nahi hua. Last owner ko transfer kiye baghair remove nahi kar sakte."),false);scrollAdminMsgIntoView();return;}
       // v134: badge foran update karo — server reload ka intezar na karo,
       // warna phone par Save kaam karta hua nazar nahi aata tha.
       adminWorkspaceMembers.forEach(function(m){if(m.workspace_id===id&&m.user_id===user){m.role=role;m.member_status=status;}});
       renderAdminCommunityMembers();
-      setAdminMsg("Group member update ho gaya.",true);scrollAdminMsgIntoView();loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg("Connection issue — member update nahi hua.",false);scrollAdminMsgIntoView();});
+      setAdminMsg(tr("Group member update ho gaya."),true);scrollAdminMsgIntoView();loadAdminWorkspaceManagement();
+    }).catch(function(){setAdminMsg(tr("Connection issue — member update nahi hua."),false);scrollAdminMsgIntoView();});
   }
   // v135: multiple owners — "Make owner" ab naya owner ADD karta hai,
   // baaki owners owner hi rehte hain (SQL 20261117173000 live). Is liye
   // confirm/success text mein "transfer" wali baat khatam.
   async function adminMakeCommunityOwner(key) {
     var parts=key.split("|");
-    if(!(await appConfirm("Is member ko group owner banayein? Baaki owners owner hi rahenge — ek group mein kayi owner ho sakte hain.")))return;
+    if(!(await appConfirm(tr("Is member ko group owner banayein? Baaki owners owner hi rahenge — ek group mein kayi owner ho sakte hain."))))return;
     sb("rpc/admin_transfer_workspace_owner",{method:"POST",body:{p_workspace_id:parts[0],p_new_owner:parts[1]}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||"Owner add nahi hua.",false);scrollAdminMsgIntoView();return;}
-      setAdminMsg("Naya owner add ho gaya.",true);scrollAdminMsgIntoView();loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg("Connection issue — owner add nahi hua.",false);scrollAdminMsgIntoView();});
+      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Owner add nahi hua."),false);scrollAdminMsgIntoView();return;}
+      setAdminMsg(tr("Naya owner add ho gaya."),true);scrollAdminMsgIntoView();loadAdminWorkspaceManagement();
+    }).catch(function(){setAdminMsg(tr("Connection issue — owner add nahi hua."),false);scrollAdminMsgIntoView();});
   }
 
   async function deleteUser(id) {
@@ -5153,17 +5153,17 @@
     if (!p) p = findPerson(id);
     if (!p || id === myId()) return;
     // v24.8: admin kaam online-only — confirm se pehle saaf refusal.
-    if (!(await appConfirmDouble("'" + (p.name || p.email) + "' — account deactivate karein?\n\nUn ka login band ho jayega aur group ka access ruk jayega. Purane hisaab mehfooz rahenge."))) return;
+    if (!(await appConfirmDouble("'" + (p.name || p.email) + tr("' — account deactivate karein?\n\nUn ka login band ho jayega aur group ka access ruk jayega. Purane hisaab mehfooz rahenge.")))) return;
     sb("rpc/admin_delete_user", { method: "POST", body: { target_id: id } })
       .then(function (res) {
-        if (!res.ok) { setAdminMsg("User delete nahi hua — dobara try karein.", false); return; }
-        setAdminMsg("User deactivate ho gaya. Un ka ledger data mehfooz hai.", true);
+        if (!res.ok) { setAdminMsg(tr("User delete nahi hua — dobara try karein."), false); return; }
+        setAdminMsg(tr("User deactivate ho gaya. Un ka ledger data mehfooz hai."), true);
         if (adminCurrentUser && adminCurrentUser.id === id) {
           adminCurrentUser = null;
           navNoPush = true; try { showView("admin"); } finally { navNoPush = false; } // v213: deactivated user ki detail par back se wapas na jao
         }
         loadAll();
-      }).catch(function () { setAdminMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+      }).catch(function () { setAdminMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
   function setAdminAddMsg(text, ok) {
     var el = $("adminAddMsg");
@@ -5179,9 +5179,9 @@
     var email = $("adminAddEmail").value.trim();
     var phone = $("adminAddPhone").value.trim();
     var pass = $("adminAddPass").value;
-    if (!name) { setAdminAddMsg("Naam likhein.", false); return; }
-    if (email.indexOf("@") === -1 || email.indexOf(".") === -1) { setAdminAddMsg("Sahi email likhein.", false); return; }
-    if (!pass || pass.length < 8) { setAdminAddMsg("Password kam se kam 8 harf ka ho.", false); return; }
+    if (!name) { setAdminAddMsg(tr("Naam likhein."), false); return; }
+    if (email.indexOf("@") === -1 || email.indexOf(".") === -1) { setAdminAddMsg(tr("Sahi email likhein."), false); return; }
+    if (!pass || pass.length < 8) { setAdminAddMsg(tr("Password kam se kam 8 harf ka ho."), false); return; }
     var btn = $("adminAddSaveBtn");
     btn.disabled = true;
     sb("rpc/admin_create_user", { method: "POST", body: { p_name: name, p_email: email, p_phone: phone, p_password: pass } })
@@ -5189,12 +5189,12 @@
         if (btn) btn.disabled = false;
         if (!res.ok) {
           var msg = (res.body && res.body.message) || "";
-          if (msg.indexOf("email already registered") !== -1) setAdminAddMsg("Ye email pehle se registered hai.", false);
-          else if (msg.indexOf("not admin") !== -1) setAdminAddMsg("Sirf admin user bana sakta hai.", false);
-          else if (msg.indexOf("password too short") !== -1) setAdminAddMsg("Password kam se kam 8 harf ka ho.", false);
-          else if (msg.indexOf("valid email") !== -1) setAdminAddMsg("Sahi email likhein.", false);
-          else if (msg.indexOf("name required") !== -1) setAdminAddMsg("Naam likhein.", false);
-          else setAdminAddMsg("User nahi bana — dobara try karein.", false);
+          if (msg.indexOf("email already registered") !== -1) setAdminAddMsg(tr("Ye email pehle se registered hai."), false);
+          else if (msg.indexOf("not admin") !== -1) setAdminAddMsg(tr("Sirf admin user bana sakta hai."), false);
+          else if (msg.indexOf("password too short") !== -1) setAdminAddMsg(tr("Password kam se kam 8 harf ka ho."), false);
+          else if (msg.indexOf("valid email") !== -1) setAdminAddMsg(tr("Sahi email likhein."), false);
+          else if (msg.indexOf("name required") !== -1) setAdminAddMsg(tr("Naam likhein."), false);
+          else setAdminAddMsg(tr("User nahi bana — dobara try karein."), false);
           return;
         }
         $("adminAddName").value = "";
@@ -5202,9 +5202,9 @@
         $("adminAddPhone").value = "";
         $("adminAddPass").value = "";
         $("adminAddUserBox").hidden = true;
-        setAdminAddMsg("User ban gaya! " + name + " ab login kar sakta hai.", true);
+        setAdminAddMsg("User ban gaya! " + name + tr(" ab login kar sakta hai."), true);
         renderAdmin();
-      }).catch(function () { if (btn) btn.disabled = false; setAdminAddMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+      }).catch(function () { if (btn) btn.disabled = false; setAdminAddMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
   function setAdminUserMsg(text, ok) {
     var el = $("adminUserMsg");
@@ -5223,11 +5223,11 @@
   }
   var adminHiddenByTxn = {}, adminHiddenStatusLoaded = false;
   function renderAdminUserTxnRows(u, mine) {
-    if (!mine.length) { $("adminUserTxns").innerHTML = '<p class="empty">Is user ka koi record nahi.</p>'; return; }
+    if (!mine.length) { $("adminUserTxns").innerHTML = tr('<p class="empty">Is user ka koi record nahi.</p>'); return; }
     var html = "";
     mine.forEach(function (t) {
       var other = t.payer_id === u.id ? profileName(t.receiver_id) : profileName(t.payer_id);
-      var dir = t.payer_id === u.id ? "→ " + other + " (diye)" : "← " + other + " (liye)";
+      var dir = t.payer_id === u.id ? "→ " + other + tr(" (diye)") : "← " + other + tr(" (liye)");
       var lock = isTxnLocked(t), hidden = adminHiddenByTxn[t.id] || [];
       var hiddenText = hidden.length ? '<div class="t-sub">Hidden by: ' + esc(hidden.join(", ")) + '</div>' : (adminHiddenStatusLoaded ? '<div class="t-sub">Visible in both histories</div>' : '<div class="t-sub">Hidden status unavailable</div>');
       var controls = lock ? '<span class="t-lock">🔒 ' + esc(tr("Locked")) + '</span>' : '<span class="t-btns"><button class="btn-danger" type="button" data-admin-txn-edit="' + esc(t.id) + '">Edit</button><button class="btn-danger" type="button" data-admin-txn-del="' + esc(t.id) + '">Delete permanently</button></span>';
@@ -5239,30 +5239,30 @@
     if (!isAdmin()) return;
     var t = txns.find(function (x) { return x.id === id; }); if (!t) return;
     if (isTxnLocked(t)) { setAdminUserMsg(LOCK_MSG, false); return; }
-    var amount = await appPrompt("Nayi raqam (Rs):", String(t.amount), {title:"Edit transaction",inputType:"number"}); if (amount === null) return;
+    var amount = await appPrompt(tr("Nayi raqam (Rs):"), String(t.amount), {title:"Edit transaction",inputType:"number"}); if (amount === null) return;
     var note = await appPrompt("Note:", t.note || "Food", {title:"Transaction note"}); if (note === null) return;
     var date = await appPrompt("Date (YYYY-MM-DD):", String(t.txn_date || todayLocal()), {title:"Transaction date"}); if (date === null) return;
     amount = roundRs(Number(amount)); // v209: admin edit bhi poora rupee
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0 || amount > 10000000 || !note.trim() || note.trim().length > 500) { setAdminUserMsg("Raqam poore rupay mein (zyada se zyada Rs 10,000,000), note 500 harf tak, aur date sahi likhein.", false); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0 || amount > 10000000 || !note.trim() || note.trim().length > 500) { setAdminUserMsg(tr("Raqam poore rupay mein (zyada se zyada Rs 10,000,000), note 500 harf tak, aur date sahi likhein."), false); return; }
     sb("rpc/admin_update_txn", { method: "POST", body: { p_txn_id: id, p_amount: amount, p_note: note.trim(), p_txn_date: date } }).then(function (res) {
-      if (!res.ok) { setAdminUserMsg("Admin update nahi ho saki. Dobara koshish karein.", false); return; }
+      if (!res.ok) { setAdminUserMsg(tr("Admin update nahi ho saki. Dobara koshish karein."), false); return; }
       t.amount = amount; t.note = note.trim(); t.txn_date = date;
       renderAll(); openAdminUser(adminCurrentUser.id); loadAll();
-      setAdminUserMsg("Record update ho gaya.", true);
-    }).catch(function (e) { setAdminUserMsg("Record update nahi ho saka. Dobara try karein.", false); });
+      setAdminUserMsg(tr("Record update ho gaya."), true);
+    }).catch(function (e) { setAdminUserMsg(tr("Record update nahi ho saka. Dobara try karein."), false); });
   }
   async function adminDeleteTxn(id) {
     if (!isAdmin()) return;
     var t = txns.find(function (x) { return x.id === id; }); if (!t) return;
     if (isTxnLocked(t)) { setAdminUserMsg(LOCK_MSG, false); return; }
-    if (!(await appConfirmDouble("Ye record dono users ki history se hamesha ke liye delete ho jayega. Isay wapas nahi la sakenge. Kya aap jari rakhna chahte hain?"))) return;
+    if (!(await appConfirmDouble(tr("Ye record dono users ki history se hamesha ke liye delete ho jayega. Isay wapas nahi la sakenge. Kya aap jari rakhna chahte hain?")))) return;
     sb("rpc/admin_delete_txn", { method: "POST", body: { p_txn_id: id } }).then(function (res) {
-      if (!res.ok) { setAdminUserMsg("Delete nahi ho saka. Dobara koshish karein.", false); return; }
+      if (!res.ok) { setAdminUserMsg(tr("Delete nahi ho saka. Dobara koshish karein."), false); return; }
       txns = txns.filter(function (x) { return x.id !== id; });
       saveCache(); // v86: cache base bhi foran saaf — delta merge row wapas na laye
       renderAll(); openAdminUser(adminCurrentUser.id); loadAll();
-      setAdminUserMsg("Record hamesha ke liye delete ho gaya.", true);
-    }).catch(function (e) { setAdminUserMsg("Record delete nahi ho saka. Dobara try karein.", false); });
+      setAdminUserMsg(tr("Record hamesha ke liye delete ho gaya."), true);
+    }).catch(function (e) { setAdminUserMsg(tr("Record delete nahi ho saka. Dobara try karein."), false); });
   }
   function openAdminUser(id) {
     if (!isAdmin()) return;
@@ -5297,9 +5297,9 @@
     var given = moneyFromMinor(givenMinor), taken = moneyFromMinor(takenMinor);
     var net = moneyFromMinor(givenMinor - takenMinor);
     $("adminUserSummary").innerHTML =
-      '<div class="sum-card"><span class="sum-label">Diye</span><strong>' + esc(fmtRs(given)) + '</strong></div>' +
-      '<div class="sum-card"><span class="sum-label">Liye</span><strong>' + esc(fmtRs(taken)) + '</strong></div>' +
-      '<div class="sum-card net"><span class="sum-label">Net (diye − liye)</span><strong>' + esc(fmtRs(net)) + '</strong></div>';
+      tr('<div class="sum-card"><span class="sum-label">Diye</span><strong>') + esc(fmtRs(given)) + '</strong></div>' +
+      tr('<div class="sum-card"><span class="sum-label">Liye</span><strong>') + esc(fmtRs(taken)) + '</strong></div>' +
+      tr('<div class="sum-card net"><span class="sum-label">Net (diye − liye)</span><strong>') + esc(fmtRs(net)) + '</strong></div>';
     adminHiddenStatusLoaded = false;
     renderAdminUserTxnRows(u, mine);
     sb("rpc/admin_list_txn_hides", { method: "POST", body: {} }).then(function (res) {
@@ -5315,56 +5315,56 @@
     if (!isAdmin() || !adminCurrentUser) return;
     var name = $("adminEditName").value.trim();
     var phone = $("adminEditPhone").value.trim();
-    if (!name) { setAdminEditMsg("Naam khaali nahi ho sakta.", false); return; }
+    if (!name) { setAdminEditMsg(tr("Naam khaali nahi ho sakta."), false); return; }
     var btn = $("adminEditSaveBtn");
     btn.disabled = true;
     sb("rpc/admin_update_user", { method: "POST", body: { p_target: adminCurrentUser.id, p_name: name, p_phone: phone } })
       .then(function (res) {
         if (btn) btn.disabled = false;
-        if (!res.ok) { setAdminEditMsg("Update nahi hua — dobara try karein.", false); return; }
+        if (!res.ok) { setAdminEditMsg(tr("Update nahi hua — dobara try karein."), false); return; }
         adminCurrentUser.name = name;
         adminCurrentUser.phone = phone || null;
         $("adminUserTitle").textContent = name;
         $("adminUserPhone").textContent = phone || "—";
-        setAdminEditMsg("User update ho gaya.", true);
+        setAdminEditMsg(tr("User update ho gaya."), true);
         loadAll();
-      }).catch(function () { if (btn) btn.disabled = false; setAdminEditMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+      }).catch(function () { if (btn) btn.disabled = false; setAdminEditMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
   function saveAdminPass() {
     if (!isAdmin() || !adminCurrentUser) return;
     var p1 = $("adminNewPass1").value;
     var p2 = $("adminNewPass2").value;
-    if (!p1 || p1.length < 8) { setAdminPassMsg("Password kam se kam 8 harf ka ho.", false); return; }
+    if (!p1 || p1.length < 8) { setAdminPassMsg(tr("Password kam se kam 8 harf ka ho."), false); return; }
     if (p1 !== p2) { setAdminPassMsg("Dono password aik jaise hon.", false); return; }
     var btn = $("adminPassSaveBtn");
     btn.disabled = true;
     sb("rpc/admin_set_user_password", { method: "POST", body: { p_target: adminCurrentUser.id, p_password: p1 } })
       .then(function (res) {
         if (btn) btn.disabled = false;
-        if (!res.ok) { setAdminPassMsg("Password nahi badla — dobara try karein.", false); return; }
+        if (!res.ok) { setAdminPassMsg(tr("Password nahi badla — dobara try karein."), false); return; }
         $("adminNewPass1").value = "";
         $("adminNewPass2").value = "";
-        setAdminPassMsg("Password badal gaya — user naye password se login kar sakta hai.", true);
-      }).catch(function () { if (btn) btn.disabled = false; setAdminPassMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+        setAdminPassMsg(tr("Password badal gaya — user naye password se login kar sakta hai."), true);
+      }).catch(function () { if (btn) btn.disabled = false; setAdminPassMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
   async function toggleAdminBlock() {
     if (!isAdmin() || !adminCurrentUser) return;
     var u = adminCurrentUser;
-    if (u.id === myId()) { setAdminUserMsg("Khud ko block nahi kar sakte.", false); return; }
+    if (u.id === myId()) { setAdminUserMsg(tr("Khud ko block nahi kar sakte."), false); return; }
     var blocking = !u.blocked;
-    if (blocking) { if (!(await appConfirmDouble("'" + (u.name || u.email) + "' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega)."))) return; }
-    else if (!(await appConfirm("'" + (u.name || u.email) + "' — UNBLOCK karein?"))) return;
+    if (blocking) { if (!(await appConfirmDouble("'" + (u.name || u.email) + tr("' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega).")))) return; }
+    else if (!(await appConfirm("'" + (u.name || u.email) + tr("' — UNBLOCK karein?")))) return;
     sb("rpc/admin_set_user_blocked", { method: "POST", body: { p_target: u.id, p_blocked: blocking } })
       .then(function (res) {
-        if (!res.ok) { setAdminUserMsg("Block update nahi hua — dobara try karein.", false); return; }
+        if (!res.ok) { setAdminUserMsg(tr("Block update nahi hua — dobara try karein."), false); return; }
         u.blocked = blocking;
         $("adminBlockBtn").textContent = blocking ? "Unblock" : "Block";
         $("adminUserBadges").innerHTML = (u.id === myId() ? '<span class="badge-admin">Admin (you)</span> ' : '') +
           (blocking ? '<span class="badge-blocked">Blocked</span>' : '<span class="badge-admin">Active</span>');
-        setAdminUserMsg(blocking ? "User block ho gaya — ab login nahi kar sakega." : "User unblock ho gaya.", true);
+        setAdminUserMsg(blocking ? tr("User block ho gaya — ab login nahi kar sakega.") : tr("User unblock ho gaya."), true);
         renderAdminUserList(); // v93: list bhi taaza — warna card par purana status rehta
         loadAll();
-      }).catch(function () { setAdminUserMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+      }).catch(function () { setAdminUserMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
 
   // v93: list se seedha Block/Unblock — detail khole baghair. Wahi RPC +
@@ -5375,11 +5375,11 @@
     adminUsers.forEach(function (x) { if (x.id === id) u = x; });
     if (!u || u.id === myId()) return; // khud ko block nahi kar sakte
     var blocking = !u.blocked;
-    if (blocking) { if (!(await appConfirmDouble("'" + (u.name || u.email) + "' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega)."))) return; }
-    else if (!(await appConfirm("'" + (u.name || u.email) + "' — UNBLOCK karein?"))) return;
+    if (blocking) { if (!(await appConfirmDouble("'" + (u.name || u.email) + tr("' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega).")))) return; }
+    else if (!(await appConfirm("'" + (u.name || u.email) + tr("' — UNBLOCK karein?")))) return;
     sb("rpc/admin_set_user_blocked", { method: "POST", body: { p_target: u.id, p_blocked: blocking } })
       .then(function (res) {
-        if (!res.ok) { setAdminMsg("Block update nahi hua — dobara try karein.", false); return; }
+        if (!res.ok) { setAdminMsg(tr("Block update nahi hua — dobara try karein."), false); return; }
         u.blocked = blocking;
         renderAdminUserList();
         if (adminCurrentUser && adminCurrentUser.id === id) {
@@ -5388,8 +5388,8 @@
           $("adminUserBadges").innerHTML = (id === myId() ? '<span class="badge-admin">Admin (you)</span> ' : '') +
             (blocking ? '<span class="badge-blocked">Blocked</span>' : '<span class="badge-admin">Active</span>');
         }
-        setAdminMsg(blocking ? "User block ho gaya — ab login nahi kar sakega." : "User unblock ho gaya.", true);
-      }).catch(function () { setAdminMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+        setAdminMsg(blocking ? tr("User block ho gaya — ab login nahi kar sakega.") : tr("User unblock ho gaya."), true);
+      }).catch(function () { setAdminMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
 
   function setAdminSetMsg(text, ok) {
@@ -5400,8 +5400,8 @@
   function saveAdminSet() {
     if (!isAdmin() || !adminCurrentUser) return;
     var amount = parseFloat($("adminSetAmount").value);
-    if (!amount || amount <= 0) { setAdminSetMsg("Raqam 0 se zyada honi chahiye.", false); return; }
-    if (amount > 10000000) { setAdminSetMsg("Raqam Rs 10,000,000 se zyada nahi ho sakti.", false); return; }
+    if (!amount || amount <= 0) { setAdminSetMsg(tr("Raqam 0 se zyada honi chahiye."), false); return; }
+    if (amount > 10000000) { setAdminSetMsg(tr("Raqam Rs 10,000,000 se zyada nahi ho sakti."), false); return; }
     amount = roundRs(amount); // v209: poora rupee
     var dir = (document.querySelector('input[name="adminSetDir"]:checked') || {}).value || "take";
     var note = ($("adminSetNote").value.trim() || "Admin ne raqam set ki").slice(0, 500);
@@ -5417,7 +5417,7 @@
     sb("khata_transactions", { method: "POST", prefer: "return=representation", body: body })
       .then(function (res) {
         if (btn) btn.disabled = false;
-        if (!res.ok) { setAdminSetMsg("Raqam set nahi hui — dobara try karein.", false); return; }
+        if (!res.ok) { setAdminSetMsg(tr("Raqam set nahi hui — dobara try karein."), false); return; }
         var created = res.body && res.body[0];
         if (created) {
           triggerPush(u.id, "Admin ne record add kiya", notifBodyFor(created, u.id), created.id, "admin");
@@ -5425,10 +5425,10 @@
         }
         $("adminSetAmount").value = "";
         $("adminSetNote").value = "";
-        setAdminSetMsg("Raqam set ho gayi!", true);
+        setAdminSetMsg(tr("Raqam set ho gayi!"), true);
         openAdminUser(u.id);
         loadAll();
-      }).catch(function () { if (btn) btn.disabled = false; setAdminSetMsg("Internet connection nahi mil raha. Dobara koshish karein.", false); });
+      }).catch(function () { if (btn) btn.disabled = false; setAdminSetMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
 
   function renderMonthStats() {
@@ -5437,10 +5437,10 @@
     var s = monthStats(); // v69: computation shared with the share sheet
     el.hidden = false;
     el.innerHTML =
-      '<div class="khata-stat-head"><span class="khata-stat-icon" aria-hidden="true">📅</span><div><strong>Is mahine ka hisaab</strong><small>' + esc(s.label) + '</small></div></div>' +
+      tr('<div class="khata-stat-head"><span class="khata-stat-icon" aria-hidden="true">📅</span><div><strong>Is mahine ka hisaab</strong><small>') + esc(s.label) + '</small></div></div>' +
       '<div class="khata-stat-grid">' +
-        '<div class="khata-stat-cell is-given"><span>Diye</span><strong>' + esc(fmtRs(s.given)) + '</strong></div>' +
-        '<div class="khata-stat-cell is-taken"><span>Liye</span><strong>' + esc(fmtRs(s.taken)) + '</strong></div>' +
+        tr('<div class="khata-stat-cell is-given"><span>Diye</span><strong>') + esc(fmtRs(s.given)) + '</strong></div>' +
+        tr('<div class="khata-stat-cell is-taken"><span>Liye</span><strong>') + esc(fmtRs(s.taken)) + '</strong></div>' +
         '<div class="khata-stat-cell"><span>Records</span><strong>' + s.count + '</strong></div>' +
       '</div>';
   }
@@ -5464,11 +5464,11 @@
     var avg = moneyFromMinor(Math.round(totalMinor / mine.length));
     el.hidden = false;
     el.innerHTML =
-      '<div class="khata-stat-head"><span class="khata-stat-icon" aria-hidden="true">📊</span><div><strong>Hisaab ki jhalak</strong><small>Aap ke tamam records</small></div></div>' +
+      tr('<div class="khata-stat-head"><span class="khata-stat-icon" aria-hidden="true">📊</span><div><strong>Hisaab ki jhalak</strong><small>Aap ke tamam records</small></div></div>') +
       '<div class="khata-insight-grid">' +
-        '<div class="khata-insight-cell"><span>Sab se bara record</span><strong>' + esc(fmtRs(biggest.amount)) + '</strong><small>' + esc(biggest.note || "Detail nahi") + ' · ' + esc(fmtDate(biggest.txn_date)) + '</small></div>' +
-        '<div class="khata-insight-cell"><span>Sab se zyada len-den</span><strong>' + esc(profileName(topId) || "—") + '</strong><small>' + topN + ' dafa</small></div>' +
-        '<div class="khata-insight-cell"><span>Aosat raqam</span><strong>' + esc(fmtRs(avg)) + '</strong><small>Har record ki average</small></div>' +
+        tr('<div class="khata-insight-cell"><span>Sab se bara record</span><strong>') + esc(fmtRs(biggest.amount)) + '</strong><small>' + esc(biggest.note || tr("Detail nahi")) + ' · ' + esc(fmtDate(biggest.txn_date)) + '</small></div>' +
+        tr('<div class="khata-insight-cell"><span>Sab se zyada len-den</span><strong>') + esc(profileName(topId) || "—") + '</strong><small>' + topN + ' dafa</small></div>' +
+        tr('<div class="khata-insight-cell"><span>Aosat raqam</span><strong>') + esc(fmtRs(avg)) + tr('</strong><small>Har record ki average</small></div>') +
       '</div>';
   }
 
@@ -5776,14 +5776,14 @@
     var bizName = $("myBizName") ? $("myBizName").value.trim() : "";
     var bio = $("myBio") ? $("myBio").value.trim() : "";
     var ROLES = ["Businessman", "Supplier", "Customer", "Dealer"]; // v144: map popup badge
-    if (!name) { setPhoneMsg("Apna naam likhein.", false); return; }
-    if (name.length > 80) { setPhoneMsg("Naam 80 harf se zyada nahi ho sakta.", false); return; }
-    if (username && !/^[A-Za-z0-9_.]{3,30}$/.test(username)) { setPhoneMsg("Username 3–30 harf ka ho — sirf harf, number, _ aur . chalenge.", false); return; }
-    if (phone && !normPhone(phone)) { setPhoneMsg("Sahi phone number likhein (example: 0300 1234567).", false); return; }
-    if (role && ROLES.indexOf(role) === -1) { setPhoneMsg("Role galat hai — list se chunein.", false); return; }
-    if (address.length > 200) { setPhoneMsg("Pata 200 harf se zyada nahi ho sakta.", false); return; }
-    if (bizName.length > 80) { setPhoneMsg("Business ka naam 80 harf se zyada nahi ho sakta.", false); return; }
-    if (bio.length > 200) { setPhoneMsg("Bio 200 harf se zyada nahi ho sakta.", false); return; }
+    if (!name) { setPhoneMsg(tr("Apna naam likhein."), false); return; }
+    if (name.length > 80) { setPhoneMsg(tr("Naam 80 harf se zyada nahi ho sakta."), false); return; }
+    if (username && !/^[A-Za-z0-9_.]{3,30}$/.test(username)) { setPhoneMsg(tr("Username 3–30 harf ka ho — sirf harf, number, _ aur . chalenge."), false); return; }
+    if (phone && !normPhone(phone)) { setPhoneMsg(tr("Sahi phone number likhein (example: 0300 1234567)."), false); return; }
+    if (role && ROLES.indexOf(role) === -1) { setPhoneMsg(tr("Role galat hai — list se chunein."), false); return; }
+    if (address.length > 200) { setPhoneMsg(tr("Pata 200 harf se zyada nahi ho sakta."), false); return; }
+    if (bizName.length > 80) { setPhoneMsg(tr("Business ka naam 80 harf se zyada nahi ho sakta."), false); return; }
+    if (bio.length > 200) { setPhoneMsg(tr("Bio 200 harf se zyada nahi ho sakta."), false); return; }
     // v24.11: offline pre-check hata diya — navigator.onLine ka ghalat false
     // flag save rok deta tha jabke internet theek tha (yehi Toseef ke case
     // ka sab se likely cause hai: koi network call hue baghair hi "internet
@@ -5793,7 +5793,7 @@
     // ka message nahi banenge.
     var btn = $("savePhoneBtn");
     btn.disabled = true;
-    setPhoneMsg("Profile save ho rahi hai…", true);
+    setPhoneMsg(tr("Profile save ho rahi hai…"), true);
     // Upload path aik dafa banayein — retry par wahi path dobara use ho
     // (x-upsert se dobara upload safe hai).
     var avatarPath = pendingAvatarFile ? (myId() + "/" + Date.now() + ".jpg") : null;
@@ -5898,18 +5898,18 @@
       var initial = (name || "?").trim().charAt(0).toUpperCase() || "?";
       setAvatarEl($("profilePicPreview"), me && me.avatar_url, initial);
       $("removePicBtn").hidden = !(me && me.avatar_url);
-      setPhoneMsg("Profile save ho gaya! ✓", true);
+      setPhoneMsg(tr("Profile save ho gaya! ✓"), true);
     }).catch(function (e) {
       if (btn) btn.disabled = false;
       var m = (e && e.message) || "";
-      if (m === "username-taken") setPhoneMsg("Ye username kisi aur ne liya hua hai — koi aur chunein.", false);
+      if (m === "username-taken") setPhoneMsg(tr("Ye username kisi aur ne liya hua hai — koi aur chunein."), false);
       // v24.11 (v24.5 wala saveReason pattern): 401/403 = session khatam —
       // kabhi "internet check karein" nahi; network throw = internet;
       // baaki = dobara try karein (bina internet ka ilzaam).
-      else if (m === "session-expired" || /^profile-save-failed (401|403)/.test(m) || /^upload failed (401|403)/.test(m)) setPhoneMsg("Session khatam ho gaya — dobara login karein.", false);
-      else if (/^upload failed/.test(m)) setPhoneMsg("Photo upload nahi hui — dobara try karein.", false);
-      else if (isNetErr(e)) setPhoneMsg("Internet se rabta nahi ho raha — dobara try karein.", false);
-      else setPhoneMsg("Profile save nahi hui — dobara try karein.", false);
+      else if (m === "session-expired" || /^profile-save-failed (401|403)/.test(m) || /^upload failed (401|403)/.test(m)) setPhoneMsg(tr("Session khatam ho gaya — dobara login karein."), false);
+      else if (/^upload failed/.test(m)) setPhoneMsg(tr("Photo upload nahi hui — dobara try karein."), false);
+      else if (isNetErr(e)) setPhoneMsg(tr("Internet se rabta nahi ho raha — dobara try karein."), false);
+      else setPhoneMsg(tr("Profile save nahi hui — dobara try karein."), false);
     });
   }
   function setPhoneMsg(text, ok) {
@@ -5965,9 +5965,9 @@
     });
     var hide = balanceHidden();
     $("sumReceive").textContent = hide ? "Rs ••••••" : fmtRs(moneyFromMinor(toReceiveMinor));
-    $("sumReceiveCount").textContent = rc ? rc + (rc === 1 ? " dost se" : " doston se") : "Koi nahi";
+    $("sumReceiveCount").textContent = rc ? rc + (rc === 1 ? tr(" dost se") : tr(" doston se")) : tr("Koi nahi");
     $("sumPay").textContent = hide ? "Rs ••••••" : fmtRs(moneyFromMinor(toPayMinor));
-    $("sumPayCount").textContent = pc ? pc + (pc === 1 ? " dost ko" : " doston ko") : "Koi nahi";
+    $("sumPayCount").textContent = pc ? pc + (pc === 1 ? tr(" dost ko") : tr(" doston ko")) : tr("Koi nahi");
     renderBalanceEye();
   }
 
@@ -6039,7 +6039,7 @@
   }
   function shareText(text) {
     if (navigator.share) return navigator.share({ text: text }).catch(function () {});
-    return copyText(text).then(function () { setPeopleMsg("Text copy ho gaya — WhatsApp ya kisi bhi app mein paste karein.", true); });
+    return copyText(text).then(function () { setPeopleMsg(tr("Text copy ho gaya — WhatsApp ya kisi bhi app mein paste karein."), true); });
   }
   function findPerson(id) {
     var found = null;
@@ -6055,11 +6055,11 @@
   // v84: aik hi alert-box design — legacy confirmOverlay hata diya; sab
   // confirmations appDialog (app-styled, z-3000, blur backdrop) se hote hain.
   function askConfirm(title, text, okLabel, cb, cancelLabel) {
-    appDialog(text, { mode: "confirm", title: title, okText: okLabel || "Confirm", cancelText: cancelLabel || "Cancel" }).then(function (v) { if (v && cb) cb(); });
+    appDialog(text, { mode: "confirm", title: title, okText: okLabel || tr("Confirm"), cancelText: cancelLabel || tr("Cancel") }).then(function (v) { if (v && cb) cb(); });
   }
   // v240: delete/destructive ke liye dohri confirmation (Boss order).
   function askDoubleConfirm(title, text, okLabel, cb, cancelLabel) {
-    appConfirmDouble(text, { title: title, okText: okLabel || "Confirm", cancelText: cancelLabel || "Cancel" })
+    appConfirmDouble(text, { title: title, okText: okLabel || tr("Confirm"), cancelText: cancelLabel || tr("Cancel") })
       .then(function (v) { if (v && cb) cb(); });
   }
   function openWaLink(url) {
@@ -6092,15 +6092,15 @@
     if (p.phone && normPhone(p.phone)) {
       copyText(text).catch(function () {});
       openWaLink(waLink(p.phone, text));
-      setPeopleMsg("WhatsApp khul raha hai — agar na khule to text copy hai, WhatsApp mein paste karein.", true);
-      if (real && s.net) triggerPush(id, myName() + " ne yaad dilaya", text, null, "remind"); // v224: server path (client insert RLS rokta tha)
+      setPeopleMsg(tr("WhatsApp khul raha hai — agar na khule to text copy hai, WhatsApp mein paste karein."), true);
+      if (real && s.net) triggerPush(id, myName() + tr(" ne yaad dilaya"), text, null, "remind"); // v224: server path (client insert RLS rokta tha)
       return;
     }
     copyText(text).then(function () {
-      setPeopleMsg("Is dost ka WhatsApp number nahi hai — reminder text copy ho gaya, khud bhej dein.", true);
-      if (real && s.net) triggerPush(id, myName() + " ne yaad dilaya", text, null, "remind"); // v224: server path (client insert RLS rokta tha)
+      setPeopleMsg(tr("Is dost ka WhatsApp number nahi hai — reminder text copy ho gaya, khud bhej dein."), true);
+      if (real && s.net) triggerPush(id, myName() + tr(" ne yaad dilaya"), text, null, "remind"); // v224: server path (client insert RLS rokta tha)
     }).catch(function () {
-      setPeopleMsg("Copy nahi hua — number save karein ya text khud likh kar bhej dein.", false);
+      setPeopleMsg(tr("Copy nahi hua — number save karein ya text khud likh kar bhej dein."), false);
     });
   }
   // v198: chhota toast (neeche, khud ghaib) — bell ki confirmation ke liye.
@@ -6161,7 +6161,7 @@
     fetch(notifyApiUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
-      body: JSON.stringify({ kind: "remind", recipientId: id, title: myName() + " ne yaad dilaya", body: text })
+      body: JSON.stringify({ kind: "remind", recipientId: id, title: myName() + tr(" ne yaad dilaya"), body: text })
     }).then(function (res) {
       return res.json().then(function (b) { return { ok: res.ok, body: b || {} }; }).catch(function () { return { ok: res.ok, body: {} }; });
     }).then(function (r) {
@@ -6209,14 +6209,14 @@
   function autoRemindTextFor(id, net) {
     // net > 0: dost ko mujhe dene hain. net < 0: mujhe dost ko dene hain.
     var amt = fmtRs(Math.abs(net));
-    if (net > 0) return "Aap ko " + myName() + " ko " + amt + " dene hain — Easy Khata par hisaab dekhein.";
-    return myName() + " ne aap ko " + amt + " dene hain — Easy Khata par hisaab dekhein.";
+    if (net > 0) return tr("Aap ko ") + myName() + tr(" ko ") + amt + tr(" dene hain — Easy Khata par hisaab dekhein.");
+    return myName() + tr(" ne aap ko ") + amt + tr(" dene hain — Easy Khata par hisaab dekhein.");
   }
   function autoRemindMyLine(id, net) {
     var name = profileName(id);
     var amt = fmtRs(Math.abs(net));
-    if (net > 0) return name + " se " + amt + " lene hain";
-    return name + " ko " + amt + " dene hain";
+    if (net > 0) return name + " se " + amt + tr(" lene hain");
+    return name + " ko " + amt + tr(" dene hain");
   }
   // v194: popup ek waqt par SIRF aik shakhs dikhata hai — har user ka
   // alag reminder (Boss order 2 Dec 19:30 PKT: "Har user ka alag alag
@@ -6283,7 +6283,7 @@
             // v224: kind "remind" lazmi — pehle null txn + kind "record"
             // jata tha, server 400 bad_txn deta tha aur auto-remind push
             // kabhi nahi gaya. Server hi row + push + anti-spam karta hai.
-            triggerPush(d.id, myName() + " ne yaad dilaya", text, null, "remind");
+            triggerPush(d.id, myName() + tr(" ne yaad dilaya"), text, null, "remind");
           }
         }
       });
@@ -6375,9 +6375,9 @@
     // message jaye — poora balance (Debit/Credit/Net/Latest) kabhi share na ho.
     // Per-person Share (personShareText) aur WhatsApp Remind (personShortText)
     // waisi hi hain — dost se hisaab barabar karne ke liye un mein rakam zaroori hai.
-    var text = "Easy Khata — apna rozmarra ka hisaab aasani se rakhein!\n\nEasy Khata: " + APP_SHORT_URL;
+    var text = tr("Easy Khata — apna rozmarra ka hisaab aasani se rakhein!\n\nEasy Khata: ") + APP_SHORT_URL;
     // v111: barcode PNG goes with the link share too (user order 2026-11-09).
-    shareAppLink(text, function () { setTxnMsg("Link copy ho gaya — kisi bhi app mein paste karein.", true); });
+    shareAppLink(text, function () { setTxnMsg(tr("Link copy ho gaya — kisi bhi app mein paste karein."), true); });
   }
 
   /* ---------- Share sheet (v69) ---------- */
@@ -6425,9 +6425,9 @@
   }
   function monthShareText() {
     var s = monthStats();
-    return "Easy Khata — Is mahine ka hisaab (" + s.label + ")\n" + myName() + "\n\n" +
-      "Diye: " + fmtRs(s.given) + "\n" +
-      "Liye: " + fmtRs(s.taken) + "\n" +
+    return tr("Easy Khata — Is mahine ka hisaab (") + s.label + ")\n" + myName() + "\n\n" +
+      tr("Diye: ") + fmtRs(s.given) + "\n" +
+      tr("Liye: ") + fmtRs(s.taken) + "\n" +
       "Records: " + s.count + "\n\n" +
       "Easy Khata: " + APP_SHORT_URL;
   }
@@ -6435,7 +6435,7 @@
   function shareSheetText(kind) {
     if (kind === "balance") return myBalanceShareText();
     if (kind === "month") return monthShareText();
-    return "Easy Khata — apna rozmarra ka hisaab aasani se rakhein!\n\nEasy Khata: " + APP_SHORT_URL;
+    return tr("Easy Khata — apna rozmarra ka hisaab aasani se rakhein!\n\nEasy Khata: ") + APP_SHORT_URL;
   }
   function renderShareSheet() {
     var opts = document.querySelectorAll("#shareSheetOverlay .share-sheet-opt");
@@ -6503,7 +6503,7 @@
         g.fillText("Easy Khata", size / 2, size + nameGap + nameSize);
         g.fillStyle = "#5B6774"; // neutral grey tagline (v206)
         g.font = tagSize + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
-        g.fillText("Rozmarra ka Hisaab", size / 2, size + nameGap + nameSize + tagGap + tagSize);
+        g.fillText(tr("Rozmarra ka Hisaab"), size / 2, size + nameGap + nameSize + tagGap + tagSize);
         return new Promise(function (resolve) {
           if (canvas.toBlob) {
             canvas.toBlob(function (blob) {
@@ -6603,9 +6603,9 @@
       }).catch(function () {});
     }
     if (ratePicked === 5) {
-      appConfirm("Shukriya! ★★★★★\n\nAap ko Easy Khata pasand aaya — kya aap ise doston ke saath share karna chahenge?", { title: "Shukriya!", okText: "Share karein", cancelText: "Abhi nahi" }).then(function (ok) { if (ok) shareAll(); });
+      appConfirm(tr("Shukriya! ★★★★★\n\nAap ko Easy Khata pasand aaya — kya aap ise doston ke saath share karna chahenge?"), { title: "Shukriya!", okText: tr("Share karein"), cancelText: tr("Abhi nahi") }).then(function (ok) { if (ok) shareAll(); });
     } else {
-      appDialog("Shukriya! Aap ki rating save ho gayi — aap ki rai se Easy Khata behtar hoga.", { mode: "notice", title: "Shukriya!" });
+      appDialog(tr("Shukriya! Aap ki rating save ho gayi — aap ki rai se Easy Khata behtar hoga."), { mode: "notice", title: "Shukriya!" });
     }
   }
 
@@ -6625,7 +6625,7 @@
       return;
     }
     if (!ids.length) {
-      $("peopleList").innerHTML = '<p class="empty">Is naam ka koi dost nahi mila.</p>';
+      $("peopleList").innerHTML = tr('<p class="empty">Is naam ka koi dost nahi mila.</p>');
       return;
     }
     var html = "";
@@ -6649,12 +6649,12 @@
       var cls = net > 0 ? "pos" : net < 0 ? "neg" : "zero";
       var netText = net > 0 ? "+ " + fmtRs(net) : net < 0 ? "− " + fmtRs(-net) : "Settled";
       if (hideAmounts && net !== 0) netText = "Rs ••••••";
-      var last = p.last ? "Aakhri len-den: " + fmtDateLong(p.last) : "Abhi koi len-den nahi";
+      var last = p.last ? tr("Aakhri len-den: ") + fmtDateLong(p.last) : tr("Abhi koi len-den nahi");
       // v115: dukaan credit limit — limit se zyada udhaar ho to warning; Dukaan mode mein limit bhi dikhao.
       var limitHtml = "";
       if (p.credit_limit != null && !isNaN(p.credit_limit)) {
         if (dukaanMode) limitHtml += '<span class="p-limit">Limit: ' + esc(fmtRs(p.credit_limit)) + "</span>";
-        if (net > p.credit_limit) limitHtml += '<span class="p-limit-warn">\u26A0\uFE0F Limit se zyada</span>';
+        if (net > p.credit_limit) limitHtml += tr('<span class="p-limit-warn">\u26A0\uFE0F Limit se zyada</span>');
       }
       html += '<button class="person' + (newByPerson[id] ? ' person-new' : '') + '" type="button" data-person="' + esc(id) + '">' +
         '<span class="p-avatar">' + avatarHtml(p.avatar_url, initials(p.name)) + '</span>' +
@@ -6918,7 +6918,7 @@
         : tr("Guest hisaab transfer karein");
     }
     renderRateState(); // v64: menu mein apni rating (sitare) dikhao, ho to
-    renderPinLockMenu(); // v78: PIN set ho to label "change / band" + "Abhi lock" dikhao
+    renderPinLockMenu(); // v78: PIN set ho to label tr("change / band") + tr("Abhi lock") dikhao
     renderKhataCard(); // v151: Khata Card preview taaza (profile badle to card bhi)
     renderInstallBtn(); // v151: install button ki state taaza (prompt aaya ho to dikhao)
   }
@@ -6944,7 +6944,7 @@
     // logged-in owner ke liye; public ?card= view (cardViewHtml) mein phone
     // kabhi nahi aata, woh alag function hai.
     if (!guestMode) {
-      var phoneTxt = myPhone || "Number nahi diya";
+      var phoneTxt = myPhone || tr("Number nahi diya");
       if (me && me.username) phoneTxt += " · @" + me.username;
       html += '<span class="khata-card-phone">' + esc(phoneTxt) + "</span>";
     }
@@ -7001,7 +7001,7 @@
   /* ---------- Khata Card view — ?card= link (v151) ----------
      QR scan ya shared link se aane wala visitor is bande ka card dekhta
      hai — photo, naam, business, category, pata, bio, Bharosa — aur
-     "Dost add karein" button. Card ka data: pehle loaded profiles,
+     tr("Dost add karein") button. Card ka data: pehle loaded profiles,
      warna seedha fetch (logged-in: khata_profiles; guest: public view
      map_public_locations — sirf safe columns, phone kabhi nahi). */
   var pendingCardId = null;
@@ -7154,7 +7154,7 @@
       var p = (r && r.user_id) ? profileById(r.user_id) : null;
       var role = (p && p.business_role) || (r && r.business_role) || "";
       if (nearbyFilter !== "All" && role !== nearbyFilter) return;
-      var nm = (p && p.name) || (r && r.name) || (r && r.display_name) || "Dost";
+      var nm = (p && p.name) || (r && r.name) || (r && r.display_name) || tr("Dost");
       var isMe = !!(r && r.user_id && r.user_id === me);
       var addr = (p && p.address) || (r && r.address) || "";
       var phone = (p && p.phone) || "";
@@ -7164,7 +7164,7 @@
         : '<span class="map-user-role map-user-role-none">' + esc(tr("Role set nahi hai")) + "</span>";
       html += '<div class="suggest-card">' +
         '<span class="map-user-avatar">' + avatarHtml((p && p.avatar_url) || (r && r.avatar_url), initials(nm)) + '</span>' +
-        '<span class="suggest-main"><span class="map-user-name">' + esc(nm) + (isMe ? " • Aap" : "") + "</span>" +
+        '<span class="suggest-main"><span class="map-user-name">' + esc(nm) + (isMe ? tr(" • Aap") : "") + "</span>" +
         roleHtml +
         (addr ? '<span class="map-user-addr">' + esc(addr) + "</span>" : "") +
         bharosaChipHtml(isMe ? null : (r && r.user_id)) + "</span>" +
@@ -7249,7 +7249,7 @@
     if (!p) { detailPersonId = null; $("detailName").textContent = "—"; $("detailSince").textContent = ""; $("detailTxns").innerHTML = ""; var bn = $("detailBanner"); if (bn) { bn.className = "detail-banner"; bn.innerHTML = ""; } navNoPush = true; try { showView("khata"); } finally { navNoPush = false; } return; }
     setDetailPdfMsg(""); // dost badle to purana PDF message na rahe
     var s = personStats(id);
-    var netRs = roundRs(s.net); // v209: banner ki disha bhi gol rupay se — 0.33 baaqi "dene hain" na dikhaye
+    var netRs = roundRs(s.net); // v209: banner ki disha bhi gol rupay se — 0.33 baaqi tr("dene hain") na dikhaye
     var list = personTxns(id);
     var first = null;
     list.forEach(function (t) { var d = String(t.txn_date || ""); if (d && (!first || d < first)) first = d; });
@@ -7393,7 +7393,7 @@
       if (p.id === me) return;
       real += '<option value="' + esc(p.id) + '">' + esc(p.name || p.email) + '</option>';
     });
-    if (real) html += '<optgroup label="App par dost">' + real + '</optgroup>';
+    if (real) html += '<optgroup label="' + esc(tr("App par dost")) + '">' + real + '</optgroup>';
     var manual = "";
     myContacts.forEach(function (c) {
       // v154: profile se jura contact (linked row, ya purani id=profile-id
@@ -7404,10 +7404,10 @@
       var isProfile = false;
       profiles.forEach(function (p) { if (p.id === c.id) isProfile = true; });
       if (isProfile) return;
-      manual += '<option value="' + esc(c.id) + '">' + esc(c.name || "Unknown") + '</option>';
+      manual += '<option value="' + esc(c.id) + '">' + esc(c.name || tr("Unknown")) + '</option>';
     });
     if (manual) html += '<optgroup label="Mere contacts (manual)">' + manual + '</optgroup>';
-    sel.innerHTML = html || '<option value="">(koi dost nahi)</option>';
+    sel.innerHTML = html || tr('<option value="">(koi dost nahi)</option>');
     if (prev) sel.value = prev;
     cdSync(sel); // v73: custom dropdown ka label + menu fresh karo
   }
@@ -7429,7 +7429,7 @@
       var isProfile = false;
       profiles.forEach(function (p) { if (p.id === c.id) isProfile = true; });
       if (isProfile) return;
-      html += '<option value="' + esc(c.id) + '">' + esc(c.name || "Unknown") + ' (manual)</option>';
+      html += '<option value="' + esc(c.id) + '">' + esc(c.name || tr("Unknown")) + ' (manual)</option>';
     });
     sel.innerHTML = html;
     if (prev) sel.value = prev;
@@ -7452,7 +7452,7 @@
   function csvCell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
   function exportCsv() {
     var list = filteredTxns();
-    if (!list.length) { setTxnMsg("Download ke liye koi record nahi.", false); return; }
+    if (!list.length) { setTxnMsg(tr("Download ke liye koi record nahi."), false); return; }
     var rows = [["Date", "Giver", "Receiver", "Amount (Rs)", "Food / Note"]];
     list.forEach(function (t) {
       rows.push([fmtDate(t.txn_date), profileName(t.payer_id), profileName(t.receiver_id), roundRs(Number(t.amount) || 0), t.note || "Food"]); // v209: CSV mein bhi poora rupee
@@ -7465,7 +7465,7 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-    setTxnMsg("CSV download ho gaya (" + list.length + " records).", true);
+    setTxnMsg(tr("CSV download ho gaya (") + list.length + " records).", true);
   }
   // v77: JSON backup/restore — poora hisaab (dost + len-den + hidden flags) aik
   // file mein. Backup kabhi delete NAHI karta; restore sirf UPSERT karta hai
@@ -7497,15 +7497,15 @@
   function exportJsonBackup() {
     var blob = new Blob([buildBackupJson()], { type: "application/json;charset=utf-8" });
     downloadBlob(blob, "easy-khata-backup-" + todayLocal() + ".json");
-    setAcctJsonMsg("JSON backup download ho gaya (" + (txns || []).length + " records, " + (myContacts || []).length + " dost).", true);
+    setAcctJsonMsg(tr("JSON backup download ho gaya (") + (txns || []).length + " records, " + (myContacts || []).length + tr(" dost)."), true);
   }
   function parseBackupJson(text) {
     var d;
-    try { d = JSON.parse(text); } catch (e) { return { error: "Ye file Easy Khata ka backup nahi lagti — JSON nahi hai." }; }
+    try { d = JSON.parse(text); } catch (e) { return { error: tr("Ye file Easy Khata ka backup nahi lagti — JSON nahi hai.") }; }
     if (!d || d.app !== BACKUP_MARKER || d.version !== 1 || !Array.isArray(d.contacts) || !Array.isArray(d.txns)) {
-      return { error: "Ye file Easy Khata ka backup nahi hai." };
+      return { error: tr("Ye file Easy Khata ka backup nahi hai.") };
     }
-    if (d.contacts.length > 5000 || d.txns.length > 10000) return { error: "Backup file bohot bari hai — ye Easy Khata ka backup nahi lagti." };
+    if (d.contacts.length > 5000 || d.txns.length > 10000) return { error: tr("Backup file bohot bari hai — ye Easy Khata ka backup nahi lagti.") };
     var contacts = [], txns = [], hidden = [];
     d.contacts.forEach(function (c) {
       if (c && typeof c.id === "string" && c.id && typeof c.name === "string" && c.name.trim()) {
@@ -7543,11 +7543,11 @@
           var hOk = hRes.filter(function (r) { return r.ok; }).length;
           var failed = (data.contacts.length - cOk) + (data.txns.length - tOk) + ((data.hidden || []).length - hOk);
           loadAll();
-          setAcctJsonMsg("Restore ho gaya: " + cOk + "/" + data.contacts.length + " dost, " + tOk + "/" + data.txns.length + " records, " + hOk + " hidden." + (failed ? " " + failed + " fail hue (shayad doosre account ka data ho)." : ""), (cOk + tOk) > 0);
+          setAcctJsonMsg(tr("Restore ho gaya: ") + cOk + "/" + data.contacts.length + tr(" dost, ") + tOk + "/" + data.txns.length + " records, " + hOk + " hidden." + (failed ? " " + failed + tr(" fail hue (shayad doosre account ka data ho).") : ""), (cOk + tOk) > 0);
         });
       });
     }).catch(function () {
-      setAcctJsonMsg("Restore nahi ho saka — internet check karke dobara koshish karein.", false);
+      setAcctJsonMsg(tr("Restore nahi ho saka — internet check karke dobara koshish karein."), false);
     });
   }
   function restoreBackupGuest(data) {
@@ -7575,14 +7575,14 @@
     hiddenTxnIds = hSet;
     saveGuestStore();
     renderAll();
-    setAcctJsonMsg("Restore ho gaya: " + cNew + " naye dost, " + tNew + " naye records. Pehle wala hisaab waisa hi hai.", true);
+    setAcctJsonMsg(tr("Restore ho gaya: ") + cNew + tr(" naye dost, ") + tNew + tr(" naye records. Pehle wala hisaab waisa hi hai."), true);
   }
   function onJsonRestoreFile(ev) {
     var input = ev.target;
     var file = input && input.files && input.files[0];
     if (input) input.value = ""; // dobara wohi file chuni ja sake
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { setAcctJsonMsg("File bohot bari hai (5 MB se zyada) — backup file chhoti hoti hai.", false); return; }
+    if (file.size > 5 * 1024 * 1024) { setAcctJsonMsg(tr("File bohot bari hai (5 MB se zyada) — backup file chhoti hoti hai."), false); return; }
     var reader = new FileReader();
     reader.onload = function () {
       var parsed = parseBackupJson(String(reader.result || ""));
@@ -7590,7 +7590,7 @@
       if (guestMode) restoreBackupGuest(parsed.data);
       else restoreBackupOnline(parsed.data);
     };
-    reader.onerror = function () { setAcctJsonMsg("File parhi nahi gayi — dobara koshish karein.", false); };
+    reader.onerror = function () { setAcctJsonMsg(tr("File parhi nahi gayi — dobara koshish karein."), false); };
     reader.readAsText(file);
   }
   // v78: PIN Lock — 4-digit app lock. Phone kisi ko do to hisaab na dikhe.
@@ -7683,14 +7683,14 @@
   }
   async function pinForgot() {
     if (guestMode) {
-      var okG = await appConfirmDouble("Guest mode mein PIN bhool jane par hisaab wapas NAHI mil sakta. Reset karne se is device ka guest hisaab DELETE ho jayega. Pakka reset karein?", { title: "PIN bhool gaye?", okText: "Haan, reset karein", cancelText: "Wapas" });
+      var okG = await appConfirmDouble(tr("Guest mode mein PIN bhool jane par hisaab wapas NAHI mil sakta. Reset karne se is device ka guest hisaab DELETE ho jayega. Pakka reset karein?"), { title: "PIN bhool gaye?", okText: tr("Haan, reset karein"), cancelText: "Wapas" });
       if (!okG) return;
       pinClear();
       try { window.localStorage.removeItem(GUEST_KEY); } catch (e) {}
       window.location.reload();
       return;
     }
-    var ok = await appConfirm("PIN reset karne ke liye logout hona parega. Dobara login karne ke baad PIN dobara set kar sakte hain. Aap ka hisaab account mein mehfooz hai.", { title: "PIN bhool gaye?", okText: "Logout karein", cancelText: "Wapas" });
+    var ok = await appConfirm(tr("PIN reset karne ke liye logout hona parega. Dobara login karne ke baad PIN dobara set kar sakte hain. Aap ka hisaab account mein mehfooz hai."), { title: "PIN bhool gaye?", okText: tr("Logout karein"), cancelText: "Wapas" });
     if (!ok) return;
     pinClear();
     saveSession(null);
@@ -7711,7 +7711,7 @@
     if (pinIsSet()) {
       // v89: maujooda PIN — lock screen jaisa hi 5-ghalat rule (pehle
       // change flow mein infinite retry thi, brute-force ka rasta khula tha).
-      var curMsg = "Maujooda PIN likhein:";
+      var curMsg = tr("Maujooda PIN likhein:");
       var curFails = 0;
       while (true) {
         var cur = await pinStep(curMsg, "Continue");
@@ -7719,25 +7719,25 @@
         if (pinCheck((cur || "").trim())) break;
         curFails++;
         if (curFails >= 5) {
-          await appDialog("5 dafa ghalat PIN — PIN change band ho gaya. Dobara Account se try karein.", { mode: "notice", title: "PIN Lock" });
+          await appDialog(tr("5 dafa ghalat PIN — PIN change band ho gaya. Dobara Account se try karein."), { mode: "notice", title: "PIN Lock" });
           return;
         }
         shakeAppDialog();
-        curMsg = "Ghalat PIN hai — dobara try karein:";
+        curMsg = tr("Ghalat PIN hai — dobara try karein:");
       }
       // v89: PIN band karna ab saaf choice hai — khaali field + Continue ka
       // chhupa hua tareeqa nahi (phone par samajh nahi aata tha). Choice aur
       // off-confirm dono stayOpen — overlay beech mein band nahi hota.
-      var choice = await appConfirm("PIN Lock band karein ya naya PIN set karein?", { title: "PIN Lock", okText: "PIN band karein", cancelText: "Naya PIN set karein", stayOpen: true });
+      var choice = await appConfirm(tr("PIN Lock band karein ya naya PIN set karein?"), { title: "PIN Lock", okText: tr("PIN band karein"), cancelText: tr("Naya PIN set karein"), stayOpen: true });
       if (choice) {
-        var off = await appConfirm("PIN Lock band kar dein? Is ke baad app khulte hi PIN nahi poochha jayega.", { title: "PIN Lock", okText: "Band karein", cancelText: "Wapas", stayOpen: true });
+        var off = await appConfirm(tr("PIN Lock band kar dein? Is ke baad app khulte hi PIN nahi poochha jayega."), { title: "PIN Lock", okText: tr("Band karein"), cancelText: "Wapas", stayOpen: true });
         if (!off) return;
         pinClear();
         renderPinLockMenu();
-        await appDialog("PIN Lock band ho gaya.", { mode: "notice", title: "PIN Lock" });
+        await appDialog(tr("PIN Lock band ho gaya."), { mode: "notice", title: "PIN Lock" });
         return;
       }
-      var nextMsg = "Naya 4-digit PIN likhein:";
+      var nextMsg = tr("Naya 4-digit PIN likhein:");
       var next = "";
       while (true) {
         next = await pinStep(nextMsg, "Continue");
@@ -7745,31 +7745,31 @@
         next = (next || "").trim();
         if (next === "" || /^\d{4}$/.test(next)) break;
         shakeAppDialog();
-        nextMsg = "PIN sirf 4 digits ka hota hai (jaise 1234):";
+        nextMsg = tr("PIN sirf 4 digits ka hota hai (jaise 1234):");
       }
       if (next === "") {
         // Fallback: khaali naya PIN ab bhi band karta hai (purana tareeqa).
-        var off2 = await appConfirm("PIN Lock band kar dein? Is ke baad app khulte hi PIN nahi poochha jayega.", { title: "PIN Lock", okText: "Band karein", cancelText: "Wapas", stayOpen: true });
+        var off2 = await appConfirm(tr("PIN Lock band kar dein? Is ke baad app khulte hi PIN nahi poochha jayega."), { title: "PIN Lock", okText: tr("Band karein"), cancelText: "Wapas", stayOpen: true });
         if (!off2) return;
         pinClear();
         renderPinLockMenu();
-        await appDialog("PIN Lock band ho gaya.", { mode: "notice", title: "PIN Lock" });
+        await appDialog(tr("PIN Lock band ho gaya."), { mode: "notice", title: "PIN Lock" });
         return;
       }
-      var againMsg = "Naya PIN dobara likhein:";
+      var againMsg = tr("Naya PIN dobara likhein:");
       while (true) {
-        var again = await pinStep(againMsg, "Save karein");
+        var again = await pinStep(againMsg, tr("Save karein"));
         if (again === null) return;
         if ((again || "").trim() === next) break;
         shakeAppDialog();
-        againMsg = "Dono PIN same nahi — dobara likhein:";
+        againMsg = tr("Dono PIN same nahi — dobara likhein:");
       }
       pinSet(next);
       renderPinLockMenu();
-      await appDialog("PIN change ho gaya. App agli dafa khulte hi PIN poochhega.", { mode: "notice", title: "PIN Lock" });
+      await appDialog(tr("PIN change ho gaya. App agli dafa khulte hi PIN poochhega."), { mode: "notice", title: "PIN Lock" });
       return;
     }
-    var pin1Msg = "4-digit PIN set karein (jaise 1234):";
+    var pin1Msg = tr("4-digit PIN set karein (jaise 1234):");
     var pin1 = "";
     while (true) {
       pin1 = await pinStep(pin1Msg, "Continue");
@@ -7777,19 +7777,19 @@
       pin1 = (pin1 || "").trim();
       if (/^\d{4}$/.test(pin1)) break;
       shakeAppDialog();
-      pin1Msg = "PIN sirf 4 digits ka hota hai (jaise 1234):";
+      pin1Msg = tr("PIN sirf 4 digits ka hota hai (jaise 1234):");
     }
-    var pin2Msg = "PIN dobara likhein:";
+    var pin2Msg = tr("PIN dobara likhein:");
     while (true) {
-      var pin2 = await pinStep(pin2Msg, "Save karein");
+      var pin2 = await pinStep(pin2Msg, tr("Save karein"));
       if (pin2 === null) return;
       if ((pin2 || "").trim() === pin1) break;
       shakeAppDialog();
-      pin2Msg = "Dono PIN same nahi — dobara likhein:";
+      pin2Msg = tr("Dono PIN same nahi — dobara likhein:");
     }
     pinSet(pin1);
     renderPinLockMenu();
-    await appDialog("PIN Lock set ho gaya. App agli dafa khulte hi PIN poochhega — aur Account se abhi bhi lock kar sakte hain.", { mode: "notice", title: "PIN Lock" });
+    await appDialog(tr("PIN Lock set ho gaya. App agli dafa khulte hi PIN poochhega — aur Account se abhi bhi lock kar sakte hain."), { mode: "notice", title: "PIN Lock" });
   }
   function renderPinLockMenu() {
     var label = $("acctPinLockLabel");
@@ -7838,7 +7838,7 @@
   // member's personal ledger just because the group ledger is shared.
   async function exportFilteredLedgerPdf() {
     var PdfCtor = await ensureReportLib("jspdf");
-    if (!PdfCtor) { setTxnMsg("PDF tayyar nahi ho saki. Internet check karke dobara try karein.", false); return; }
+    if (!PdfCtor) { setTxnMsg(tr("PDF tayyar nahi ho saki. Internet check karke dobara try karein."), false); return; }
     try {
       var me = myId();
       var list = filteredTxns().filter(function (t) {
@@ -7847,7 +7847,7 @@
         var d = String(b.txn_date || "").localeCompare(String(a.txn_date || ""));
         return d || String(b.created_at || "").localeCompare(String(a.created_at || ""));
       });
-      if (!list.length) { setTxnMsg("Is filter mein aap ka koi record nahi mila.", false); return; }
+      if (!list.length) { setTxnMsg(tr("Is filter mein aap ka koi record nahi mila."), false); return; }
 
       var givenMinor = 0, takenMinor = 0, people = {};
       list.forEach(function (t) {
@@ -7876,32 +7876,32 @@
       }).sort(function (a, b) { return b.net - a.net; });
 
       var active = workspaces.filter(function (w) { return w.id === currentWorkspaceId; })[0];
-      var spaceName = active ? active.name : (guestMode ? "Personal hisaab" : "Personal");
+      var spaceName = active ? active.name : (guestMode ? tr("Personal hisaab") : "Personal");
       var base = pdfBase(new PdfCtor({ unit: "pt", format: "a4" }));
       var doc = base.doc, M = base.M, R = base.R, C = base.C;
       var rangeText = txnFromDate || txnToDate
-        ? "Muddat: " + (txnFromDate ? fmtDate(txnFromDate) : "Shuru se") + " se " + (txnToDate ? fmtDate(txnToDate) : "Aaj tak")
-        : "Muddat: Tamam tareekhein";
+        ? tr("Muddat: ") + (txnFromDate ? fmtDate(txnFromDate) : tr("Shuru se")) + tr(" se ") + (txnToDate ? fmtDate(txnToDate) : tr("Aaj tak"))
+        : tr("Muddat: Tamam tareekhein");
       var extraFilters = [];
-      if (txnFilterPerson) extraFilters.push("Dost: " + profileName(txnFilterPerson));
+      if (txnFilterPerson) extraFilters.push(tr("Dost: ") + profileName(txnFilterPerson));
       if (txnSearchText.trim()) extraFilters.push("Search: " + txnSearchText.trim());
 
-      base.headerBand("Hisaab Report", fmtDateLong(todayLocal()));
-      base.metaLine("Naam: " + myName() + "  |  Group: " + spaceName);
-      base.metaLine(rangeText + (extraFilters.length ? "  |  " + extraFilters.join("  |  ") : "") + "  |  Aap ke records: " + list.length);
+      base.headerBand(tr("Hisaab Report"), fmtDateLong(todayLocal()));
+      base.metaLine(tr("Naam: ") + myName() + "  |  Group: " + spaceName);
+      base.metaLine(rangeText + (extraFilters.length ? "  |  " + extraFilters.join("  |  ") : "") + tr("  |  Aap ke records: ") + list.length);
       base.summaryCards([
-        { label: "Aap ne diye", value: fmtRs(given), color: C.red },
-        { label: "Aap ko mile", value: fmtRs(taken), color: C.green },
+        { label: tr("Aap ne diye"), value: fmtRs(given), color: C.red },
+        { label: tr("Aap ko mile"), value: fmtRs(taken), color: C.green },
         { label: "Net balance", value: netSignedTxt(net), color: C.blue }
       ]);
 
-      base.section("Doston ka hisaab");
-      base.metaLine("(+ ka matlab dost aap ko denge, - ka matlab aap dost ko denge)");
+      base.section(tr("Doston ka hisaab"));
+      base.metaLine(tr("(+ ka matlab dost aap ko denge, - ka matlab aap dost ko denge)"));
       function peopleHead() {
         base.tableHead([
-          { t: "Dost", x: M, maxW: 190 },
-          { t: "Aap ne diye", x: 310, align: "right", maxW: 76 },
-          { t: "Aap ko mile", x: 400, align: "right", maxW: 76 },
+          { t: tr("Dost"), x: M, maxW: 190 },
+          { t: tr("Aap ne diye"), x: 310, align: "right", maxW: 76 },
+          { t: tr("Aap ko mile"), x: 400, align: "right", maxW: 76 },
           { t: "Balance", x: R, align: "right", maxW: 110 }
         ]);
       }
@@ -7910,7 +7910,7 @@
       peopleList.forEach(function (p, i) {
         if (base.needPage(14)) peopleHead();
         base.tableRow([
-          { t: p.name || "Unknown", x: M, maxW: 190 },
+          { t: p.name || tr("Unknown"), x: M, maxW: 190 },
           { t: fmtRs(p.given), x: 310, align: "right", maxW: 76 },
           { t: fmtRs(p.taken), x: 400, align: "right", maxW: 76 },
           { t: (p.net >= 0 ? "+ " : "- ") + fmtRs(Math.abs(p.net)), x: R, align: "right", maxW: 110 }
@@ -7923,13 +7923,13 @@
         { t: netSignedTxt(net), x: R, align: "right", maxW: 110 }
       ]);
 
-      base.section("Len-den ki tafseel (" + list.length + " records)");
+      base.section(tr("Len-den ki tafseel (") + list.length + " records)");
       function historyHead() {
         base.tableHead([
-          { t: "Tareekh", x: M, maxW: 54 },
-          { t: "Dene wala", x: 100, maxW: 105 },
-          { t: "Lene wala", x: 214, maxW: 105 },
-          { t: "Raqam", x: 420, align: "right", maxW: 72 },
+          { t: tr("Tareekh"), x: M, maxW: 54 },
+          { t: tr("Dene wala"), x: 100, maxW: 105 },
+          { t: tr("Lene wala"), x: 214, maxW: 105 },
+          { t: tr("Raqam"), x: 420, align: "right", maxW: 72 },
           { t: "Note", x: 430, maxW: 125 }
         ]);
       }
@@ -7963,9 +7963,9 @@
       document.body.appendChild(link);
       link.click();
       setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 500);
-      setTxnMsg("Aap ki PDF report download ho gayi (" + list.length + " records).", true);
+      setTxnMsg(tr("Aap ki PDF report download ho gayi (") + list.length + " records).", true);
     } catch (e) {
-      setTxnMsg("PDF report nahi ban saki. Dobara koshish karein.", false);
+      setTxnMsg(tr("PDF report nahi ban saki. Dobara koshish karein."), false);
     }
   }
 
@@ -8205,8 +8205,8 @@
       }
     }
     function fileName(name) {
-      var s = String(name || "dost").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-      return s || "dost";
+      var s = String(name || tr("dost")).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      return s || tr("dost");
     }
     return { doc: doc, st: st, W: W, M: M, R: R, C: C, hline: hline, needPage: needPage, section: section, headerBand: headerBand, metaLine: metaLine, summaryCards: summaryCards, tableHead: tableHead, tableRow: tableRow, totalsRow: totalsRow, emptyBox: emptyBox, addFooter: addFooter, fileName: fileName };
   }
@@ -8220,21 +8220,21 @@
     var doc = base.doc, M = base.M, R = base.R, C = base.C;
     var list = d.list, given = d.given, taken = d.taken, net = d.net, people = d.people;
     var netSigned = netSignedTxt(net);
-    base.headerBand(opts.title || "Hisaab Report", opts.subtitle || "");
+    base.headerBand(opts.title || tr("Hisaab Report"), opts.subtitle || "");
     base.metaLine(opts.meta || "");
       base.summaryCards([
-        { label: "Diye", value: fmtRs(given), color: C.red },
-        { label: "Liye", value: fmtRs(taken), color: C.green },
+        { label: tr("Diye"), value: fmtRs(given), color: C.red },
+        { label: tr("Liye"), value: fmtRs(taken), color: C.green },
         { label: "Net", value: netSigned, color: C.blue }
       ]);
       // Per-person balances
-      base.section("Doston ka hisaab");
-      base.metaLine("(+ ka matlab dost ko aap ko dene hain, − ka matlab aap ko dost ko dene hain)");
+      base.section(tr("Doston ka hisaab"));
+      base.metaLine(tr("(+ ka matlab dost ko aap ko dene hain, − ka matlab aap ko dost ko dene hain)"));
       function peopleHead() {
         base.tableHead([
-          { t: "Dost", x: M, maxW: 200 },
-          { t: "Diye", x: 310, align: "right", maxW: 64 },
-          { t: "Liye", x: 400, align: "right", maxW: 64 },
+          { t: tr("Dost"), x: M, maxW: 200 },
+          { t: tr("Diye"), x: 310, align: "right", maxW: 64 },
+          { t: tr("Liye"), x: 400, align: "right", maxW: 64 },
           { t: "Balance", x: R, align: "right", maxW: 140 }
         ]);
       }
@@ -8244,7 +8244,7 @@
         if (base.needPage(14)) peopleHead();
         var b = p.net;
         base.tableRow([
-          { t: p.name || "Unknown", x: M, maxW: 200 },
+          { t: p.name || tr("Unknown"), x: M, maxW: 200 },
           { t: fmtRs(p.given), x: 310, align: "right", maxW: 64 },
           { t: fmtRs(p.taken), x: 400, align: "right", maxW: 64 },
           { t: (b >= 0 ? "+ " : "− ") + fmtRs(Math.abs(b)), x: R, align: "right", maxW: 140 }
@@ -8263,8 +8263,8 @@
       function histHeader() {
         base.tableHead([
           { t: "Date", x: M, maxW: 58 },
-          { t: "Dene wala", x: 104, maxW: 92 },
-          { t: "Lene wala", x: 202, maxW: 92 },
+          { t: tr("Dene wala"), x: 104, maxW: 92 },
+          { t: tr("Lene wala"), x: 202, maxW: 92 },
           { t: "Amount", x: 380, align: "right", maxW: 80 },
           { t: "Note", x: 388, maxW: 167 }
         ]);
@@ -8307,14 +8307,14 @@
     var d = fullReportData();
     try {
       var blob = await buildReportPdf(d, {
-        title: "Hisaab Report", subtitle: fmtDateLong(todayLocal()),
-        meta: "Naam: " + myName() + "  ·  Records: " + d.list.length
+        title: tr("Hisaab Report"), subtitle: fmtDateLong(todayLocal()),
+        meta: tr("Naam: ") + myName() + "  ·  Records: " + d.list.length
       });
-      if (!blob) { setAcctBackupMsg("PDF library load nahi hui — internet check kar ke dobara try karein.", false); return; }
+      if (!blob) { setAcctBackupMsg(tr("PDF library load nahi hui — internet check kar ke dobara try karein."), false); return; }
       downloadBlob(blob, "easy-khata-report-" + todayLocal() + ".pdf");
-      setAcctBackupMsg("PDF Report download ho gaya (" + d.list.length + " records).", true);
+      setAcctBackupMsg(tr("PDF Report download ho gaya (") + d.list.length + " records).", true);
     } catch (e) {
-      setAcctBackupMsg("PDF nahi ban saka — dobara try karein.", false);
+      setAcctBackupMsg(tr("PDF nahi ban saka — dobara try karein."), false);
     }
   }
 
@@ -8376,8 +8376,8 @@
     monthlyReport = { month: prev, count: d.list.length, given: d.given, taken: d.taken, net: d.net, blobUrl: null, filename: "easy-khata-report-" + prev + ".pdf", generating: true };
     renderMonthlyBanner();
     buildReportPdf(d, {
-      title: "Hisaab Report", subtitle: monthName(prev + "-01"),
-      meta: "Naam: " + myName() + "  ·  Records: " + d.list.length + "  ·  " + monthName(prev + "-01")
+      title: tr("Hisaab Report"), subtitle: monthName(prev + "-01"),
+      meta: tr("Naam: ") + myName() + "  ·  Records: " + d.list.length + "  ·  " + monthName(prev + "-01")
     }).then(function (blob) {
       if (!monthlyReport || monthlyReport.month !== prev) return;
       if (!blob) { monthlyReport.generating = false; renderMonthlyBanner(); renderMonthlyView(); return; }
@@ -8395,10 +8395,10 @@
     if (!monthlyReport) { banner.hidden = true; return; }
     banner.hidden = false;
     var name = monthName(monthlyReport.month + "-01");
-    $("monthlyBannerText").innerHTML = "<strong>" + esc(name) + " ka report tayyar hai</strong> — " + monthlyReport.count + " records · Diye " + esc(fmtRs(monthlyReport.given)) + " · Liye " + esc(fmtRs(monthlyReport.taken)) + " · Net " + esc(netSignedTxt(monthlyReport.net));
+    $("monthlyBannerText").innerHTML = "<strong>" + esc(name) + tr(" ka report tayyar hai</strong> — ") + monthlyReport.count + tr(" records · Diye ") + esc(fmtRs(monthlyReport.given)) + tr(" · Liye ") + esc(fmtRs(monthlyReport.taken)) + " · Net " + esc(netSignedTxt(monthlyReport.net));
     var dl = $("monthlyBannerDownloadBtn");
     dl.disabled = !!monthlyReport.generating;
-    dl.textContent = monthlyReport.generating ? "Tayyar ho raha hai…" : "📄 Download karein";
+    dl.textContent = monthlyReport.generating ? tr("Tayyar ho raha hai…") : tr("📄 Download karein");
   }
   function setMonthlyMsg(text, ok) {
     var el = $("monthlyMsg");
@@ -8412,22 +8412,22 @@
     var prev = prevMonthKey(todayLocal());
     var d = monthReportData(prev);
     if (!d.list.length) {
-      info.innerHTML = '<p class="muted">Pichhle mahine (' + esc(monthName(prev + "-01")) + ') mein aap ka koi record nahi — report banane ke liye kuch nahi.</p>';
+      info.innerHTML = tr('<p class="muted">Pichhle mahine (') + esc(monthName(prev + "-01")) + tr(') mein aap ka koi record nahi — report banane ke liye kuch nahi.</p>');
       $("monthlyDownloadBtn").disabled = true;
       setMonthlyMsg("", true);
       return;
     }
     info.innerHTML = "<p><strong>" + esc(monthName(prev + "-01")) + "</strong> — " + d.list.length + " records</p>"
-      + '<p class="muted">Diye ' + esc(fmtRs(d.given)) + " · Liye " + esc(fmtRs(d.taken)) + " · Net " + esc(netSignedTxt(d.net)) + "</p>"
+      + tr('<p class="muted">Diye ') + esc(fmtRs(d.given)) + tr(" · Liye ") + esc(fmtRs(d.taken)) + " · Net " + esc(netSignedTxt(d.net)) + "</p>"
       + (monthlyReport && monthlyReport.month === prev
-        ? (monthlyReport.generating ? '<p class="muted">PDF tayyar ho raha hai…</p>' : '<p class="muted">PDF tayyar hai — Download dabayein.</p>')
+        ? (monthlyReport.generating ? tr('<p class="muted">PDF tayyar ho raha hai…</p>') : tr('<p class="muted">PDF tayyar hai — Download dabayein.</p>'))
         : '<p class="muted">Download dabate hi PDF ban jayega.</p>');
     $("monthlyDownloadBtn").disabled = false;
   }
   async function downloadMonthlyReport() {
     var prev = prevMonthKey(todayLocal());
     var d = monthReportData(prev);
-    if (!d.list.length) { setMonthlyMsg("Pichhle mahine ka koi record nahi.", false); return; }
+    if (!d.list.length) { setMonthlyMsg(tr("Pichhle mahine ka koi record nahi."), false); return; }
     if (monthlyReport && monthlyReport.month === prev && monthlyReport.blobUrl) {
       var a = document.createElement("a");
       a.href = monthlyReport.blobUrl;
@@ -8436,24 +8436,24 @@
       a.click();
       a.remove();
       var bdl = $("monthlyBannerDownloadBtn");
-      if (bdl) bdl.textContent = "✓ Download ho gaya";
-      setMonthlyMsg("Monthly report download ho gaya (" + d.list.length + " records).", true);
+      if (bdl) bdl.textContent = tr("✓ Download ho gaya");
+      setMonthlyMsg(tr("Monthly report download ho gaya (") + d.list.length + " records).", true);
       return;
     }
-    setMonthlyMsg("PDF ban raha hai…", true);
+    setMonthlyMsg(tr("PDF ban raha hai…"), true);
     try {
       var blob = await buildReportPdf(d, {
-        title: "Hisaab Report", subtitle: monthName(prev + "-01"),
-        meta: "Naam: " + myName() + "  ·  Records: " + d.list.length + "  ·  " + monthName(prev + "-01")
+        title: tr("Hisaab Report"), subtitle: monthName(prev + "-01"),
+        meta: tr("Naam: ") + myName() + "  ·  Records: " + d.list.length + "  ·  " + monthName(prev + "-01")
       });
-      if (!blob) { setMonthlyMsg("PDF library load nahi hui — internet check kar ke dobara try karein.", false); return; }
+      if (!blob) { setMonthlyMsg(tr("PDF library load nahi hui — internet check kar ke dobara try karein."), false); return; }
       if (monthlyReport && monthlyReport.month === prev) { monthlyReport.blobUrl = URL.createObjectURL(blob); monthlyReport.generating = false; renderMonthlyBanner(); }
       downloadBlob(blob, "easy-khata-report-" + prev + ".pdf");
       var bdl2 = $("monthlyBannerDownloadBtn");
-      if (bdl2) bdl2.textContent = "✓ Download ho gaya";
-      setMonthlyMsg("Monthly report download ho gaya (" + d.list.length + " records).", true);
+      if (bdl2) bdl2.textContent = tr("✓ Download ho gaya");
+      setMonthlyMsg(tr("Monthly report download ho gaya (") + d.list.length + " records).", true);
     } catch (e) {
-      setMonthlyMsg("PDF nahi ban saka — dobara try karein.", false);
+      setMonthlyMsg(tr("PDF nahi ban saka — dobara try karein."), false);
     }
   }
   function setDetailPdfMsg(text, ok) {
@@ -8469,9 +8469,9 @@
   // records bhi list mein aate hain — read-only report hai, edit/delete nahi.
   async function exportPersonPdf(personId) {
     var PdfCtor = await ensureReportLib("jspdf");
-    if (!PdfCtor) { setDetailPdfMsg("PDF library load nahi hui — internet check kar ke dobara try karein.", false); return; }
+    if (!PdfCtor) { setDetailPdfMsg(tr("PDF library load nahi hui — internet check kar ke dobara try karein."), false); return; }
     var p = findPerson(personId);
-    if (!p) { setDetailPdfMsg("PDF nahi ban saka — dobara try karein.", false); return; }
+    if (!p) { setDetailPdfMsg(tr("PDF nahi ban saka — dobara try karein."), false); return; }
     try {
       var base = pdfBase(new PdfCtor({ unit: "pt", format: "a4" }));
       var doc = base.doc, M = base.M, R = base.R, C = base.C;
@@ -8480,21 +8480,21 @@
       var rd = personReportData(personId);
       var sorted = rd.sorted, balById = rd.balById;
       var netSigned = netSignedTxt(s.net);
-      base.headerBand((p.name || p.email) + " — Hisaab Report", fmtDateLong(todayLocal()));
-      base.metaLine("Dost: " + (p.name || p.email) + "  ·  Records: " + sorted.length);
+      base.headerBand((p.name || p.email) + tr(" — Hisaab Report"), fmtDateLong(todayLocal()));
+      base.metaLine(tr("Dost: ") + (p.name || p.email) + "  ·  Records: " + sorted.length);
       base.summaryCards([
-        { label: "Diye", value: fmtRs(s.given), color: C.red },
-        { label: "Liye", value: fmtRs(s.taken), color: C.green },
+        { label: tr("Diye"), value: fmtRs(s.given), color: C.red },
+        { label: tr("Liye"), value: fmtRs(s.taken), color: C.green },
         { label: "Net", value: netSigned, color: C.blue }
       ]);
       // History — sirf is dost ke records
-      base.section("Len-den history (" + sorted.length + " records)");
+      base.section(tr("Len-den history (") + sorted.length + " records)");
       function histHeader() {
         base.tableHead([
           { t: "Date", x: M, maxW: 58 },
           { t: "Note", x: 106, maxW: 140 },
-          { t: "Diye", x: 320, align: "right", maxW: 64 },
-          { t: "Liye", x: 405, align: "right", maxW: 64 },
+          { t: tr("Diye"), x: 320, align: "right", maxW: 64 },
+          { t: tr("Liye"), x: 405, align: "right", maxW: 64 },
           { t: "Balance", x: R, align: "right", maxW: 140 }
         ]);
       }
@@ -8531,9 +8531,9 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-      setDetailPdfMsg("PDF Report download ho gaya (" + sorted.length + " records).", true);
+      setDetailPdfMsg(tr("PDF Report download ho gaya (") + sorted.length + " records).", true);
     } catch (e) {
-      setDetailPdfMsg("PDF nahi ban saka — dobara try karein.", false);
+      setDetailPdfMsg(tr("PDF nahi ban saka — dobara try karein."), false);
     }
   }
   // v24.9: Excel (.xlsx) export — SheetJS (xlsx) UMD via CDN. PDF jaisa hi
@@ -8542,8 +8542,8 @@
   // data — guest mode mein bhi chalta hai (ZERO network calls; lib SW se
   // runtime-cache hoti hai, pehli online load ke baad offline bhi).
   function safeFileName(name) {
-    var s = String(name || "dost").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    return s || "dost";
+    var s = String(name || tr("dost")).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return s || tr("dost");
   }
   function downloadBlob(blob, filename) {
     var a = document.createElement("a");
@@ -8609,24 +8609,24 @@
   }
   async function exportPersonXlsx(personId) {
     var X = await ensureReportLib("xlsx");
-    if (!X) { setDetailPdfMsg("Excel library load nahi hui — internet check kar ke dobara try karein.", false); return; }
+    if (!X) { setDetailPdfMsg(tr("Excel library load nahi hui — internet check kar ke dobara try karein."), false); return; }
     var p = findPerson(personId);
-    if (!p) { setDetailPdfMsg("Excel nahi ban saka — dobara try karein.", false); return; }
+    if (!p) { setDetailPdfMsg(tr("Excel nahi ban saka — dobara try karein."), false); return; }
     try {
       var me = myId();
       var s = personStats(personId);
       var rd = personReportData(personId);
       var sorted = rd.sorted, balById = rd.balById;
       var aoa = [];
-      aoa.push([(p.name || p.email) + " — Hisaab Report"]); // r0 title
-      aoa.push(["Dost: " + (p.name || p.email) + "  ·  Date: " + fmtDateLong(todayLocal()) + "  ·  Records: " + sorted.length]); // r1 meta
+      aoa.push([(p.name || p.email) + tr(" — Hisaab Report")]); // r0 title
+      aoa.push([tr("Dost: ") + (p.name || p.email) + "  ·  Date: " + fmtDateLong(todayLocal()) + "  ·  Records: " + sorted.length]); // r1 meta
       aoa.push([]); // r2
-      aoa.push(["Diye", s.given]); // r3
-      aoa.push(["Liye", s.taken]); // r4
+      aoa.push([tr("Diye"), s.given]); // r3
+      aoa.push([tr("Liye"), s.taken]); // r4
       aoa.push(["Net", s.net]); // r5 (label chhota rakha — matlab legend row mein)
-      aoa.push(["Net − : mujhe dene hain   |   Net + : mujhe milne hain"]); // r6 legend (merged, wrap)
+      aoa.push([tr("Net − : mujhe dene hain   |   Net + : mujhe milne hain")]); // r6 legend (merged, wrap)
       aoa.push([]); // r7
-      aoa.push(["Date", "Note", "Diye", "Liye", "Balance"]); // r8 header
+      aoa.push(["Date", "Note", tr("Diye"), tr("Liye"), "Balance"]); // r8 header
       sorted.forEach(function (t) {
         var a = Number(t.amount) || 0;
         var iGave = t.payer_id === me;
@@ -8665,36 +8665,36 @@
       xCell(ws, "C" + trP, xTotalStyle(true, false), "#,##0");
       xCell(ws, "D" + trP, xTotalStyle(true, false), "#,##0");
       xCell(ws, "E" + trP, xTotalStyle(true, s.net < 0), "#,##0");
-      X.utils.book_append_sheet(wb, ws, "Hisaab");
+      X.utils.book_append_sheet(wb, ws, tr("Hisaab"));
       var bytes = X.write(wb, { bookType: "xlsx", type: "array", cellStyles: true });
       downloadBlob(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Easy-Khata-" + safeFileName(p.name || p.email) + "-Report.xlsx");
-      setDetailPdfMsg("Excel Report download ho gaya (" + sorted.length + " records).", true);
+      setDetailPdfMsg(tr("Excel Report download ho gaya (") + sorted.length + " records).", true);
     } catch (e) {
-      setDetailPdfMsg("Excel nahi ban saka — dobara try karein.", false);
+      setDetailPdfMsg(tr("Excel nahi ban saka — dobara try karein."), false);
     }
   }
   async function exportXlsx() {
     var X = await ensureReportLib("xlsx");
-    if (!X) { setAcctBackupMsg("Excel library load nahi hui — internet check kar ke dobara try karein.", false); return; }
+    if (!X) { setAcctBackupMsg(tr("Excel library load nahi hui — internet check kar ke dobara try karein."), false); return; }
     try {
       var d = fullReportData();
       var list = d.list, given = d.given, taken = d.taken, net = d.net, people = d.people;
       var aoa = [];
-      aoa.push(["Easy Khata — Hisaab Report"]); // r0 title
-      aoa.push(["Naam: " + myName() + "  ·  Date: " + fmtDateLong(todayLocal()) + "  ·  Records: " + list.length]); // r1 meta
+      aoa.push([tr("Easy Khata — Hisaab Report")]); // r0 title
+      aoa.push([tr("Naam: ") + myName() + "  ·  Date: " + fmtDateLong(todayLocal()) + "  ·  Records: " + list.length]); // r1 meta
       aoa.push([]); // r2
-      aoa.push(["Kull diye", given]); // r3
-      aoa.push(["Kull liye", taken]); // r4
+      aoa.push([tr("Kull diye"), given]); // r3
+      aoa.push([tr("Kull liye"), taken]); // r4
       aoa.push(["Net", net]); // r5 (label chhota — matlab legend row mein)
-      aoa.push(["Net − : doston ko dene hain   |   Net + : doston se milne hain"]); // r6 legend (merged, wrap)
+      aoa.push([tr("Net − : doston ko dene hain   |   Net + : doston se milne hain")]); // r6 legend (merged, wrap)
       aoa.push([]); // r7
       var secPeople = aoa.length;
-      aoa.push(["Doston ka hisaab"]);
+      aoa.push([tr("Doston ka hisaab")]);
       var pHead = aoa.length;
-      aoa.push(["Dost", "Diye", "Liye", "Balance"]);
+      aoa.push([tr("Dost"), tr("Diye"), tr("Liye"), "Balance"]);
       var pFirst = aoa.length;
       people.forEach(function (p) {
-        aoa.push([p.name || "Unknown", p.given, p.taken, p.net]);
+        aoa.push([p.name || tr("Unknown"), p.given, p.taken, p.net]);
       });
       var pTotal = aoa.length;
       aoa.push(["Total", given, taken, net]);
@@ -8702,7 +8702,7 @@
       var secHist = aoa.length;
       aoa.push(["Record history (" + list.length + " records)"]);
       var hHead = aoa.length;
-      aoa.push(["Date", "Dene wala", "Lene wala", "Amount", "Note"]);
+      aoa.push(["Date", tr("Dene wala"), tr("Lene wala"), "Amount", "Note"]);
       var hFirst = aoa.length;
       var histTotalMinor = 0;
       list.forEach(function (t) {
@@ -8739,7 +8739,7 @@
         xCell(ws, "B" + r, xDataStyle(zebra, true, false), "#,##0");
         xCell(ws, "C" + r, xDataStyle(zebra, true, false), "#,##0");
         xCell(ws, "D" + r, xDataStyle(zebra, true, bal < 0), "#,##0");
-        if (String(p.name || "Unknown").length > 22) ws["!rows"][r - 1] = { hpt: 28 };
+        if (String(p.name || tr("Unknown")).length > 22) ws["!rows"][r - 1] = { hpt: 28 };
       });
       xCell(ws, "A" + (pTotal + 1), xTotalStyle(false, false));
       xCell(ws, "B" + (pTotal + 1), xTotalStyle(true, false), "#,##0");
@@ -8763,9 +8763,9 @@
       X.utils.book_append_sheet(wb, ws, "Full Report");
       var bytes = X.write(wb, { bookType: "xlsx", type: "array", cellStyles: true });
       downloadBlob(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Easy-Khata-Full-Report.xlsx");
-      setAcctBackupMsg("Excel Report download ho gaya (" + list.length + " records).", true);
+      setAcctBackupMsg(tr("Excel Report download ho gaya (") + list.length + " records).", true);
     } catch (e) {
-      setAcctBackupMsg("Excel nahi ban saka — dobara try karein.", false);
+      setAcctBackupMsg(tr("Excel nahi ban saka — dobara try karein."), false);
     }
   }
   // Scrollable history boxes (v21): box tab scrollable ho (scrollHeight >
@@ -8801,7 +8801,7 @@
       return;
     }
     if (!list.length) {
-      $("txnList").innerHTML = '<p class="empty">Is search/filter se koi record nahi mila.</p>';
+      $("txnList").innerHTML = tr('<p class="empty">Is search/filter se koi record nahi mila.</p>');
       refreshScrollHints();
       return;
     }
@@ -8900,11 +8900,11 @@
   }
   function renderDiaryDay() {
     var el = $("calDayDetail"); if (!el) return;
-    if (!diaryDay) { el.innerHTML = '<p class="muted">Kisi din par tap karein — us din ke records yahan dikhenge.</p>'; return; }
+    if (!diaryDay) { el.innerHTML = tr('<p class="muted">Kisi din par tap karein — us din ke records yahan dikhenge.</p>'); return; }
     var rows = diaryTxns().filter(function (t) { return String(t.txn_date || "") === diaryDay; });
     var me = myId();
     var head = '<div class="cal-day-head"><strong>' + esc(fmtDateLong(diaryDay)) + "</strong><span>" + rows.length + " record" + (rows.length === 1 ? "" : "s") + "</span></div>";
-    if (!rows.length) { el.innerHTML = head + '<p class="muted">Is din koi record nahi.</p>'; return; }
+    if (!rows.length) { el.innerHTML = head + tr('<p class="muted">Is din koi record nahi.</p>'); return; }
     var body = rows.map(function (t) {
       var given = t.payer_id === me;
       return '<div class="diary-row"><div class="diary-row-main">' + partyNameMarkup(t.payer_id) + " \u2192 " + partyNameMarkup(t.receiver_id) + '</div>' +
@@ -8926,7 +8926,7 @@
     // v154: drawer Dukaan row ki value bhi sync.
     var dv = $("drawerDukaanValue"); if (dv) dv.textContent = dukaanMode ? tr("On") : tr("Off");
     var lbl = $("peopleSectionLabel"); if (lbl) lbl.textContent = peopleLabelText();
-    var search = $("peopleSearch"); if (search) search.placeholder = tr(dukaanMode ? "Customer dhoondhein…" : "Dost dhoondhein…"); // v122: tr() + chhota placeholder (360px par kat-ta tha)
+    var search = $("peopleSearch"); if (search) search.placeholder = tr(dukaanMode ? "Customer dhoondhein…" : tr("Dost dhoondhein…")); // v122: tr() + chhota placeholder (360px par kat-ta tha)
   }
   function toggleDukaanMode() {
     dukaanMode = !dukaanMode;
@@ -8938,7 +8938,7 @@
     var id = detailPersonId; if (!id) return;
     var raw = ($("detailCreditLimit").value || "").trim();
     var limit = raw === "" ? null : Number(raw);
-    if (limit != null && (!isFinite(limit) || limit < 0)) { setDetailCreditMsg("Sahi limit likhein (0 ya zyada)."); return; }
+    if (limit != null && (!isFinite(limit) || limit < 0)) { setDetailCreditMsg(tr("Sahi limit likhein (0 ya zyada).")); return; }
     if (limit != null) limit = Math.round(limit);
     var c = contactForPerson(id); // v154: linked row bhi mile (id ya linked_profile_id)
     if (!c) return;
@@ -8947,16 +8947,16 @@
     if (guestMode) {
       saveGuestStore();
       renderPeople(); renderPersonDetail();
-      setDetailCreditMsg(limit == null ? "Credit limit hata diya." : "Credit limit save ho gayi: " + fmtRs(limit)); // v115: message render ke BAAD (renderPersonDetail use saaf kar deta hai)
+      setDetailCreditMsg(limit == null ? "Credit limit hata diya." : tr("Credit limit save ho gayi: ") + fmtRs(limit)); // v115: message render ke BAAD (renderPersonDetail use saaf kar deta hai)
       return;
     }
     sb("khata_contacts?id=eq." + encodeURIComponent(c.id), { method: "PATCH", prefer: "return=minimal", body: { credit_limit: limit } }) // v154: PATCH row ki id (c.id) se — linked row ki id UUID hai
       .then(function (res) {
-        if (!res.ok) { c.credit_limit = prev; setDetailCreditMsg("Limit save nahi ho saki. Dobara try karein."); return; }
+        if (!res.ok) { c.credit_limit = prev; setDetailCreditMsg(tr("Limit save nahi ho saki. Dobara try karein.")); return; }
         renderPeople(); renderPersonDetail();
-        setDetailCreditMsg(limit == null ? "Credit limit hata diya." : "Credit limit save ho gayi: " + fmtRs(limit));
+        setDetailCreditMsg(limit == null ? "Credit limit hata diya." : tr("Credit limit save ho gayi: ") + fmtRs(limit));
       })
-      .catch(function () { c.credit_limit = prev; setDetailCreditMsg("Limit save nahi ho saki. Dobara try karein."); });
+      .catch(function () { c.credit_limit = prev; setDetailCreditMsg(tr("Limit save nahi ho saki. Dobara try karein.")); });
   }
 
   /* ---------- v174: Business module Part 1 — setup + products + inventory ----------
@@ -9437,11 +9437,11 @@
     var titles = { sales: "Sales Report", purchases: "Purchase Report", stock: "Stock Report", profit: "Profit & Loss Report" };
     var title = titles[kind] || "Business Report";
     var p = profile || {};
-    var range = (fromStr || toStr) ? ((fromStr ? dmy(fromStr) : "Shuru se") + " se " + (toStr ? dmy(toStr) : "Aaj tak")) : "Tamam tareekhein";
+    var range = (fromStr || toStr) ? ((fromStr ? dmy(fromStr) : tr("Shuru se")) + tr(" se ") + (toStr ? dmy(toStr) : tr("Aaj tak"))) : tr("Tamam tareekhein");
     var aoa = [];
     aoa.push(["Easy Khata — " + title]);
     aoa.push(["Business: " + (p.name || "") + "  ·  " + (p.typeLabel || "") + (p.owner ? "  ·  Malik: " + p.owner : "") + (p.phone ? "  ·  " + p.phone : "")]);
-    aoa.push(["Muddat: " + range + "  ·  Tayyar: " + (generatedStr || "")]);
+    aoa.push(["Muddat: " + range + tr("  ·  Tayyar: ") + (generatedStr || "")]);
     aoa.push([]);
     var d = data || {};
     if (kind === "sales") {
@@ -9449,7 +9449,7 @@
       aoa.push(["Kull items", d.totalQty || 0]);
       aoa.push(["Kull revenue", d.totalRevenue || 0]);
       aoa.push([]);
-      aoa.push(["Sales report — product ke hisaab se"]);
+      aoa.push([tr("Sales report — product ke hisaab se")]);
       aoa.push(["Product", "Category", "Qty", "Unit", "Revenue"]);
       (d.rows || []).forEach(function (r) { aoa.push([r.productName, r.category, r.qty, r.unit, r.revenue]); });
       aoa.push(["Total", "", d.totalQty || 0, "", d.totalRevenue || 0]);
@@ -9458,7 +9458,7 @@
       aoa.push(["Kull items", d.totalQty || 0]);
       aoa.push(["Kull cost", d.totalCost || 0]);
       aoa.push([]);
-      aoa.push(["Purchase report — product ke hisaab se"]);
+      aoa.push([tr("Purchase report — product ke hisaab se")]);
       aoa.push(["Product", "Qty", "Unit", "Cost"]);
       (d.rows || []).forEach(function (r) { aoa.push([r.productName, r.qty, r.unit, r.cost]); });
       aoa.push(["Total", d.totalQty || 0, "", d.totalCost || 0]);
@@ -9476,7 +9476,7 @@
       aoa.push(["Kull cost", d.totalCost || 0]);
       aoa.push(["Kull profit", d.totalProfit || 0]);
       aoa.push([]);
-      aoa.push(["Profit & loss — product ke hisaab se"]);
+      aoa.push([tr("Profit & loss — product ke hisaab se")]);
       aoa.push(["Product", "Category", "Qty", "Revenue", "Cost", "Profit"]);
       (d.rows || []).forEach(function (r) { aoa.push([r.productName, r.category, r.qty, r.revenue, r.cost, r.profit]); });
       aoa.push(["Total", "", d.totalQty || 0, d.totalRevenue || 0, d.totalCost || 0, d.totalProfit || 0]);
@@ -9933,7 +9933,7 @@
     var qty = Number($("bizMQty").value);
     var note = ($("bizMNote").value || "").trim();
     var errs = bizValidateMove(Number(p.stock) || 0, type, qty);
-    if (errs.indexOf("qty") !== -1) { bizSay(tr(type === "adjust" ? "Sahi quantity likhein (0 ya zyada)." : "Sahi quantity likhein (0 se zyada)."), "bizMMsg"); return; }
+    if (errs.indexOf("qty") !== -1) { bizSay(tr(type === "adjust" ? tr("Sahi quantity likhein (0 ya zyada).") : tr("Sahi quantity likhein (0 se zyada).")), "bizMMsg"); return; }
     if (errs.indexOf("insufficient") !== -1) { bizSay(tr("Stock kam hai — itna stock nahi hai."), "bizMMsg"); return; }
     if (errs.indexOf("type") !== -1) { bizSay(tr("Sahi type chunein."), "bizMMsg"); return; }
     p.stock = bizApplyMove(Number(p.stock) || 0, type, qty);
@@ -10048,7 +10048,7 @@
   function bizSetupAddCategory() {
     var name = ($("bizSetupCatName").value || "").trim();
     var res = bizAddCategory(bizSettings().categories, name);
-    if (!res.ok) { bizSay(tr(res.err === "dup" ? "Category pehle se hai." : "Category ka naam likhein."), "bizSetupCatMsg"); return; }
+    if (!res.ok) { bizSay(tr(res.err === "dup" ? tr("Category pehle se hai.") : tr("Category ka naam likhein.")), "bizSetupCatMsg"); return; }
     bizSettings().categories = res.cats;
     bizSave();
     $("bizSetupCatName").value = "";
@@ -10071,7 +10071,7 @@
       skuPrefix: ($("bizSetupSkuPrefix").value || "").trim()
     };
     var res = bizApplyAdminSettings(bizSettings(), patch);
-    if (res.errs.length) { bizSay(tr(res.errs[0] === "skuPrefix" ? "Sahi SKU prefix likhein." : "Sahi low-stock number likhein (0 ya zyada)."), "bizSetupSettingsMsg"); return; }
+    if (res.errs.length) { bizSay(tr(res.errs[0] === "skuPrefix" ? tr("Sahi SKU prefix likhein.") : tr("Sahi low-stock number likhein (0 ya zyada).")), "bizSetupSettingsMsg"); return; }
     bizData.settings = res.settings;
     bizSave();
     renderBusiness();
@@ -10101,7 +10101,7 @@
     var tEl = $("bizReportTo"); if (tEl) tEl.value = r.to || "";
     var d = bizReportDataFor(kind, r.from, r.to);
     var titles = { sales: "Sales report", purchases: "Purchase report", stock: "Stock report", profit: "Profit and loss" };
-    var rangeText = (r.from || r.to) ? ((r.from ? fmtDate(r.from) : "—") + " se " + (r.to ? fmtDate(r.to) : "—")) : tr("All time");
+    var rangeText = (r.from || r.to) ? ((r.from ? fmtDate(r.from) : "—") + tr(" se ") + (r.to ? fmtDate(r.to) : "—")) : tr("All time");
     var titleEl = $("bizReportTitle"); if (titleEl) titleEl.textContent = tr(titles[kind]) + " · " + rangeText;
     var dateWrap = $("bizReportDateWrap"); if (dateWrap) dateWrap.hidden = kind === "stock";
     var sum = $("bizReportSummary"); if (sum) {
@@ -10218,8 +10218,8 @@
       base.headerBand(title, fmtDateLong(todayLocal()));
       base.metaLine("Business: " + (prof.name || "") + "  ·  " + (prof.typeLabel || "") + (prof.owner ? "  ·  Malik: " + prof.owner : "") + (prof.phone ? "  ·  " + prof.phone : ""));
       if (prof.address) base.metaLine("Pata: " + prof.address);
-      var rangeText = (r.from || r.to) ? ("Muddat: " + (r.from ? fmtDate(r.from) : "Shuru se") + " se " + (r.to ? fmtDate(r.to) : "Aaj tak")) : "Muddat: Tamam tareekhein";
-      base.metaLine(rangeText + "  ·  Tayyar: " + bizNowLocal().replace("T", " "));
+      var rangeText = (r.from || r.to) ? (tr("Muddat: ") + (r.from ? fmtDate(r.from) : tr("Shuru se")) + tr(" se ") + (r.to ? fmtDate(r.to) : tr("Aaj tak"))) : tr("Muddat: Tamam tareekhein");
+      base.metaLine(rangeText + tr("  ·  Tayyar: ") + bizNowLocal().replace("T", " "));
       if (kind === "sales") base.summaryCards([
         { label: "Kull sales", value: String(d.count), color: C.blue },
         { label: "Kull items", value: String(d.totalQty), color: C.steel },
@@ -10332,7 +10332,7 @@
             if (wsid === currentWorkspaceId) bizLoad();
             renderDrawer();
             renderAdminBusiness();
-            bizSay(tr(cb.checked ? "Business module chalu kar diya." : "Business module band kar diya."), "bizAdminMsg");
+            bizSay(tr(cb.checked ? "Business module chalu kar diya." : tr("Business module band kar diya.")), "bizAdminMsg");
           });
         });
       }
@@ -10352,7 +10352,7 @@
     if (!isAdmin()) return;
     var name = ($("bizAdminCatName").value || "").trim();
     var res = bizAddCategory(bizSettings().categories, name);
-    if (!res.ok) { bizSay(tr(res.err === "dup" ? "Category pehle se hai." : "Category ka naam likhein."), "bizAdminMsg"); return; }
+    if (!res.ok) { bizSay(tr(res.err === "dup" ? tr("Category pehle se hai.") : tr("Category ka naam likhein.")), "bizAdminMsg"); return; }
     bizSettings().categories = res.cats;
     bizSave();
     $("bizAdminCatName").value = "";
@@ -10377,7 +10377,7 @@
       skuPrefix: ($("bizAdminSkuPrefix").value || "").trim()
     };
     var res = bizApplyAdminSettings(bizSettings(), patch);
-    if (res.errs.length) { bizSay(tr(res.errs[0] === "skuPrefix" ? "Sahi SKU prefix likhein." : "Sahi low-stock number likhein (0 ya zyada)."), "bizAdminMsg"); return; }
+    if (res.errs.length) { bizSay(tr(res.errs[0] === "skuPrefix" ? tr("Sahi SKU prefix likhein.") : tr("Sahi low-stock number likhein (0 ya zyada).")), "bizAdminMsg"); return; }
     bizData.settings = res.settings;
     bizSave();
     renderAdminBusiness(); renderBusiness();
@@ -10457,7 +10457,20 @@
       diary: "\uD83D\uDCC5 Kharcha Diary", household: "\uD83C\uDFE0 Ghar ka kharcha",
       due: "\u23F0 Due-soon", budget: "\uD83D\uDCB0 Monthly Budget", goal: "\uD83C\uDFAF Bachat Goal",
       gave: "\u2191 Mainey Diye", took: "\u2193 Mainey Liye",
-      TIME: "WAQT", DIYE: "DIYE", LIYE: "LIYE", Food: "Khana"
+      TIME: "WAQT", DIYE: "DIYE", LIYE: "LIYE", Food: "Khana",
+      // v241: English keys ka Roman Urdu — Urdu mode mein English mix na ho
+      Delete: "Delete karein", Cancel: "Cancel karein", Save: "Save karein",
+      Close: "Band karein", Edit: "Edit karein", Search: "Talash karein",
+      Continue: "Jari rakhein", Confirm: "Confirm karein", OK: "Theek hai",
+      "Confirm action": "Confirm karein", "Enter details": "Tafseel likhein",
+      "Contact name": "Contact ka naam", Unknown: "Naam nahi mila",
+      "Largest amounts first": "Sab se bari raqam pehle",
+      "Latest first": "Sab se naya pehle",
+      "Today's transactions": "Aaj ke len-den",
+      "Excel download": "Excel download karein", "Find & join": "Dhoondhein aur join karein", "Verify & request to join": "Verify kar ke join request bhejein",
+      On: "On", Off: "Band", Yes: "Haan", No: "Nahi",
+      Back: "Wapas", Next: "Agla", Skip: "Chhor dein", Done: "Ho gaya",
+      Loading: "Load ho raha hai", "Please wait": "Thori der rukain"
     },
     en: {
       subtitle: "Your daily ledger", nav_khata: "Ledger", nav_map: "Map", nav_account: "Account",
@@ -11531,6 +11544,459 @@
   "Bina login ke bhi chala sakte hain. Account banayein to hisaab cloud mein mehfooz ho jata hai.": "You can use it without logging in. Create an account and your ledger is saved safely in the cloud.",
   "Bas! Ab shuru karein": "That's it — let's start",
   "Aap tayyar hain — pehla dost add karein aur apna hisaab shuru karein.": "You're ready — add your first friend and start your ledger.",
+  // v241: hardcoded Roman Urdu strings ki English (Boss order: language all over app aik sath)
+  "  |  Aap ke records: ": "  |  Your records: ",
+  " (diye)": " (gave)",
+  " (liye)": " (took)",
+  " / mahina": " / month",
+  " ab login kar sakta hai.": " can now log in.",
+  " bachat add ho gayi — total ": " savings added — total ",
+  " changes baqi hain": " changes remaining",
+  " dene hain": " to give",
+  " dene hain — Easy Khata par hisaab dekhein.": " to give — see the ledger on Easy Khata.",
+  " din pehle": " days ago",
+  " diye (hissa ": " gave (share ",
+  " diye — ": " gave — ",
+  " dost aap ke account mein save ho jayenge, aur guest mode se hat jayenge. Ye wapas nahi hoga.": " friends will be saved into your account and removed from guest mode. This cannot be undone.",
+  " dost is account mein save ho jayenge — phir ye cloud par mehfooz rahenge.": " friends will be saved into this account — then they will stay safe in the cloud.",
+  " dost ka hissa barabar tha.": " friend's share was equal.",
+  " dost ko": " friend",
+  " dost se": " friend",
+  " dost).": " friend).",
+  " dost, ": " friend, ",
+  " doston ko": " friends",
+  " doston se": " friends",
+  " fail — dobara check karein.": " failed — please check again.",
+  " ghanta pehle": " hour ago",
+  " ghante pehle": " hours ago",
+  " ka khana — aap ne ": "'s food — you gave ",
+  " ka record ab khud nahi banega. Pehle se bane hue records nahi hatenge.": " record will no longer be created automatically. Existing records will not be removed.",
+  " ka report tayyar hai</strong> — ": "'s report is ready</strong> — ",
+  " ka udhaar ": "'s loan ",
+  " ko due hai. Barah-e-karam jald ada kar dein. Shukriya!": " is due. Please pay soon. Thank you!",
+  " lene hain": " to receive",
+  " minute pehle": " minutes ago",
+  " naye dost, ": " new friends, ",
+  " naye records. Pehle wala hisaab waisa hi hai.": " new records. Your previous ledger is unchanged.",
+  " ne aap ko ": " gave you ",
+  " ne yaad dilaya": " reminded you",
+  " records aur ": " records and ",
+  " records migrate nahi hue — guest hisaab mehfooz hai, agle login par phir poocha jayega.": " records were not migrated — your guest ledger is safe, you will be asked again at next login.",
+  " records phone mein save ho gaye. Internet aate hi update ho jayenge!": " records saved on the phone. They will update when the internet returns!",
+  " records save ho gaye (barabar baant diye)!": " records saved (split equally)!",
+  " records save ho gaye, ": " records saved, ",
+  " records sirf aapki history se hat jayenge — doosre dost ko koi fark nahi parega. Ye wapas nahi hoga.": " records will only be removed from your history — the other friend will not be affected. This cannot be undone.",
+  " records · Diye ": " records · Gave ",
+  " recurring rules bhi saath aayenge.": " recurring rules will also come along.",
+  " udhaar — ": " loan — ",
+  " · Liye ": " · Took ",
+  " — Chrome mein kholein (WhatsApp/Facebook ke andar wale browser se nahi), internet check karein, phir try karein.": " — open it in Chrome (not the browser inside WhatsApp/Facebook), check your internet, then try again.",
+  " — Hisaab Report": " — Ledger Report",
+  " — app refresh kar ke dobara try karein.": " — refresh the app and try again.",
+  " — dobara try karein.": " — please try again.",
+  " — internet check karein aur app refresh kar ke dobara try karein.": " — check your internet, refresh the app and try again.",
+  " • Aap": " • You",
+  "! Easy Khata par aap ka Rs ": "! On Easy Khata your Rs ",
+  "' ko contacts se remove karein?": "' from contacts?",
+  "' permanently delete sirf tab hoga jab is mein transactions aur contacts na hon aur sirf ek active member ho. Financial data wala group delete nahi hoga. Continue?": "' will only be permanently deleted when it has no transactions or contacts and only one active member. A group with financial data will not be deleted. Continue?",
+  "' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega).": "' — BLOCK?\n\nThey will not be able to log in again (their data will stay safe).",
+  "' — UNBLOCK karein?": "' — UNBLOCK?",
+  "' — account deactivate karein?\n\nUn ka login band ho jayega aur group ka access ruk jayega. Purane hisaab mehfooz rahenge.": "' — deactivate this account?\n\nTheir login will be disabled and group access will stop. Old ledgers will stay safe.",
+  "' — contacts se remove karein? Un ke ": "' from contacts? Their ",
+  "(+ ka matlab dost aap ko denge, - ka matlab aap dost ko denge)": "(+ means the friend will give you, - means you will give the friend)",
+  "(+ ka matlab dost ko aap ko dene hain, − ka matlab aap ko dost ko dene hain)": "(+ means the friend has to give you, − means you have to give the friend)",
+  ") — dobara try karein.": ") — please try again.",
+  "). Account banane ke baad password darj karke join request bhej dein.": "). After creating the account, enter the password and send the join request.",
+  ". Dost ka naam phone mein save ho gaya; thodi der mein khud update ho jayega.": ". The friend's name is saved on the phone; it will update itself shortly.",
+  ". Record hide kar diya gaya; thodi der mein khud update ho jayega.": ". The record is hidden; it will update itself shortly.",
+  ". Record phone mein save ho gaya; thodi der mein khud update ho jayega.": ". The record is saved on the phone; it will update itself shortly.",
+  ". Tabdeeli phone mein save ho gayi; thodi der mein khud update ho jayegi.": ". The change is saved on the phone; it will update itself shortly.",
+  "4-digit PIN set karein (jaise 1234):": "Set a 4-digit PIN (like 1234):",
+  "5 dafa ghalat PIN — PIN change band ho gaya. Dobara Account se try karein.": "5 wrong PIN attempts — PIN change is locked. Try again from Account.",
+  "7 din valid invite link copy ho gaya. Isay ": "Invite link valid for 7 days copied. Send it to ",
+  ": nahi mil raha": ": not found",
+  ": theek hai (": ": OK (",
+  ": waqt par jawab nahi mila (slow/timeout)": ": no reply in time (slow/timeout)",
+  "Aakhri len-den: ": "Last transaction: ",
+  "Aap": "You",
+  "Aap ka guest hisaab account mein save ho gaya! ✓": "Your guest ledger has been saved into your account! ✓",
+  "Aap ke guest mode ke ": "Your guest mode's ",
+  "Aap ke pending records update ho rahe hain…": "Your pending records are updating…",
+  "Aap ko ": "You ",
+  "Aap ne ": "You gave ",
+  "Aap pehle se is group ke member hain.": "You are already a member of this group.",
+  "Abhi": "Now",
+  "Abhi koi member nahi.": "No members yet.",
+  "Abhi koi notification nahi.": "No notifications yet.",
+  "Abhi koi parhi hui notification nahi.": "No read notifications yet.",
+  "Abhi koi public group nahi mila. Username se search karein.": "No public group found yet. Search by username.",
+  "Abhi lock": "Lock now",
+  "Abhi nahi": "Not now",
+  "Account ban gaya! Email mein bheja gaya confirmation link khol kar account confirm karein, phir login karein. Us ke baad aap apna hisaab shuru kar sakte hain ya group bana/join kar sakte hain.": "Account created! Open the confirmation link sent to your email to confirm your account, then log in. After that you can start your ledger or create/join a group.",
+  "Admin update nahi ho saki. Dobara koshish karein.": "Admin could not be updated. Please try again.",
+  "Apna email likhein.": "Enter your email.",
+  "Apna naam likhein.": "Enter your name.",
+  "App abhi tayyar nahi. Barah-e-karam support se rabta karein.": "The app is not ready yet. Please contact support.",
+  "App par dost": "Friend on the app",
+  "App server: check ho raha hai…": "App server: checking…",
+  "Assalam o Alaikum! Easy Khata app ke baare mein madad chahiye — barah-e-karam rehnumai farmayein. Shukriya!": "Assalam o Alaikum! I need help with the Easy Khata app — please guide me. Thank you!",
+  "Baantne ke liye kam se kam aik dost chunein.": "Choose at least one friend to split with.",
+  "Bachat add nahi ho saki. Dobara try karein.": "Savings could not be added. Please try again.",
+  "Bachat goal save ho gaya: ": "Savings goal saved: ",
+  "Backup file bohot bari hai — ye Easy Khata ka backup nahi lagti.": "The backup file is too large — this does not look like an Easy Khata backup.",
+  "Block update nahi hua — dobara try karein.": "Block could not be updated — please try again.",
+  "Budget save ho gaya: ": "Budget saved: ",
+  "Budget save nahi ho saka — pehle login karein.": "Budget could not be saved — please log in first.",
+  "Budget save nahi ho saka. Dobara try karein.": "Budget could not be saved. Please try again.",
+  "CSV download ho gaya (": "CSV downloaded (",
+  "Chrome ne permission ka popup nahi dikhaya — aap ne pehle kai dafa mana kiya hoga, is liye Chrome ne prompt band kar diya hai. Chrome ke address bar mein lock 🔒 icon par tap karein → Site settings → Notifications → Allow karein, phir dobara try karein.": "Chrome did not show the permission popup — you may have declined several times before, so Chrome has blocked the prompt. Tap the lock 🔒 icon in Chrome's address bar → Site settings → Notifications → Allow, then try again.",
+  "Confirmation email bhejne mein masla hua — thori der baad dobara try karein.": "There was a problem sending the confirmation email — please try again after a while.",
+  "Connection issue — changes save nahi huay.": "Connection issue — changes were not saved.",
+  "Connection issue — group delete nahi hua.": "Connection issue — the group was not deleted.",
+  "Connection issue — member add nahi hua.": "Connection issue — the member was not added.",
+  "Connection issue — member update nahi hua.": "Connection issue — the member was not updated.",
+  "Connection issue — owner add nahi hua.": "Connection issue — the owner was not added.",
+  "Connection issue — status update nahi hua.": "Connection issue — the status was not updated.",
+  "Connection nahi mil raha. Filhal aapko is group ka aakhri saved hisaab dikhaya ja raha hai.": "No connection. For now you are seeing this group's last saved ledger.",
+  "Contact delete nahi hua.": "Contact was not deleted.",
+  "Contact remove ho gaya.": "Contact removed.",
+  "Copy nahi hua — number save karein ya text khud likh kar bhej dein.": "Copy failed — save the number or write and send the text yourself.",
+  "Credit limit save ho gayi: ": "Credit limit saved: ",
+  "Dashboard data load ho raha hai…": "Dashboard data is loading…",
+  "Dashboard update ho gaya · ": "Dashboard updated · ",
+  "Delete nahi ho saka. Dobara koshish karein.": "Could not delete. Please try again.",
+  "Dene hain": "To give",
+  "Dene wala": "Giver",
+  "Detail nahi": "No detail",
+  "Diye hue paisay 0 se zyada likhein.": "Enter an amount greater than 0.",
+  "Diye: ": "Gave: ",
+  "Dono PIN same nahi — dobara likhein:": "The two PINs do not match — enter again:",
+  "Dost": "Friend",
+  "Dost ka naam likhein.": "Enter the friend's name.",
+  "Dost ka naam remove ho gaya. Internet aate hi update ho jayega.": "Friend's name removed. It will update when the internet returns.",
+  "Dost ka naam save ho gaya. Internet aate hi update ho jayega.": "Friend's name saved. It will update when the internet returns.",
+  "Dost remove karein?": "Remove this friend?",
+  "Dost save nahi hua (": "Friend was not saved (",
+  "Dost: ": "Friend: ",
+  "Doston ka hisaab": "Friends' ledger",
+  "Doston ke hisaab se auto add/deduct OFF ho gaya — purani linked entries rehti hain.": "Auto add/deduct from friends' ledger is OFF — old linked entries stay.",
+  "Doston ke hisaab se auto add/deduct ON ho gaya.": "Auto add/deduct from friends' ledger is ON.",
+  "Download ke liye koi record nahi.": "No record to download.",
+  "Easy Khata — Hisaab Report": "Easy Khata — Ledger Report",
+  "Easy Khata — Is mahine ka hisaab (": "Easy Khata — This month's ledger (",
+  "Easy Khata — apna rozmarra ka hisaab aasani se rakhein!\n\nEasy Khata: ": "Easy Khata — keep your daily ledger easily!\n\nEasy Khata: ",
+  "Email aur password zaroori hain.": "Email and password are required.",
+  "Email confirm nahi hui — inbox mein confirmation link check karein, phir login karein.": "Email is not confirmed — check the confirmation link in your inbox, then log in.",
+  "Email ya password ghalat hai.": "Email or password is incorrect.",
+  "Empty group delete ho gaya.": "Empty group deleted.",
+  "Excel Report download ho gaya (": "Excel Report downloaded (",
+  "Excel library load nahi hui — internet check kar ke dobara try karein.": "Excel library did not load — check your internet and try again.",
+  "FCM token nahi mila": "FCM token not found",
+  "File bohot bari hai (5 MB se zyada) — backup file chhoti hoti hai.": "File is too large (over 5 MB) — a backup file is smaller.",
+  "File parhi nahi gayi — dobara koshish karein.": "File could not be read — please try again.",
+  "Firebase start nahi hua": "Firebase did not start",
+  "Form band karein": "Close the form",
+  "Ghalat PIN hai — dobara try karein:": "Wrong PIN — try again:",
+  "Goal ka naam likhein.": "Enter the goal name.",
+  "Goal save nahi ho saka. Dobara try karein.": "Goal could not be saved. Please try again.",
+  "Group change nahi ho saka. Dobara koshish karein.": "Group could not be changed. Please try again.",
+  "Group change nahi ho saka. Internet check karke dobara koshish karein.": "Group could not be changed. Check your internet and try again.",
+  "Group create ho gaya. Admin group list refresh ho rahi hai…": "Group created. The admin group list is refreshing…",
+  "Group create nahi hua. Internet check karein.": "Group was not created. Check your internet.",
+  "Group create nahi hua. Username availability check karein.": "Group was not created. Check username availability.",
+  "Group delete nahi hua. Data wale group ko suspend karein.": "Group was not deleted. Suspend a group that has data.",
+  "Group join link copy ho gaya. Link khol kar username aur password se join request bheji ja sakti hai.": "Group join link copied. Open the link and send a join request with the username and password.",
+  "Group member update ho gaya.": "Group member updated.",
+  "Group name 2-100 characters ka hona chahiye.": "Group name must be 2-100 characters.",
+  "Group name ya username sahi nahi.": "Group name or username is incorrect.",
+  "Group restore karein? Ledger history delete nahi hogi.": "Restore this group? Ledger history will not be deleted.",
+  "Group select ho gaya: ": "Group selected: ",
+  "Group status update ho gaya.": "Group status updated.",
+  "Group status update nahi hua.": "Group status was not updated.",
+  "Group suspend karein? Ledger history delete nahi hogi.": "Suspend this group? Ledger history will not be deleted.",
+  "Group update ho gaya.": "Group updated.",
+  "Group update nahi hua.": "Group was not updated.",
+  "Group username aur password dono likhein.": "Enter both group username and password.",
+  "Group username set nahi hai. Owner se setup complete karwayein.": "Group username is not set. Ask the owner to complete setup.",
+  "Guest hisaab save karein?": "Save the guest ledger?",
+  "Guest mode mein PIN bhool jane par hisaab wapas NAHI mil sakta. Reset karne se is device ka guest hisaab DELETE ho jayega. Pakka reset karein?": "In guest mode, if you forget the PIN the ledger cannot be recovered. Resetting will DELETE this device's guest ledger. Reset for sure?",
+  "Haan, reset karein": "Yes, reset",
+  "Haan, save karein": "Yes, save",
+  "Har mahina · ": "Every month · ",
+  "Hisaab": "Ledger",
+  "Hisaab Report": "Ledger Report",
+  "Hisaab transfer nahi ho saka. Internet check karke dobara koshish karein. Aapka mehmaan wala hisaab mehfooz hai.": "Ledger could not be transferred. Check your internet and try again. Your guest ledger is safe.",
+  "Ho gaya!": "Done!",
+  "Ho gaya! ": "Done! ",
+  "Internet connection nahi mil raha. Dobara koshish karein.": "No internet connection. Please try again.",
+  "Internet se rabta nahi ho raha — dobara try karein.": "No internet connection — please try again.",
+  "Internet se rabta nahi ho raha. Dobara try karein.": "No internet connection. Please try again.",
+  "Internet slow hai — dobara koshish ho rahi hai…": "Internet is slow — retrying…",
+  "Internet slow hai — dobara koshish karein.": "Internet is slow — please try again.",
+  "Invite accept nahi hua. Email, login aur expiry check karein.": "Invite was not accepted. Check the email, login and expiry.",
+  "Invite create nahi hua.": "Invite was not created.",
+  "Invite create nahi hua. Owner/admin permission check karein.": "Invite was not created. Check owner/admin permission.",
+  "Is browser mein notifications available nahi hain. Chrome mein app khol kar try karein.": "Notifications are not available in this browser. Open the app in Chrome and try again.",
+  "Is device par koi guest hisaab nahi hai.": "There is no guest ledger on this device.",
+  "Is dost ka WhatsApp number nahi hai — copy nahi ho saka, text khud likh kar bhej dein: ": "This friend has no WhatsApp number — copy failed, write and send the text yourself: ",
+  "Is dost ka WhatsApp number nahi hai — reminder text copy ho gaya, khud bhej dein.": "This friend has no WhatsApp number — reminder text copied, send it yourself.",
+  "Is dost ka WhatsApp number nahi hai.": "This friend has no WhatsApp number.",
+  "Is dost ka locked hisaab history mein save hai — usay delete nahi kar sakte.": "This friend's locked ledger is saved in history — it cannot be deleted.",
+  "Is email par account pehle se hai — login karein.": "An account already exists on this email — log in.",
+  "Is filter mein aap ka koi record nahi mila.": "No record of yours was found in this filter.",
+  "Is member ka group access band karein? Purana hisaab mehfooz rahega.": "Disable this member's group access? The old ledger will stay safe.",
+  "Is member ko group owner banayein? Baaki owners owner hi rahenge — ek group mein kayi owner ho sakte hain.": "Make this member the group owner? Other owners will stay owners — a group can have several owners.",
+  "Is member ko temporarily suspend karein? Un ka group access ruk jayega, purana hisaab mehfooz rahega.": "Temporarily suspend this member? Their group access will stop, the old ledger will stay safe.",
+  "Is notification se mutaliq user ka profile nahi mila.": "The profile of the user related to this notification was not found.",
+  "Is record mein is shakhs ka asal naam likhein:": "Enter this person's real name in this record:",
+  "JSON backup download ho gaya (": "JSON backup downloaded (",
+  "Join request submit ho gayi.": "Join request submitted.",
+  "Khud ko block nahi kar sakte.": "You cannot block yourself.",
+  "Koi member nahi mila — search badal kar dekhein.": "No member found — change the search and look again.",
+  "Koi nahi": "None",
+  "Koi nayi yaad dehani nahi — sab parha hua hai. ✓": "No new reminders — everything is read. ✓",
+  "Koi pending join request nahi.": "No pending join requests.",
+  "Koi public group nahi mila. Aap apna group create kar sakte hain.": "No public group found. You can create your own group.",
+  "Kuch ghalat ho gaya — dobara try karein.": "Something went wrong — please try again.",
+  "Kull diye": "Total gave",
+  "Kull liye": "Total took",
+  "Len-den history (": "Transaction history (",
+  "Len-den ki tafseel (": "Transaction details (",
+  "Lene hain": "To receive",
+  "Lene wala": "Receiver",
+  "Limit save nahi ho saki. Dobara try karein.": "Limit could not be saved. Please try again.",
+  "Link copy ho gaya — kisi bhi app mein paste karein.": "Link copied — paste it in any app.",
+  "Liye: ": "Took: ",
+  "Logout karein": "Log out",
+  "Maujooda PIN likhein:": "Enter your current PIN:",
+  "Member add nahi hua. Email account registered hona chahiye.": "Member was not added. The email account must be registered.",
+  "Member remove nahi hua.": "Member was not removed.",
+  "Member restore ho gaya.": "Member restored.",
+  "Member role update ho gaya.": "Member role updated.",
+  "Member suspend ho gaya.": "Member suspended.",
+  "Member update nahi hua — owner/admin permission check karein.": "Member was not updated — check owner/admin permission.",
+  "Member update nahi hua. Last owner ko transfer kiye baghair remove nahi kar sakte.": "Member was not updated. The last owner cannot be removed without transferring ownership.",
+  "Monthly report download ho gaya (": "Monthly report downloaded (",
+  "Naam 80 harf se zyada nahi ho sakta.": "Name cannot be longer than 80 characters.",
+  "Naam 80 haroof se chhota rakhein.": "Keep the name under 80 characters.",
+  "Naam khaali nahi ho sakta.": "Name cannot be empty.",
+  "Naam khali nahi ho sakta.": "Name cannot be empty.",
+  "Naam likhein.": "Enter a name.",
+  "Naam nahi mila": "Name not found",
+  "Naam save ho gaya — ab har record mein yehi naam nazar aayega.": "Name saved — this name will now appear in every record.",
+  "Naam save ho gaya! ✓": "Name saved! ✓",
+  "Naam save nahi hua — internet check karein.": "Name was not saved — check your internet.",
+  "Naam save nahi hua. Dobara try karein.": "Name was not saved. Please try again.",
+  "Naam: ": "Name: ",
+  "Naya 4-digit PIN likhein:": "Enter a new 4-digit PIN:",
+  "Naya PIN dobara likhein:": "Enter the new PIN again:",
+  "Naya PIN set karein": "Set a new PIN",
+  "Naya dost add karna cancel karein": "Cancel adding a new friend",
+  "Naya owner add ho gaya.": "New owner added.",
+  "Naya password kam az kam 10 characters ka ho.": "New password must be at least 10 characters.",
+  "Nayi notification aayi hai.": "A new notification has arrived.",
+  "Nayi raqam (Rs):": "New amount (Rs):",
+  "Net bahut slow hai — login poora nahi ho saka. Speed behtar hote hi 'Login karein' dobara dabayein.": "The net is very slow — login could not complete. As soon as the speed improves, tap 'Log in' again.",
+  "Net − : doston ko dene hain   |   Net + : doston se milne hain": "Net − : to give to friends   |   Net + : to receive from friends",
+  "Net − : mujhe dene hain   |   Net + : mujhe milne hain": "Net − : I have to give   |   Net + : I have to receive",
+  "Note zyada se zyada 500 harf ka ho sakta hai.": "Note can be at most 500 characters.",
+  "Notifications block hain — Chrome ki site settings mein ja kar Easy Khata ke liye Notifications allow karein.": "Notifications are blocked — go to Chrome site settings and allow Notifications for Easy Khata.",
+  "Notifications on ho gayi! ✓ Ab jab koi record save karega to popup aayega — app band ho to bhi.": "Notifications are on! ✓ Now when someone saves a record a popup will arrive — even if the app is closed.",
+  "Notifications on ho rahi hain…": "Notifications are turning on…",
+  "Notifications on nahi ho sakin. App dobara khol kar try karein.": "Notifications could not be turned on. Reopen the app and try again.",
+  "Notifications on nahi hui — dobara try karein.": "Notifications were not turned on — please try again.",
+  "Notifications pehle se on hain ✓": "Notifications are already on ✓",
+  "Number nahi diya": "Number not given",
+  "Owner add nahi hua.": "Owner was not added.",
+  "PDF Report download ho gaya (": "PDF Report downloaded (",
+  "PDF ban raha hai…": "PDF is being created…",
+  "PDF library load nahi hui — internet check kar ke dobara try karein.": "PDF library did not load — check your internet and try again.",
+  "PDF report nahi ban saki. Dobara koshish karein.": "PDF report could not be created. Please try again.",
+  "PIN Lock band ho gaya.": "PIN Lock is off.",
+  "PIN Lock band kar dein? Is ke baad app khulte hi PIN nahi poochha jayega.": "Turn off PIN Lock? After this, the app will not ask for a PIN when it opens.",
+  "PIN Lock band karein ya naya PIN set karein?": "Turn off PIN Lock or set a new PIN?",
+  "PIN Lock set ho gaya. App agli dafa khulte hi PIN poochhega — aur Account se abhi bhi lock kar sakte hain.": "PIN Lock is set. The app will ask for the PIN next time it opens — and you can also lock it now from Account.",
+  "PIN band karein": "Turn off PIN",
+  "PIN change ho gaya. App agli dafa khulte hi PIN poochhega.": "PIN changed. The app will ask for the PIN next time it opens.",
+  "PIN dobara likhein:": "Enter the PIN again:",
+  "PIN reset karne ke liye logout hona parega. Dobara login karne ke baad PIN dobara set kar sakte hain. Aap ka hisaab account mein mehfooz hai.": "To reset the PIN you must be logged out. After logging in again you can set the PIN again. Your ledger is safe in your account.",
+  "PIN sirf 4 digits ka hota hai (jaise 1234):": "PIN is only 4 digits (like 1234):",
+  "Pakka save karein?": "Save for sure?",
+  "Password badal gaya — naye password se login karein.": "Password changed — log in with the new password.",
+  "Password badal gaya — user naye password se login kar sakta hai.": "Password changed — the user can now log in with the new password.",
+  "Password kam az kam 10 characters ka hona chahiye.": "Password must be at least 10 characters.",
+  "Password nahi badla — dobara try karein.": "Password was not changed — please try again.",
+  "Password save nahi hua.": "Password was not saved.",
+  "Password save nahi hua. Sirf group owner change kar sakta hai.": "Password was not saved. Only the group owner can change it.",
+  "Pehle bachat goal set karein (naam + target).": "First set a savings goal (name + target).",
+  "Pehle dost chunein.": "First choose a friend.",
+  "Personal Hisaab": "Personal Ledger",
+  "Personal hisaab": "Personal ledger",
+  "Phone mein jagah kam hai. Kuch space khaali karke dobara try karein.": "There is little space on the phone. Free up some space and try again.",
+  "Photo 8MB se chhoti honi chahiye.": "Photo must be smaller than 8MB.",
+  "Photo upload nahi hui — dobara try karein.": "Photo was not uploaded — please try again.",
+  "Pichhle mahine ka koi record nahi.": "No record from last month.",
+  "Profile nahi mila": "Profile not found",
+  "Profile save ho gaya! ✓": "Profile saved! ✓",
+  "Profile save ho rahi hai…": "Profile is saving…",
+  "Profile save nahi hui — dobara try karein.": "Profile was not saved — please try again.",
+  "Profit & loss — product ke hisaab se": "Profit & loss — by product",
+  "Purchase report — product ke hisaab se": "Purchase report — by product",
+  "Push service se rabta nahi ho raha (Google push service) — purani subscription saaf karke dobara try kiya, phir bhi nahi bani. Chrome mein kholein (WhatsApp/Facebook ke andar wale browser se nahi), phone restart karein aur Google Play Services update check karein, phir dobara try karein.": "No connection to the push service (Google push service) — the old subscription was cleared and retried, but it still was not created. Open it in Chrome (not the browser inside WhatsApp/Facebook), restart the phone and check for a Google Play Services update, then try again.",
+  "Raqam": "Amount",
+  "Raqam 0 se zyada honi chahiye.": "Amount must be greater than 0.",
+  "Raqam Rs 10,000,000 se zyada nahi ho sakti.": "Amount cannot be more than Rs 10,000,000.",
+  "Raqam poore rupay mein (zyada se zyada Rs 10,000,000), note 500 harf tak, aur date sahi likhein.": "Enter the amount in whole rupees (maximum Rs 10,000,000), note up to 500 characters, and a correct date.",
+  "Raqam set ho gayi!": "Amount set!",
+  "Raqam set nahi hui — dobara try karein.": "Amount was not set — please try again.",
+  "Record delete ho gaya.": "Record deleted.",
+  "Record delete nahi ho saka. Dobara try karein.": "Record could not be deleted. Please try again.",
+  "Record hamesha ke liye delete ho gaya.": "Record permanently deleted.",
+  "Record hataya nahi gaya": "Record was not removed",
+  "Record history se hide ho gaya — total aur friend balance same hain.": "Record hidden from history — total and friend balance are the same.",
+  "Record history se hide ho gaya. Balance par koi asar nahi padega.": "Record hidden from history. The balance will not be affected.",
+  "Record save ho gaya, lekin recurring rule save nahi hua — dobara try karein.": "Record saved, but the recurring rule was not saved — please try again.",
+  "Record save ho gaya. Internet aate hi update ho jayega.": "Record saved. It will update when the internet returns.",
+  "Record save nahi hua": "Record was not saved",
+  "Record save nahi hua — app band karke dobara kholen, phir try karein.": "Record was not saved — close and reopen the app, then try again.",
+  "Record update ho gaya.": "Record updated.",
+  "Record update nahi ho saka. Dobara try karein.": "Record could not be updated. Please try again.",
+  "Record wapas nahi aa saka. Dobara try karein.": "Record could not be brought back. Please try again.",
+  "Records load nahi hue — refresh karein.": "Records did not load — please refresh.",
+  "Records update nahi ho sake. Dobara login karke try karein.": "Records could not be updated. Log in again and try.",
+  "Recurring dobara on ho gaya.": "Recurring is on again.",
+  "Recurring hataya nahi gaya — dobara try karein.": "Recurring was not removed — please try again.",
+  "Recurring pause ho gaya — agla record nahi banega.": "Recurring paused — the next record will not be created.",
+  "Registered user ka valid email likhein.": "Enter a registered user's valid email.",
+  "Remove karein": "Remove",
+  "Request owner ko bhej di gayi hai. Approval ke baad group aapki list mein aa jayega.": "Request sent to the owner. After approval the group will appear in your list.",
+  "Request submit nahi hui. Internet check karein.": "Request was not submitted. Check your internet.",
+  "Request update nahi hui.": "Request was not updated.",
+  "Reset link bhej diya — apna inbox (aur spam/junk bhi) check karein.": "Reset link sent — check your inbox (and spam/junk too).",
+  "Restore ho gaya: ": "Restored: ",
+  "Restore nahi ho saka — internet check karke dobara koshish karein.": "Could not restore — check your internet and try again.",
+  "Role update nahi hua — owner/admin permission check karein.": "Role was not updated — check owner/admin permission.",
+  "Rozmarra ka Hisaab": "Daily Ledger",
+  "Sab barabar — kisi par koi udhaar nahi bana.": "All equal — no one owes anything.",
+  "Sahi amount likhein (0 se zyada).": "Enter a correct amount (greater than 0).",
+  "Sahi budget likhein (0 ya zyada).": "Enter a correct budget (0 or more).",
+  "Sahi email likhein.": "Enter a correct email.",
+  "Sahi limit likhein (0 ya zyada).": "Enter a correct limit (0 or more).",
+  "Sahi phone number likhein (example: 0300 1234567).": "Enter a correct phone number (example: 0300 1234567).",
+  "Sahi target likhein (0 se zyada).": "Enter a correct target (greater than 0).",
+  "Sales report — product ke hisaab se": "Sales report — by product",
+  "Service worker ready nahi hua — app band kar ke dobara kholein, phir try karein.": "Service worker did not start — close and reopen the app, then try again.",
+  "Session khatam ho gaya — dobara login karein.": "Session has ended — please log in again.",
+  "Shukriya! Aap ki rating save ho gayi — aap ki rai se Easy Khata behtar hoga.": "Thank you! Your rating has been saved — your feedback will make Easy Khata better.",
+  "Shukriya! ★★★★★\n\nAap ko Easy Khata pasand aaya — kya aap ise doston ke saath share karna chahenge?": "Thank you! ★★★★★\n\nYou liked Easy Khata — would you like to share it with friends?",
+  "Shuru se": "From the start",
+  "Sirf admin user bana sakta hai.": "Only an admin can create a user.",
+  "Subscription nahi bani": "Subscription was not created",
+  "Supabase server: check ho raha hai…": "Supabase server: checking…",
+  "Tabdeeli save ho gayi. Internet aate hi update ho jayegi.": "Change saved. It will update when the internet returns.",
+  "Tabdeeli save nahi hui": "Change was not saved",
+  "Tareekh likhein.": "Enter a date.",
+  "Tayyar ho raha hai…": "Getting ready…",
+  "Text copy ho gaya — WhatsApp ya kisi bhi app mein paste karein.": "Text copied — paste it in WhatsApp or any app.",
+  "Thori der ruk kar dobara try karein.": "Wait a little and try again.",
+  "Update nahi hua — dobara try karein.": "Was not updated — please try again.",
+  "User block ho gaya — ab login nahi kar sakega.": "User blocked — they will not be able to log in now.",
+  "User deactivate ho gaya. Un ka ledger data mehfooz hai.": "User deactivated. Their ledger data is safe.",
+  "User delete nahi hua — dobara try karein.": "User was not deleted — please try again.",
+  "User group mein add ho gaya.": "User added to the group.",
+  "User nahi bana — dobara try karein.": "User was not created — please try again.",
+  "User unblock ho gaya.": "User unblocked.",
+  "User update ho gaya.": "User updated.",
+  "Username 3–30 harf ka ho — sirf harf, number, _ aur . chalenge.": "Username must be 3–30 characters — only letters, numbers, _ and . are allowed.",
+  "Username ya password sahi nahi.": "Username or password is incorrect.",
+  "Users load nahi hue (": "Users did not load (",
+  "Valid email address likhein.": "Enter a valid email address.",
+  "WhatsApp khul raha hai — agar na khule to text copy hai, WhatsApp mein paste karein.": "WhatsApp is opening — if it does not open, the text is copied, paste it in WhatsApp.",
+  "Ye email pehle se registered hai.": "This email is already registered.",
+  "Ye file Easy Khata ka backup nahi hai.": "This file is not an Easy Khata backup.",
+  "Ye file Easy Khata ka backup nahi lagti — JSON nahi hai.": "This file does not look like an Easy Khata backup — it is not JSON.",
+  "Ye number pehle se aap ke contacts mein hai (": "This number is already in your contacts (",
+  "Ye number pehle se app par hai (": "This number is already on the app (",
+  "Ye record dono users ki history se hamesha ke liye delete ho jayega. Isay wapas nahi la sakenge. Kya aap jari rakhna chahte hain?": "This record will be permanently deleted from both users' history. You will not be able to bring it back. Do you want to continue?",
+  "Ye record locked hai — settled history ko edit/delete nahi kar sakte.": "This record is locked — settled history cannot be edited/deleted.",
+  "Ye record sirf history se hide hoga. Aapka total balance aur dost ki list ka balance bilkul change nahi hoga. Doosre dost ko bhi koi fark nahi parega.": "This record will only be hidden from history. Your total balance and the friend list balance will not change at all. The other friend will also not be affected.",
+  "Ye repeat band ho jayega — ": "This repeat will stop — ",
+  "Ye username kisi aur ne liya hua hai — koi aur chunein.": "This username is taken by someone else — choose another.",
+  "change / band": "change / off",
+  "✓ Download ho gaya": "✓ Downloaded",
+  "Aaj koi transaction nahi.": "No transactions today.",
+  "Aamdani": "Income",
+  "Excel download": "Download Excel",
+  "Mera Personal Hisaab dekhein": "View my Personal Ledger",
+  "  ·  Tayyar: ": "  ·  Ready: ",
+  "\">Naam set karein</button>": "\">Set name</button>",
+  ") mein aap ka koi record nahi — report banane ke liye kuch nahi.</p>": ") you have no record — nothing to make a report from.</p>",
+  "</strong><small>Har record ki average</small></div>": "</strong><small>Average of every record</small></div>",
+  "<div class=\"cd-empty\">Koi option nahi</div>": "<div class=\"cd-empty\">No options</div>",
+  "<div class=\"khata-insight-cell\"><span>Aosat raqam</span><strong>": "<div class=\"khata-insight-cell\"><span>Average amount</span><strong>",
+  "<div class=\"khata-insight-cell\"><span>Sab se bara record</span><strong>": "<div class=\"khata-insight-cell\"><span>Largest record</span><strong>",
+  "<div class=\"khata-insight-cell\"><span>Sab se zyada len-den</span><strong>": "<div class=\"khata-insight-cell\"><span>Most transactions</span><strong>",
+  "<div class=\"khata-stat-cell is-given\"><span>Diye</span><strong>": "<div class=\"khata-stat-cell is-given\"><span>Gave</span><strong>",
+  "<div class=\"khata-stat-cell is-taken\"><span>Liye</span><strong>": "<div class=\"khata-stat-cell is-taken\"><span>Took</span><strong>",
+  "<div class=\"khata-stat-head\"><span class=\"khata-stat-icon\" aria-hidden=\"true\">📅</span><div><strong>Is mahine ka hisaab</strong><small>": "<div class=\"khata-stat-head\"><span class=\"khata-stat-icon\" aria-hidden=\"true\">📅</span><div><strong>This month's ledger</strong><small>",
+  "<div class=\"khata-stat-head\"><span class=\"khata-stat-icon\" aria-hidden=\"true\">📊</span><div><strong>Hisaab ki jhalak</strong><small>Aap ke tamam records</small></div></div>": "<div class=\"khata-stat-head\"><span class=\"khata-stat-icon\" aria-hidden=\"true\">📊</span><div><strong>Ledger at a glance</strong><small>All your records</small></div></div>",
+  "<div class=\"rec-empty\"><div class=\"rec-empty-ico\">🔁</div><strong>Abhi koi recurring record nahi</strong><p class=\"muted\">Naya record save karte waqt “Har dafa repeat karein” tick karein — phir har mahina ya har hafta record khud ban jayega.</p><button class=\"btn btn-primary\" type=\"button\" data-rec-new>➕ Naya record banayein</button></div>": "<div class=\"rec-empty\"><div class=\"rec-empty-ico\">🔁</div><strong>No recurring records yet</strong><p class=\"muted\">When saving a new record, tick “Repeat every time” — then the record will be created automatically every month or every week.</p><button class=\"btn btn-primary\" type=\"button\" data-rec-new>➕ Create a new record</button></div>",
+  "<div class=\"sum-card net\"><span class=\"sum-label\">Net (diye − liye)</span><strong>": "<div class=\"sum-card net\"><span class=\"sum-label\">Net (gave − took)</span><strong>",
+  "<div class=\"sum-card\"><span class=\"sum-label\">Diye</span><strong>": "<div class=\"sum-card\"><span class=\"sum-label\">Gave</span><strong>",
+  "<div class=\"sum-card\"><span class=\"sum-label\">Liye</span><strong>": "<div class=\"sum-card\"><span class=\"sum-label\">Took</span><strong>",
+  "<option value=\"\">(koi dost nahi)</option>": "<option value=\"\">(no friend)</option>",
+  "<p class=\"budget-alert ok\">Budget ke andar hain.</p>": "<p class=\"budget-alert ok\">You are within budget.</p>",
+  "<p class=\"community-empty\">Group list load nahi hui. Internet check karein.</p>": "<p class=\"community-empty\">Group list did not load. Check your internet.</p>",
+  "<p class=\"community-empty\">Group list nahi khul saki. Internet check karke dobara try karein.</p>": "<p class=\"community-empty\">Group list could not open. Check your internet and try again.</p>",
+  "<p class=\"community-empty\">Members load nahi ho sake.</p>": "<p class=\"community-empty\">Members could not load.</p>",
+  "<p class=\"community-empty\">Requests load nahi ho sakin.</p>": "<p class=\"community-empty\">Requests could not load.</p>",
+  "<p class=\"empty\">Abhi chart ke liye data nahi.</p>": "<p class=\"empty\">No data for the chart yet.</p>",
+  "<p class=\"empty\">Groups load nahi ho sakin. Refresh karein.</p>": "<p class=\"empty\">Groups could not load. Please refresh.</p>",
+  "<p class=\"empty\">Is filter ke mutabiq koi user nahi mila.</p>": "<p class=\"empty\">No user matched this filter.</p>",
+  "<p class=\"empty\">Is naam ka koi dost nahi mila.</p>": "<p class=\"empty\">No friend with this name was found.</p>",
+  "<p class=\"empty\">Is search/filter se koi record nahi mila.</p>": "<p class=\"empty\">No record matched this search/filter.</p>",
+  "<p class=\"empty\">Is user ka koi record nahi.</p>": "<p class=\"empty\">This user has no records.</p>",
+  "<p class=\"empty\">Koi group member nahi mila.</p>": "<p class=\"empty\">No group member found.</p>",
+  "<p class=\"empty\">Koi group nahi mila.</p>": "<p class=\"empty\">No group found.</p>",
+  "<p class=\"empty\">Koi hidden record nahi.</p>": "<p class=\"empty\">No hidden records.</p>",
+  "<p class=\"empty\">Members load nahi ho sake.</p>": "<p class=\"empty\">Members could not load.</p>",
+  "<p class=\"empty\">Monthly budget set nahi hai — upar amount likh kar Save karein.</p>": "<p class=\"empty\">Monthly budget is not set — enter an amount above and save.</p>",
+  "<p class=\"muted\">Diye ": "<p class=\"muted\">Gave ",
+  "<p class=\"muted\">Groups load ho rahe hain…</p>": "<p class=\"muted\">Groups are loading…</p>",
+  "<p class=\"muted\">Is din koi record nahi.</p>": "<p class=\"muted\">No record on this day.</p>",
+  "<p class=\"muted\">Kisi din par tap karein — us din ke records yahan dikhenge.</p>": "<p class=\"muted\">Tap a day — that day's records will appear here.</p>",
+  "<p class=\"muted\">Members load ho rahe hain…</p>": "<p class=\"muted\">Members are loading…</p>",
+  "<p class=\"muted\">PDF tayyar hai — Download dabayein.</p>": "<p class=\"muted\">PDF is ready — tap Download.</p>",
+  "<p class=\"muted\">PDF tayyar ho raha hai…</p>": "<p class=\"muted\">PDF is being prepared…</p>",
+  "<p class=\"muted\">Pichhle mahine (": "<p class=\"muted\">Last month (",
+  "<p class=\"muted\">Requests load ho rahi hain…</p>": "<p class=\"muted\">Requests are loading…</p>",
+  "Password kam se kam 8 harf ka ho.": "Password must be at least 8 characters.",
+  "Confirm": "Confirm",
+  "Contact name": "Contact name",
+  "Enter details": "Enter details",
+  "Largest amounts first": "Largest amounts first",
+  "Latest first": "Latest first",
+  "OK": "OK",
+  "Today's transactions": "Today's transactions",
+  "Unknown": "Unknown",
+  "Password kam az kam 10 characters ka rakhein.": "Keep the password at least 10 characters.",
+  " ko bhej dein.": " send it to them.",
+  " ko ": " ",
+  " ke saath ": " with ",
+  " — kholein": " — open",
+  " fail hue (shayad doosre account ka data ho).": " failed (may be another account's data).",
+  "Muddat: ": "Period: ",
+  " se ": " to ",
+  "Tamam tareekhein": "All dates",
+  "Muddat: Tamam tareekhein": "Period: All dates",
+  "Recurring hatayein?": "Remove recurring?",
+  "Hata dein": "Remove",
+  "Internet check karein": "Check internet",
+  "✕ Filter saaf karein": "✕ Clear filter",
+  "Find & join": "Find & join",
+  "Verify & request to join": "Verify & request to join",
+  "<span class=\"p-limit-warn\">⚠️ Limit se zyada</span>": "<span class=\"p-limit-warn\">⚠️ Over the limit</span>",
+  "<p class=\"budget-alert warn\">⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.</p>": "<p class=\"budget-alert warn\">⚠️ 80% of the budget is spent — be careful.</p>",
     }
   };
   // v121: tr() — translation. Naam "tr" is liye ke "t" aksar local
@@ -11573,7 +12039,14 @@
     // zaban badle to dobara render karo, warna English mode mein Roman Urdu
     // hero/sync aur Urdu mode mein English toast mix ho jata tha. Purana
     // toast bhi saaf karo taake purani zaban ka message na rahe.
-    try { var pm234 = $("personalMsg"); if (pm234) pm234.textContent = ""; var pv234 = $("personalView"); if (pv234 && !pv234.hidden && typeof renderPersonal === "function") renderPersonal(); } catch (e) {} // v118: language ke hisaab se
+    try { var pm234 = $("personalMsg"); if (pm234) pm234.textContent = ""; if (typeof renderPersonal === "function") renderPersonal(); } catch (e) {}
+    // v241 (Boss order: language all over app aik sath): khule hue
+    // modules/dialogs bhi bina refresh nayi zaban mein — wizard card,
+    // category dropdowns, business/admin dynamic lists.
+    try { if (typeof wizardOpen !== "undefined" && wizardOpen) renderWizardCard(); } catch (e) {}
+    try { if (typeof fillPersonalCategories === "function") fillPersonalCategories(); } catch (e) {}
+    try { if (typeof renderBusiness === "function") renderBusiness(); } catch (e) {}
+    try { if (typeof renderAdminDashboard === "function" && typeof currentView !== "undefined" && currentView === "admin") renderAdminDashboard(); } catch (e) {}
     renderAcctLang(); // v123: Account Language row ki value update karein (header button hata diya gaya)
     renderOffline(); // v136: badge ka text wapas sahi state par lao (data-i18n ne "Offline" likh diya hota hai)
     if (typeof lastMapPinCount === "number" && lastMapPinCount >= 0) renderMapCount(lastMapPinCount); // v142: map count bhi nayi zaban mein
@@ -11614,11 +12087,11 @@
      kar ke (Boss order 13:41 PKT 4 Dec 2026). Cards sirf ASLI features ke
      hain (code se verify — neeche list). Compact overlay: aik icon, aik
      chhota title, aik-do lines; Back / Next / Skip / dots / counter;
-     aakhri card par Next = "Shuru karein". Dono zabanein tr() se (Roman
+     aakhri card par Next = tr("Shuru karein"). Dono zabanein tr() se (Roman
      Urdu + English), dono themes CSS tokens se.
      RULES: (1) sirf tab khulta hai jab wizard flag na ho AUR koi dost/
      record na ho — purana user kabhi interrupt nahi hota; (2) Skip ya
-     "Shuru karein" flag hamesha ke liye set karta hai; (3) drawer
+     tr("Shuru karein") flag hamesha ke liye set karta hai; (3) drawer
      (☰ → Tools → App ka taaruf) se dobara khul sakta hai, flag ke bawajood;
      (4) wizard ki koi bhi ghalti app ko kabhi nahi torti — boot check
      try/catch mein hai, aur open/close bhi. */
@@ -11805,29 +12278,29 @@
     var name = ($("goalNameInput").value || "").trim();
     var raw = ($("goalTargetInput").value || "").trim();
     var target = raw === "" ? NaN : Number(raw);
-    if (!name) { setGoalMsg("Goal ka naam likhein."); return; }
-    if (!isFinite(target) || target <= 0) { setGoalMsg("Sahi target likhein (0 se zyada)."); return; }
+    if (!name) { setGoalMsg(tr("Goal ka naam likhein.")); return; }
+    if (!isFinite(target) || target <= 0) { setGoalMsg(tr("Sahi target likhein (0 se zyada).")); return; }
     var prev = getSavingsGoal();
     var goal = { name: name, target: Math.round(target), contributions: prev ? prev.contributions : [] };
     persistSavingsGoal(goal).then(function (ok) {
-      if (!ok) { setGoalMsg("Goal save nahi ho saka. Dobara try karein."); return; }
+      if (!ok) { setGoalMsg(tr("Goal save nahi ho saka. Dobara try karein.")); return; }
       renderSavingsGoal();
-      setGoalMsg("Bachat goal save ho gaya: " + name + " — " + fmtRs(goal.target));
+      setGoalMsg(tr("Bachat goal save ho gaya: ") + name + " — " + fmtRs(goal.target));
     });
   }
   function addSavings() {
     var goal = getSavingsGoal();
-    if (!goal) { setGoalMsg("Pehle bachat goal set karein (naam + target)."); return; }
+    if (!goal) { setGoalMsg(tr("Pehle bachat goal set karein (naam + target).")); return; }
     var raw = ($("goalAddInput").value || "").trim();
     var amount = raw === "" ? NaN : Number(raw);
-    if (!isFinite(amount) || amount <= 0) { setGoalMsg("Sahi amount likhein (0 se zyada)."); return; }
+    if (!isFinite(amount) || amount <= 0) { setGoalMsg(tr("Sahi amount likhein (0 se zyada).")); return; }
     amount = Math.round(amount);
     var updated = { name: goal.name, target: goal.target, contributions: goal.contributions.concat([{ id: newUuid(), amount: amount, date: todayLocal() }]) };
     persistSavingsGoal(updated).then(function (ok) {
-      if (!ok) { setGoalMsg("Bachat add nahi ho saki. Dobara try karein."); return; }
+      if (!ok) { setGoalMsg(tr("Bachat add nahi ho saki. Dobara try karein.")); return; }
       $("goalAddInput").value = "";
       renderSavingsGoal();
-      setGoalMsg("Rs " + amount.toLocaleString("en-PK") + " bachat add ho gayi — total " + fmtRs(goalSavedTotal(updated)) + " / " + fmtRs(updated.target));
+      setGoalMsg("Rs " + amount.toLocaleString("en-PK") + tr(" bachat add ho gayi — total ") + fmtRs(goalSavedTotal(updated)) + " / " + fmtRs(updated.target));
     });
   }
   function setDetailPayMsg(msg) { var el = $("detailPayMsg"); if (el) el.textContent = msg || ""; }
@@ -11925,7 +12398,7 @@
       var remindBtn = iGave ? '<button class="btn btn-ghost due-remind" type="button" data-remind="' + esc(t.id) + '">\uD83D\uDCAC Remind</button>' : "";
       var rowCls = st.cls === "due-over" ? " is-over" : (st.cls === "due-today" ? " is-today" : "");
       return '<div class="due-row' + rowCls + '"><div class="due-row-top"><span class="due-avatar">' + esc(initial) + '</span><span class="due-name">' + nameHtml + '</span><strong class="' + (iGave ? "pos" : "neg") + '">' + (iGave ? "+ " : "\u2212 ") + esc(fmtRs(t.amount)) + '</strong></div>' +
-        '<div class="due-row-sub">' + esc(t.note || "Food") + " \u00B7 " + esc(fmtDate(t.due_date)) + " \u00B7 " + (iGave ? "Lene hain" : "Dene hain") + txnExtraMarkup(t) + '</div>' +
+        '<div class="due-row-sub">' + esc(t.note || "Food") + " \u00B7 " + esc(fmtDate(t.due_date)) + " \u00B7 " + (iGave ? tr("Lene hain") : tr("Dene hain")) + txnExtraMarkup(t) + '</div>' +
         '<div class="due-row-foot"><span class="due-status ' + st.cls + '">' + esc(st.label) + "</span>" + remindBtn + "</div></div>";
     }).join("");
   }
@@ -11938,23 +12411,23 @@
     var name = "", phone = "";
     myContacts.forEach(function (c) { if (c.id === otherId || c.linked_profile_id === otherId) { name = c.name || ""; phone = c.phone || ""; } }); // v154: linked row bhi
     profiles.forEach(function (p) { if (p.id === otherId) { if (!name) name = p.name || ""; if (!phone) phone = p.phone || ""; } }); // v154: profile se khaali naam/phone bharo
-    var text = "Assalam o Alaikum " + (name || "") + "! Easy Khata par aap ka Rs " + (Number(t.amount) || 0) + " ka udhaar " + fmtDate(t.due_date) + " ko due hai. Barah-e-karam jald ada kar dein. Shukriya!";
+    var text = "Assalam o Alaikum " + (name || "") + tr("! Easy Khata par aap ka Rs ") + (Number(t.amount) || 0) + tr(" ka udhaar ") + fmtDate(t.due_date) + tr(" ko due hai. Barah-e-karam jald ada kar dein. Shukriya!");
     if (phone) { openWaLink(waLink(phone, text)); return; }
     // v131 M2: copyText() use karo (execCommand fallback hai) — copy fail ho to
     // imaandari se batao, jhootha "copy ho gaya" na kaho.
     try {
       var cp = copyText(text);
-      if (cp && cp.then) cp.then(function () { setDueMsg("Is dost ka WhatsApp number nahi hai — reminder text copy ho gaya, khud bhej dein."); },
-        function () { setDueMsg("Is dost ka WhatsApp number nahi hai — copy nahi ho saka, text khud likh kar bhej dein: " + text); });
-      else setDueMsg("Is dost ka WhatsApp number nahi hai.");
-    } catch (e) { setDueMsg("Is dost ka WhatsApp number nahi hai."); }
+      if (cp && cp.then) cp.then(function () { setDueMsg(tr("Is dost ka WhatsApp number nahi hai — reminder text copy ho gaya, khud bhej dein.")); },
+        function () { setDueMsg(tr("Is dost ka WhatsApp number nahi hai — copy nahi ho saka, text khud likh kar bhej dein: ") + text); });
+      else setDueMsg(tr("Is dost ka WhatsApp number nahi hai."));
+    } catch (e) { setDueMsg(tr("Is dost ka WhatsApp number nahi hai.")); }
   }
   function renderBudget() {
     var body = $("budgetBody"); if (!body) return;
     var budget = getMonthlyBudget();
     var input = $("budgetInput");
     if (input && document.activeElement !== input) input.value = budget == null ? "" : String(budget);
-    if (budget == null) { body.innerHTML = '<p class="empty">Monthly budget set nahi hai — upar amount likh kar Save karein.</p>'; return; }
+    if (budget == null) { body.innerHTML = tr('<p class="empty">Monthly budget set nahi hai — upar amount likh kar Save karein.</p>'); return; }
     var key = todayLocal().slice(0, 7), me = myId(), spentMinor = 0;
     balanceTxns().forEach(function (t) {
       if (String(t.txn_date || "").slice(0, 7) !== key) return;
@@ -11966,8 +12439,8 @@
     var remaining = budget - spent;
     var alertHtml = "";
     if (spent >= budget) alertHtml = '<p class="budget-alert over">' + tr("\u26A0\uFE0F Budget se zyada kharch ho gaya!") + '</p>';
-    else if (spent >= 0.8 * budget) alertHtml = '<p class="budget-alert warn">\u26A0\uFE0F Budget ka 80% kharch ho gaya — hoshiyar rahein.</p>';
-    else alertHtml = '<p class="budget-alert ok">Budget ke andar hain.</p>';
+    else if (spent >= 0.8 * budget) alertHtml = tr('<p class="budget-alert warn">\u26A0\uFE0F Budget ka 80% kharch ho gaya — hoshiyar rahein.</p>');
+    else alertHtml = tr('<p class="budget-alert ok">Budget ke andar hain.</p>');
     body.innerHTML =
       '<div class="budget-bar"><i style="width:' + Math.min(pct, 100) + '%" class="' + (spent >= budget ? "over" : pct >= 80 ? "warn" : "") + '"></i></div>' +
       '<div class="budget-nums"><span>Kharch: <strong>' + esc(fmtRs(spent)) + '</strong></span><span>Budget: <strong>' + esc(fmtRs(budget)) + '</strong></span><span>Baqi: <strong>' + esc(fmtRs(remaining)) + '</strong></span></div>' +
@@ -11976,25 +12449,25 @@
   function saveBudget() {
     var raw = ($("budgetInput").value || "").trim();
     var budget = raw === "" ? null : Number(raw);
-    if (budget != null && (!isFinite(budget) || budget < 0)) { setBudgetMsg("Sahi budget likhein (0 ya zyada)."); return; }
+    if (budget != null && (!isFinite(budget) || budget < 0)) { setBudgetMsg(tr("Sahi budget likhein (0 ya zyada).")); return; }
     if (budget != null) budget = Math.round(budget);
     if (guestMode) {
       monthlyBudget = budget;
       saveGuestStore();
       renderBudget();
-      setBudgetMsg(budget == null ? "Budget hata diya." : "Budget save ho gaya: " + fmtRs(budget) + " / mahina");
+      setBudgetMsg(budget == null ? "Budget hata diya." : tr("Budget save ho gaya: ") + fmtRs(budget) + tr(" / mahina"));
       return;
     }
-    var me = myProfile(); if (!me) { setBudgetMsg("Budget save nahi ho saka — pehle login karein."); return; }
+    var me = myProfile(); if (!me) { setBudgetMsg(tr("Budget save nahi ho saka — pehle login karein.")); return; }
     var prev = (me.monthly_budget == null ? null : me.monthly_budget);
     me.monthly_budget = budget;
     sb("khata_profiles?id=eq." + encodeURIComponent(me.id), { method: "PATCH", prefer: "return=minimal", body: { monthly_budget: budget } })
       .then(function (res) {
-        if (!res.ok) { me.monthly_budget = prev; setBudgetMsg("Budget save nahi ho saka. Dobara try karein."); return; }
+        if (!res.ok) { me.monthly_budget = prev; setBudgetMsg(tr("Budget save nahi ho saka. Dobara try karein.")); return; }
         renderBudget();
-        setBudgetMsg(budget == null ? "Budget hata diya." : "Budget save ho gaya: " + fmtRs(budget) + " / mahina");
+        setBudgetMsg(budget == null ? "Budget hata diya." : tr("Budget save ho gaya: ") + fmtRs(budget) + tr(" / mahina"));
       })
-      .catch(function () { me.monthly_budget = prev; setBudgetMsg("Budget save nahi ho saka. Dobara try karein."); });
+      .catch(function () { me.monthly_budget = prev; setBudgetMsg(tr("Budget save nahi ho saka. Dobara try karein.")); });
   }
 
 
@@ -12030,11 +12503,13 @@
       var d = raw ? JSON.parse(raw) : null;
       if (d && Array.isArray(d.entries) && d.months && typeof d.months === "object") {
         if (!Array.isArray(d.deletedIds)) d.deletedIds = [];
+        if (!d.deletedAt || typeof d.deletedAt !== "object") d.deletedAt = {}; // v241
+        if (!d.restoredAt || typeof d.restoredAt !== "object") d.restoredAt = {}; // v241
         if (!d.settings || typeof d.settings !== "object") d.settings = {}; // v232 auto-link toggle
         return d;
       }
     } catch (e) {}
-    return { entries: [], months: {}, deletedIds: [], settings: {} };
+    return { entries: [], months: {}, deletedIds: [], deletedAt: {}, restoredAt: {}, settings: {} };
   }
   function savePersonalStore(d) {
     try { window.localStorage.setItem(personalKey(), JSON.stringify(d)); return true; } catch (e) { return false; }
@@ -12050,13 +12525,32 @@
         entries: Array.isArray(d.entries) ? d.entries : [],
         months: d.months && typeof d.months === "object" ? d.months : {},
         deletedIds: Array.isArray(d.deletedIds) ? d.deletedIds : [],
+        deletedAt: d.deletedAt && typeof d.deletedAt === "object" ? d.deletedAt : {},
+        restoredAt: d.restoredAt && typeof d.restoredAt === "object" ? d.restoredAt : {},
         settings: d.settings && typeof d.settings === "object" ? d.settings : {}
       };
     }
     var a = norm(local), b = norm(cloud);
+    // v241: delete/restore dono timestamped events hain — jo event naya,
+    // wahi jeete. Sirf tombstone union se restore/undo cloud merge mein
+    // phir delete ho jata tha (Food 310 restore fail ki asal wajah:
+    // local restore ne tombstone hataya, cloud copy se union ne wapas
+    // laga diya, entry gayab, aur v240 mark lag chuka tha).
+    var deletedAt = {}, restoredAt = {};
+    [a, b].forEach(function (d) {
+      Object.keys(d.deletedAt).forEach(function (id) {
+        if (String(d.deletedAt[id] || "") > String(deletedAt[id] || "")) deletedAt[id] = d.deletedAt[id];
+      });
+      Object.keys(d.restoredAt).forEach(function (id) {
+        if (String(d.restoredAt[id] || "") > String(restoredAt[id] || "")) restoredAt[id] = d.restoredAt[id];
+      });
+    });
     var deleted = {}, deletedIds = [];
-    a.deletedIds.concat(b.deletedIds).forEach(function (id) {
-      if (id && !deleted[id]) { deleted[id] = true; deletedIds.push(id); }
+    a.deletedIds.concat(b.deletedIds).concat(Object.keys(deletedAt)).forEach(function (id) {
+      if (!id || deleted[id]) return;
+      var del = String(deletedAt[id] || ""), res = String(restoredAt[id] || "");
+      if (res && res > del) return; // restore delete se naya hai: entry zinda
+      deleted[id] = true; deletedIds.push(id);
     });
     if (deletedIds.length > 500) deletedIds = deletedIds.slice(deletedIds.length - 500);
     var byId = {}, noId = {}, entries = [];
@@ -12100,7 +12594,19 @@
       else months[k] = String(cb.updated_at || "") >= String(la.updated_at || "") ? cb : la;
     });
     var settings = String(b.settings.updated_at || "") >= String(a.settings.updated_at || "") ? b.settings : a.settings; // v232: auto-link toggle naya wala jeete
-    return { entries: entries, months: months, deletedIds: deletedIds, settings: settings };
+    // v241: restore marks settings ke sath union — cloud ki purani
+    // settings jeetne par mark na ude, aur mark wala cloud purani
+    // settings se mark wapas bhi na laye to masla nahi (mark sirf
+    // entry maujood/banne par lagta hai).
+    settings = Object.assign({}, settings);
+    ["splitRestoreV240", "splitRestoreV241"].forEach(function (k) {
+      var seen = {}, arr = [];
+      [a.settings[k], b.settings[k]].forEach(function (v) {
+        (Array.isArray(v) ? v : []).forEach(function (id) { if (id && !seen[id]) { seen[id] = true; arr.push(id); } });
+      });
+      if (arr.length) settings[k] = arr;
+    });
+    return { entries: entries, months: months, deletedIds: deletedIds, deletedAt: deletedAt, restoredAt: restoredAt, settings: settings };
   }
   var personalSyncState = ""; // "" | syncing | ok | pending | guest
   var personalSyncBusy = false, personalSyncAgain = false;
@@ -12227,10 +12733,10 @@
       '<div class="personal-hero-eq">' + esc(tr("Shuru mein thay")) + ' ' + esc(fmtRs(sum.opening)) + ' + ' + esc(tr("Is mahine aamdani")) + ' ' + esc(fmtRs(sum.income)) + ' − ' + esc(tr("Is mahine kharcha")) + ' ' + esc(fmtRs(sum.expense)) + '</div>' +
       budgetHtml + '</div>' +
       '<div class="personal-grid">' +
-      stat("🗓️", "Aaj ka kharcha", sum.todayExpense, sum.todayExpense > 0 ? "neg" : "accent") +
-      stat("↓", "Is mahine aamdani", sum.income, "pos") +
-      stat("↑", "Is mahine kharcha", sum.expense, sum.expense > 0 ? "neg" : "") +
-      stat("👛", "Shuru mein thay", sum.opening, "") +
+      stat("🗓️", tr("Aaj ka kharcha"), sum.todayExpense, sum.todayExpense > 0 ? "neg" : "accent") +
+      stat("↓", tr("Is mahine aamdani"), sum.income, "pos") +
+      stat("↑", tr("Is mahine kharcha"), sum.expense, sum.expense > 0 ? "neg" : "") +
+      stat("👛", tr("Shuru mein thay"), sum.opening, "") +
       '</div>';
     var summaryEl = $("personalSummary");
     if (summaryEl) summaryEl.innerHTML = html;
@@ -12471,7 +12977,7 @@
           doc.setTextColor(GREY[0], GREY[1], GREY[2]); doc.text(fmtDate(e.date), M + 8, y + 1);
           doc.setFont("helvetica", "bold");
           doc.setTextColor(inc ? GREEN[0] : RED[0], inc ? GREEN[1] : RED[1], inc ? GREEN[2] : RED[2]);
-          doc.text(tr(inc ? "Aamdani" : "Kharcha"), M + 82, y + 1);
+          doc.text(tr(inc ? "Aamdani" : tr("Kharcha")), M + 82, y + 1);
           doc.setFont("helvetica", "normal"); doc.setTextColor(INK[0], INK[1], INK[2]);
           var cat = tr(e.category || "Other");
           while (cat.length > 4 && doc.getTextWidth(cat) > 84) cat = cat.slice(0, -1);
@@ -12554,7 +13060,7 @@
     var entFirst = aoa.length;
     r.entries.forEach(function (e) {
       var inc = e.type === "income";
-      push([fmtDate(e.date), tr(inc ? "Aamdani" : "Kharcha"), tr(e.category || "Other"), e.note || "", (inc ? 1 : -1) * Math.round(Number(e.amount) || 0)], String(e.note || "").length > 42 ? 32 : 20);
+      push([fmtDate(e.date), tr(inc ? "Aamdani" : tr("Kharcha")), tr(e.category || "Other"), e.note || "", (inc ? 1 : -1) * Math.round(Number(e.amount) || 0)], String(e.note || "").length > 42 ? 32 : 20);
     });
     var entLast = aoa.length - 1;
     var emptyRow = -1;
@@ -12653,7 +13159,7 @@
       var totBord = bord({ style: "medium", color: { rgb: TEAL } });
       styleRange(totalRow, 0, 3, { font: { bold: true, sz: 11.5, color: { rgb: INK } }, fill: fill(LIGHT), alignment: { horizontal: "left", vertical: "center" }, border: totBord });
       xCell(ws, "E" + (totalRow + 1), { font: { bold: true, sz: 11.5, color: { rgb: r.filteredNet < 0 ? RED : TEAL } }, fill: fill(LIGHT), alignment: { horizontal: "right", vertical: "center" }, border: totBord }, "#,##0");
-      X.utils.book_append_sheet(wb, ws, "Personal Hisaab");
+      X.utils.book_append_sheet(wb, ws, tr("Personal Hisaab"));
       var bytes = X.write(wb, { bookType: "xlsx", type: "array", cellStyles: true });
       downloadBlob(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), personalReportFileBase(r.monthKey) + ".xlsx");
       setPersonalMsg(tr("Personal report download ho gaya."));
@@ -12664,7 +13170,7 @@
 
   /* ---------- v232: Personal auto-link doston ke ledger se (Boss order) ----------
      Cash asal mein jo jaib se gaya/aaya wahi personal mein: maine diye =
-     kharcha, mujhe mile = aamdani. Split mein sirf "Aap ne diye" wali
+     kharcha, mujhe mile = aamdani. Split mein sirf tr("Aap ne diye") wali
      raqam (doston ke diye nahi). Sirf NAYE records (purane retro nahi —
      edit sirf maujooda linked entry update karta hai). Entry id
      deterministic "lnk-<txnId>" hai taake dobara save/sync par duplicate
@@ -12740,7 +13246,7 @@
         keep.push(e);
         return;
       }
-      if (e.id && data.deletedIds.indexOf(e.id) === -1) data.deletedIds.push(e.id); // tombstone
+      if (e.id) { if (data.deletedIds.indexOf(e.id) === -1) data.deletedIds.push(e.id); if (!data.deletedAt || typeof data.deletedAt !== "object") data.deletedAt = {}; data.deletedAt[e.id] = nowIso; } // tombstone v241
     });
     if (data.deletedIds.length > 500) data.deletedIds = data.deletedIds.slice(data.deletedIds.length - 500);
     data.entries = keep;
@@ -12818,7 +13324,7 @@
      bhi ho sakta hai (purani entry aaj likhi, dost ne entry ki, cash
      asal mein Boss ne diya hi nahi), is liye Petrol 300 galat kata.
      Ab backfill sirf pakke split pattern par hota hai jahan Boss payer
-     hai aur "Aap ne diye" raqam nets se pakki reconstruct hoti hai.
+     hai aur tr("Aap ne diye") raqam nets se pakki reconstruct hoti hai.
      Galat entry se behtar hai entry miss ho jaye. Naye records ka LIVE
      autolink (v237) waisa hi hai — wo record banate waqt hota hai,
      wahan cash ka matlab saaf hai.
@@ -12835,21 +13341,22 @@
      sab created_by=me, amounts barabar hisse wale (pehle sab barabar
      s, aakhri s..s+n — remainder aakhri dost ke hisse mein jata hai,
      splitMealNets rule). Tab kull = s*(n+1) + (aakhri - s) =
-     "Aap ne diye" (doston ne kuch nahi diya tha). Pattern pakka na ho
+     tr("Aap ne diye") (doston ne kuch nahi diya tha). Pattern pakka na ho
      to group chhor do — galat raqam kabhi na daalo. */
   var PERSONAL_AUTOLINK_CUTOFF = "2026-12-21T07:18:00.000Z"; // 21 Dec 2026 12:18 PKT, v232 launch
   // v240: personal entry delete + undo (pure, extraction-safe). Delete
   // tombstone lagata hai; undo tombstone hata kar wahi entry wapis lata
   // hai — duplicate kabhi nahi (id pehle se ho to kuch nahi hota).
-  function personalDeleteEntry(data, entryId) {
+  function personalDeleteEntry(data, entryId, nowIso) {
     if (!data || !entryId || !Array.isArray(data.entries)) return null;
     if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
+    if (!data.deletedAt || typeof data.deletedAt !== "object") data.deletedAt = {};
     var removed = null;
     data.entries = data.entries.filter(function (e) {
       if (e && e.id === entryId) { removed = e; return false; }
       return true;
     });
-    if (removed && data.deletedIds.indexOf(entryId) === -1) data.deletedIds.push(entryId);
+    if (removed) { if (data.deletedIds.indexOf(entryId) === -1) data.deletedIds.push(entryId); data.deletedAt[entryId] = nowIso || new Date().toISOString(); } // v241: delete event timestamp
     if (data.deletedIds.length > 500) data.deletedIds = data.deletedIds.slice(data.deletedIds.length - 500);
     return removed;
   }
@@ -12857,7 +13364,9 @@
     if (!data || !entry || !entry.id) return false;
     if (!Array.isArray(data.entries)) data.entries = [];
     if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
+    if (!data.restoredAt || typeof data.restoredAt !== "object") data.restoredAt = {};
     data.deletedIds = data.deletedIds.filter(function (id) { return id !== entry.id; });
+    data.restoredAt[entry.id] = nowIso; // v241: restore event cloud tombstone se naya — merge entry nahi marega
     if (data.entries.some(function (e) { return e && e.id === entry.id; })) return false;
     var restored = Object.assign({}, entry, { updated_at: nowIso });
     data.entries.push(restored);
@@ -12868,6 +13377,8 @@
     if (!data || !meId) return result;
     if (!Array.isArray(data.entries)) data.entries = [];
     if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
+    if (!data.deletedAt || typeof data.deletedAt !== "object") data.deletedAt = {}; // v241
+    if (!data.restoredAt || typeof data.restoredAt !== "object") data.restoredAt = {}; // v241
     var cutoffMs = Date.parse(PERSONAL_AUTOLINK_CUTOFF);
     var txnById = {};
     (list || []).forEach(function (t) { if (t && t.id) txnById[t.id] = t; });
@@ -12912,6 +13423,7 @@
             String(cluster[0].category || "") === "Khana" &&
             String(e.date || "") === String(cluster[0].txn_date || "").slice(0, 10)) return true;
         if (data.deletedIds.indexOf(e.id) === -1) data.deletedIds.push(e.id);
+        data.deletedAt[e.id] = nowIso; // v241
         result.cleaned++;
         return false;
       }
@@ -12924,6 +13436,7 @@
       if (!isFinite(txnMs) || !isFinite(entryMs) || txnMs < cutoffMs) return true;
       if (entryMs - txnMs <= 120000) return true; // live autolink: record ke sath bani thi
       if (data.deletedIds.indexOf(e.id) === -1) data.deletedIds.push(e.id); // tombstone: sync se wapas na aye
+      data.deletedAt[e.id] = nowIso; // v241
       result.cleaned++;
       return false;
     });
@@ -12938,9 +13451,15 @@
     // aur manual entries ke tombstone kabhi nahi hatte.
     if (!data.settings || typeof data.settings !== "object") data.settings = {};
     if (!Array.isArray(data.settings.splitRestoreV240)) data.settings.splitRestoreV240 = [];
+    // v241: naya mark — v240 wala mark Boss ke phone par lag chuka hai
+    // lekin entry cloud-merge tombstone union se phir delete ho gayi
+    // thi, is liye v240 mark ko ignore kar ke aik dafa phir restore
+    // karna hai. Mark SIRF tab lagta hai jab entry asal mein maujood
+    // ho ya ban jaye — khaali/adhura scan mark kabhi nahi lagata.
+    if (!Array.isArray(data.settings.splitRestoreV241)) data.settings.splitRestoreV241 = [];
     function markSplitSeen(entryId) {
-      if (data.settings.splitRestoreV240.indexOf(entryId) !== -1) return;
-      data.settings.splitRestoreV240.push(entryId);
+      if (data.settings.splitRestoreV241.indexOf(entryId) !== -1) return;
+      data.settings.splitRestoreV241.push(entryId);
       data.settings.updated_at = nowIso;
       result.changed = true;
     }
@@ -12957,7 +13476,7 @@
     });
     data.deletedIds.forEach(function (id) { tomb[id] = true; });
     var cands = (list || []).filter(function (t) {
-      if (!t || !t.id || linked[t.id] || tomb["lnk-" + t.id]) return false;
+      if (!t || !t.id || linked[t.id]) return false; // v241: lnk-<txn> tombstone (normal backfill cleanup) split cluster ko na roke
       if (hiddenIds && hiddenIds[t.id]) return false;
       var created = Date.parse(String(t.created_at || ""));
       if (!isFinite(created) || created < cutoffMs) return false; // cutoff se pehle: kabhi nahi
@@ -13000,19 +13519,23 @@
           var ids = cluster.map(function (t) { return t.id; }).sort();
           var entryId = "lnk-splitbf-" + ids[0];
           var wasDeleted = data.deletedIds.indexOf(entryId) !== -1;
-          if (wasDeleted && data.settings.splitRestoreV240.indexOf(entryId) !== -1) {
-            // v240 ke baad jaan-boojh kar delete ki gayi thi — wapis nahi.
+          if (wasDeleted && data.settings.splitRestoreV241.indexOf(entryId) !== -1) {
+            // v241 ke baad jaan-boojh kar delete ki gayi thi — wapis nahi.
             i = j;
             continue;
           }
           if (wasDeleted) {
-            // v240 aik-dafa restore: galti se delete hua pakka Khana
-            // split record wapis lao (tombstone hatao + mark lagao taake
-            // dobara kabhi khud na aye).
+            // v241 aik-dafa restore (v240 mark ignore — wo fail hue
+            // restore par lag gaya tha): tombstone hatao AUR restoredAt
+            // event lagao taake cloud merge tombstone union se entry
+            // phir na mare. lnk-<txn> tombstones nahi hatte (Petrol/
+            // normal entries wapis na ayen) — wo cluster ko rokte bhi
+            // nahi. Mark entry banne ke baad hi lagta hai (neeche).
             data.deletedIds = data.deletedIds.filter(function (x) { return x !== entryId; });
             delete tomb[entryId];
-            markSplitSeen(entryId);
+            data.restoredAt[entryId] = nowIso;
             result.restored++;
+            result.changed = true;
           }
           var names = cluster.map(function (t) { return nameOf ? nameOf(t.receiver_id) : ""; }).filter(Boolean);
           var label = names.join(", ");
@@ -13020,7 +13543,9 @@
           applyLink({ linkedTxnId: "splitbf-" + ids[0], linkedTxnIds: ids, type: "expense",
             amount: total, category: personalLinkCategory("expense", first.category),
             note: label.slice(0, 120), date: String(first.txn_date || "").slice(0, 10), source: "split" });
-          markSplitSeen(entryId);
+          // v241: mark sirf entry asal mein maujood honay par.
+          if (data.entries.some(function (e) { return e && e.id === entryId; })) markSplitSeen(entryId);
+          else if (wasDeleted) { result.restored--; } // entry bani hi nahi: restore count/mark nahi, agli scan phir koshish karegi
         }
         // pattern pakka nahi: group chhor do, galat raqam nahi daalni.
         i = j;
@@ -13032,16 +13557,14 @@
     }
     return result;
   }
-  var personalBackfillScanKey = "";
+  var personalBackfillScanKey = ""; // v241: sirf toggle handler compat ke liye
   function runPersonalBackfill() {
     var me = myId();
-    if (!me || !txns.length) return Promise.resolve(0);
-    var key = me + "|" + (guestMode ? "guest" : currentWorkspaceId);
-    if (personalBackfillScanKey === key) { // session mein scan aik dafa per workspace; sync phir bhi
-      if (!guestMode && session) syncPersonalFromCloud();
-      return Promise.resolve(0);
-    }
-    personalBackfillScanKey = key;
+    if (!me || !txns.length) return Promise.resolve(0); // ledger load honay ke baad hi scan
+    // v241: session-once scan hata diya — loadAll complete honay par aur
+    // personal module khulne par har dafa scan chalta hai (idempotent:
+    // linked/tombstone/mark check duplicate kabhi nahi banata). Pehle
+    // adhura scan session flag ki wajah se asal scan ko rok sakta tha.
     function scan() {
       var data = loadPersonal();
       // v239: dukaan/shop mode mein naya backfill nahi, lekin galat
@@ -13536,7 +14059,7 @@
     profiles.forEach(function (p) {
       if (p.id === me) return;
       var pre = p.id === addForPersonId; // v218: detail wala dost pehle se tick
-      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(p.id) + '"' + (pre ? ' checked' : '') + '><span class="split-name">' + esc(p.name || p.email) + '</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(p.id) + '"' + (pre ? '' : ' disabled') + '></label>';
+      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(p.id) + '"' + (pre ? ' checked' : '') + '><span class="split-name">' + esc(p.name || p.email) + '</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="' + esc(tr("Diye")) + '" data-i18n-ph="Diye" data-split-paid="' + esc(p.id) + '"' + (pre ? '' : ' disabled') + '></label>';
     });
     myContacts.forEach(function (c) {
       // v154: profile se jura contact yahan dobara nahi (profile list mein
@@ -13547,7 +14070,7 @@
       profiles.forEach(function (p) { if (p.id === c.id) isProfile = true; });
       if (isProfile) return;
       var preC = c.id === addForPersonId; // v218
-      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(c.id) + '"' + (preC ? ' checked' : '') + '><span class="split-name">' + esc(c.name || "Unknown") + ' (manual)</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Diye" data-i18n-ph="Diye" data-split-paid="' + esc(c.id) + '"' + (preC ? '' : ' disabled') + '></label>';
+      html += '<label class="split-row"><span class="split-row-main"><input type="checkbox" data-split-person="' + esc(c.id) + '"' + (preC ? ' checked' : '') + '><span class="split-name">' + esc(c.name || tr("Unknown")) + ' (manual)</span></span><input class="split-paid-input" type="number" min="0" step="1" inputmode="numeric" placeholder="' + esc(tr("Diye")) + '" data-i18n-ph="Diye" data-split-paid="' + esc(c.id) + '"' + (preC ? '' : ' disabled') + '></label>';
     });
     $("splitList").innerHTML = html || '<p class="empty">' + tr("Abhi koi dost nahi.") + '</p>';
     updateSplitHint();
@@ -13596,12 +14119,12 @@
   // v24: guest split — wahi barabar baant, sirf local store mein.
   function guestAddSplitTxns(amount, note, date, category, btn) { // v113: category flows in
     var ids = selectedSplitIds();
-    if (!ids.length) { setTxnMsg("Baantne ke liye kam se kam aik dost chunein.", false); return; }
+    if (!ids.length) { setTxnMsg(tr("Baantne ke liye kam se kam aik dost chunein."), false); return; }
     var perr = splitPaidError();
-    if (perr === "badpaid") { setTxnMsg("Diye hue paisay 0 se zyada likhein.", false); return; }
+    if (perr === "badpaid") { setTxnMsg(tr("Diye hue paisay 0 se zyada likhein."), false); return; }
     var me = myId();
     var calc = splitMealNets(moneyToMinor(amount), splitPaidMinors()); // v225: amount = aap ne diye
-    if (calc.error) { setTxnMsg("Raqam 0 se zyada likhein.", false); return; }
+    if (calc.error) { setTxnMsg(tr("Raqam 0 se zyada likhein."), false); return; }
     var totalMinor = calc.totalMinor;
     var saved = 0, splitTxnIds = []; // v232
     ids.forEach(function (id, idx) {
@@ -13621,21 +14144,21 @@
     renderAll();
     resetTxnForm();
     if (!saved) {
-      setTxnMsg("Sab barabar — kisi par koi udhaar nahi bana.", true);
+      setTxnMsg(tr("Sab barabar — kisi par koi udhaar nahi bana."), true);
       confirmRecordSaved(tr("Record save ho gaya!"), tr("Sab ne apna hissa de diya — koi udhaar nahi bana."));
       return;
     }
-    setTxnMsg(saved + " records save ho gaye (barabar baant diye)!" + (saved < ids.length ? " " + (ids.length - saved) + " dost ka hissa barabar tha." : ""), true);
+    setTxnMsg(saved + tr(" records save ho gaye (barabar baant diye)!") + (saved < ids.length ? " " + (ids.length - saved) + tr(" dost ka hissa barabar tha.") : ""), true);
     confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(moneyFromMinor(totalMinor))));
   }
   function addSplitTxns(amount, note, date, category, btn) { // v113: category flows in
     var ids = selectedSplitIds();
-    if (!ids.length) { setTxnMsg("Baantne ke liye kam se kam aik dost chunein.", false); return; }
+    if (!ids.length) { setTxnMsg(tr("Baantne ke liye kam se kam aik dost chunein."), false); return; }
     var perr = splitPaidError();
-    if (perr === "badpaid") { setTxnMsg("Diye hue paisay 0 se zyada likhein.", false); return; }
+    if (perr === "badpaid") { setTxnMsg(tr("Diye hue paisay 0 se zyada likhein."), false); return; }
     var me = myId();
     var calc = splitMealNets(moneyToMinor(amount), splitPaidMinors()); // v225: amount = aap ne diye
-    if (calc.error) { setTxnMsg("Raqam 0 se zyada likhein.", false); return; }
+    if (calc.error) { setTxnMsg(tr("Raqam 0 se zyada likhein."), false); return; }
     var totalMinor = calc.totalMinor;
     var jobs = [];
     ids.forEach(function (id, idx) {
@@ -13652,7 +14175,7 @@
       if (btn) btn.disabled = false;
       linkPersonalSplit(amount, note, date, category, ids.map(function (x) { return profileName(x); }), []); // v232: hissa barabar par jaib se gaya
       resetTxnForm();
-      setTxnMsg("Sab barabar — kisi par koi udhaar nahi bana.", true);
+      setTxnMsg(tr("Sab barabar — kisi par koi udhaar nahi bana."), true);
       confirmRecordSaved(tr("Record save ho gaya!"), tr("Sab ne apna hissa de diya — koi udhaar nahi bana."));
       return;
     }
@@ -13664,15 +14187,15 @@
     var splitLinkId = linkPersonalSplit(amount, note, date, category, ids.map(function (x) { return profileName(x); }), jobs.map(function (j) { return j.recBody.id; })); // v232
     renderAll();
     resetTxnForm();
-    setTxnMsg(jobs.length + " records save ho gaye (barabar baant diye)!", true);
+    setTxnMsg(jobs.length + tr(" records save ho gaye (barabar baant diye)!"), true);
     confirmRecordSaved(tr("Record save ho gaya!"), saveSuccessDetailText(tr("%1 doston mein %2 baant diye"), ids.length, fmtRs(moneyFromMinor(totalMinor))));
     if (btn) btn.disabled = false;
     var done = 0, failed = 0, i = 0, offlineSaved = false;
     function next() {
       if (i >= jobs.length) {
         if (failed && failed >= jobs.length && splitLinkId) unlinkPersonalFromTxn(splitLinkId); // v232: saare fail = personal bhi wapas
-        if (failed) setTxnMsg(done + " records save ho gaye, " + failed + " fail — dobara check karein.", false);
-        else if (offlineSaved) setTxnMsg(jobs.length + " records phone mein save ho gaye. Internet aate hi update ho jayenge!", true);
+        if (failed) setTxnMsg(done + tr(" records save ho gaye, ") + failed + tr(" fail — dobara check karein."), false);
+        else if (offlineSaved) setTxnMsg(jobs.length + tr(" records phone mein save ho gaye. Internet aate hi update ho jayenge!"), true);
         return;
       }
       var job = jobs[i++];
@@ -13781,7 +14304,7 @@
           saveCache();
           return;
         }
-        setTxnMsg("Record save ho gaya, lekin recurring rule save nahi hua — dobara try karein.", false);
+        setTxnMsg(tr("Record save ho gaya, lekin recurring rule save nahi hua — dobara try karein."), false);
       }).catch(function () {
         queueOp({ key: newUuid(), op: "insert", table: "khata_recurring", id: rule.id, body: rule, ts: Date.now() });
         saveCache();
@@ -13789,7 +14312,7 @@
   }
   function addTxn(e) {
     e.preventDefault();
-    if (!dbReady) { setTxnMsg("App abhi tayyar nahi. Barah-e-karam support se rabta karein.", false); return; }
+    if (!dbReady) { setTxnMsg(tr("App abhi tayyar nahi. Barah-e-karam support se rabta karein."), false); return; }
     var person = $("txnPerson").value;
     var dir = (document.querySelector('input[name="txnDir"]:checked') || {}).value || "given";
     var amount = parseFloat($("txnAmount").value);
@@ -13798,15 +14321,15 @@
     var category = cleanCategory($("txnCategory").value); // v113
     var dueDate = $("txnDueDate").value || null; // v113
     var photo = txnPhotoDataUrl || null; // v113
-    if (!splitMode && !person) { setTxnMsg("Pehle dost chunein.", false); return; }
+    if (!splitMode && !person) { setTxnMsg(tr("Pehle dost chunein."), false); return; }
     // v225: split mein "Aap ne diye" khaali/0 ho sakta hai (dost ne sab
     // diya ho); kull 0 ho to split saver khud rok deta hai.
     if (splitMode && isNaN(amount)) amount = 0;
-    if (isNaN(amount) || amount < 0 || (!splitMode && amount <= 0)) { setTxnMsg("Raqam 0 se zyada likhein.", false); return; }
-    if (amount > 10000000) { setTxnMsg("Raqam zyada se zyada Rs 10,000,000 ho sakti hai.", false); return; }
-    if (note.length > 500) { setTxnMsg("Note zyada se zyada 500 harf ka ho sakta hai.", false); return; }
+    if (isNaN(amount) || amount < 0 || (!splitMode && amount <= 0)) { setTxnMsg(tr("Raqam 0 se zyada likhein."), false); return; }
+    if (amount > 10000000) { setTxnMsg(tr("Raqam zyada se zyada Rs 10,000,000 ho sakti hai."), false); return; }
+    if (note.length > 500) { setTxnMsg(tr("Note zyada se zyada 500 harf ka ho sakta hai."), false); return; }
     amount = roundRs(amount); // v209: decimal ho to poora rupee bana do — paisa kabhi save nahi
-    if (!date) { setTxnMsg("Tareekh likhein.", false); return; }
+    if (!date) { setTxnMsg(tr("Tareekh likhein."), false); return; }
     // v180: save popup ki detail — person/dir/amount yahan pakke hain.
     var saveDetail = saveSuccessDetailText(dir === "given" ? tr("%1 ko %2 diye") : tr("%1 se %2 liye"), profileName(person), fmtRs(amount));
     // v221: v217 mein form div ban gaya aur save button type=button
@@ -13849,7 +14372,7 @@
         if (gt) updatePersonalFromTxn(gt); // v232
         renderAll();
         resetTxnForm();
-        setTxnMsg("Record update ho gaya!", true);
+        setTxnMsg(tr("Record update ho gaya!"), true);
         confirmRecordSaved(tr("Record update ho gaya!"), saveDetail);
         if (btn) btn.disabled = false;
         return;
@@ -13863,7 +14386,7 @@
       $("txnAmount").value = "";
       $("txnNote").value = "";
       clearTxnExtraFields(); // v113
-      setTxnMsg("Record save ho gaya!", true);
+      setTxnMsg(tr("Record save ho gaya!"), true);
       confirmRecordSaved(tr("Record save ho gaya!"), saveDetail);
       if (btn) btn.disabled = false;
       return;
@@ -13880,20 +14403,20 @@
       if (gtEdit) applyTxnUpdateLocal(editId, body);
       updatePersonalFromTxn(Object.assign({ id: editId }, body)); // v232
       resetTxnForm();
-      setTxnMsg("Record update ho gaya!", true);
+      setTxnMsg(tr("Record update ho gaya!"), true);
       confirmRecordSaved(tr("Record update ho gaya!"), saveDetail);
       if (btn) btn.disabled = false;
       sb("khata_transactions?id=eq." + encodeURIComponent(editId), { method: "PATCH", prefer: "return=minimal", body: body })
         .then(function (res) {
           if (!res.ok) {
-            if(isTransientResponse(res)){markConnectionIssue();offlineTxnUpdate(editId,body);setTxnMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Tabdeeli phone mein save ho gayi; thodi der mein khud update ho jayegi.",true);return;}
+            if(isTransientResponse(res)){markConnectionIssue();offlineTxnUpdate(editId,body);setTxnMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + tr(". Tabdeeli phone mein save ho gayi; thodi der mein khud update ho jayegi."),true);return;}
             if (gtEdit && oldBody) { applyTxnUpdateLocal(editId, oldBody); updatePersonalFromTxn(Object.assign({ id: editId }, oldBody)); } // v212 rollback + v232
-            setTxnMsg("Tabdeeli save nahi hui" + saveErrDetail(res) + " — dobara try karein.", false); return;
+            setTxnMsg(tr("Tabdeeli save nahi hui") + saveErrDetail(res) + tr(" — dobara try karein."), false); return;
           }
           if (!gtEdit) loadAll(); // v212: record local state mein tha hi nahi (doosre device se) — taaza data lao
         }).catch(function () {
           offlineTxnUpdate(editId, body);
-          setTxnMsg("Tabdeeli save ho gayi. Internet aate hi update ho jayegi.", true);
+          setTxnMsg(tr("Tabdeeli save ho gayi. Internet aate hi update ho jayegi."), true);
         });
       return;
     }
@@ -13915,7 +14438,7 @@
     $("txnAmount").value = "";
     $("txnNote").value = "";
     clearTxnExtraFields(); // v113
-    setTxnMsg("Record save ho gaya!", true);
+    setTxnMsg(tr("Record save ho gaya!"), true);
     confirmRecordSaved(tr("Record save ho gaya!"), saveDetail);
     if (btn) btn.disabled = false;
     sb("khata_transactions", { method: "POST", prefer: "return=representation", body: optimistic })
@@ -13926,7 +14449,7 @@
             // v212: row pehle se local hai — sirf outbox mein queue karo (offlineTxnInsert dobara unshift kar deta, duplicate ban jata).
             queueOp({ key: newUuid(), op: "insert", table: "khata_transactions", id: recId, body: optimistic, ts: Date.now() });
             saveCache();
-            setTxnMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Record phone mein save ho gaya; thodi der mein khud update ho jayega.", true);
+            setTxnMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + tr(". Record phone mein save ho gaya; thodi der mein khud update ho jayega."), true);
             return;
           }
           // v212: rollback — optimistic record wapas lo, user ko batao.
@@ -13934,7 +14457,7 @@
           unlinkPersonalFromTxn(recId); // v232
           saveCache();
           renderAll();
-          setTxnMsg("Record save nahi hua" + saveErrDetail(res) + " — dobara try karein.", false); return;
+          setTxnMsg(tr("Record save nahi hua") + saveErrDetail(res) + tr(" — dobara try karein."), false); return;
         }
         var created = res.body && res.body[0];
         if (created) {
@@ -13946,7 +14469,7 @@
         // v212: network fail = aarzi — row local rehti hai, sirf queue karo.
         queueOp({ key: newUuid(), op: "insert", table: "khata_transactions", id: recId, body: optimistic, ts: Date.now() });
         saveCache();
-        setTxnMsg("Record save ho gaya. Internet aate hi update ho jayega.", true);
+        setTxnMsg(tr("Record save ho gaya. Internet aate hi update ho jayega."), true);
       });
   }
 
@@ -13958,17 +14481,17 @@
     return sb("khata_txn_hidden", { method: "POST", prefer: "return=minimal", body: { txn_id: id, user_id: myId() } })
       .then(function (res) {
         if (!res.ok && res.status !== 409) {
-          if(isTransientResponse(res)){markConnectionIssue();offlineTxnHide(id);setTxnMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Record hide kar diya gaya; thodi der mein khud update ho jayega.",true);return true;}
-          setTxnMsg("Record hataya nahi gaya" + saveErrDetail(res) + " — dobara try karein.", false); return false;
+          if(isTransientResponse(res)){markConnectionIssue();offlineTxnHide(id);setTxnMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + tr(". Record hide kar diya gaya; thodi der mein khud update ho jayega."),true);return true;}
+          setTxnMsg(tr("Record hataya nahi gaya") + saveErrDetail(res) + tr(" — dobara try karein."), false); return false;
         }
         hiddenTxnIds[id] = true;
         saveCache();
         renderAll();
-        setTxnMsg("Record history se hide ho gaya — total aur friend balance same hain.", true);
+        setTxnMsg(tr("Record history se hide ho gaya — total aur friend balance same hain."), true);
         return true;
       }).catch(function () {
         offlineTxnHide(id);
-        setTxnMsg("Record history se hide ho gaya. Balance par koi asar nahi padega.", true);
+        setTxnMsg(tr("Record history se hide ho gaya. Balance par koi asar nahi padega."), true);
         return true;
       });
   }
@@ -13978,14 +14501,14 @@
     if (!t) return;
     if (isTxnLocked(t)) { setTxnMsg(LOCK_MSG, false); return; } // settled history — handler-level guard
     if (t.payer_id !== myId() && t.receiver_id !== myId()) return; // sirf involved user apne liye hide kar sakta hai (admin bhi normal view mein aam user hai)
-    askDoubleConfirm("Record history se hatayein?", "Ye record sirf history se hide hoga. Aapka total balance aur dost ki list ka balance bilkul change nahi hoga. Doosre dost ko bhi koi fark nahi parega.", "History se hatayein", function () {
+    askDoubleConfirm("Record history se hatayein?", tr("Ye record sirf history se hide hoga. Aapka total balance aur dost ki list ka balance bilkul change nahi hoga. Doosre dost ko bhi koi fark nahi parega."), "History se hatayein", function () {
     if (guestMode) {
       // Guest history hide only: preserve the underlying transaction for balances.
       hiddenTxnIds[id] = true;
       saveGuestStore();
       unlinkPersonalFromTxn(id); // v232
       renderAll();
-      setTxnMsg("Record delete ho gaya.", true);
+      setTxnMsg(tr("Record delete ho gaya."), true);
       return;
     }
     hideTxnOnline(id).then(function (ok) { if (ok) unlinkPersonalFromTxn(id); }); // v232
@@ -14034,13 +14557,13 @@
   $("guestSaveNameBtn").addEventListener("click", function () {
     if (!guestMode) return;
     var nm = $("guestNameInput").value.trim();
-    if (!nm) { setGuestNameMsg("Apna naam likhein.", false); return; }
-    if (nm.length > 80) { setGuestNameMsg("Naam 80 harf se zyada nahi ho sakta.", false); return; }
+    if (!nm) { setGuestNameMsg(tr("Apna naam likhein."), false); return; }
+    if (nm.length > 80) { setGuestNameMsg(tr("Naam 80 harf se zyada nahi ho sakta."), false); return; }
     guestMeName = nm;
     if (profiles.length) profiles[0].name = nm;
     saveGuestStore();
     renderAll();
-    setGuestNameMsg("Naam save ho gaya! ✓", true);
+    setGuestNameMsg(tr("Naam save ho gaya! ✓"), true);
   });
   // v24: guest mode se account banayein — login screen signup mode mein
   // khulti hai; guest store mehfooz rehta hai, signup ke baad migration
@@ -14170,7 +14693,7 @@
     if (tab) showMapTab(tab.getAttribute("data-map-tab") || "map");
   });
   $("mapRetryBtn").addEventListener("click", retryMapTiles); // v141: tiles dobara mangwao
-  $("mapLocateBtn").addEventListener("click", locateMe); // v142: "Meri location" — map apni location par centre karo (local only, koi upload nahi)
+  $("mapLocateBtn").addEventListener("click", locateMe); // v142: tr("Meri location") — map apni location par centre karo (local only, koi upload nahi)
   $("acctPrivacyBtn").addEventListener("click", function () { var b = $("privacyBox"); b.hidden = !b.hidden; });
   $("acctRateBtn").addEventListener("click", openRateDialog);
   document.querySelectorAll("#rateStars .rate-star").forEach(function (b) {
@@ -14183,7 +14706,7 @@
     // WhatsApp helpline — Asad ka apna number (03098851445). v24.5 mein
     // verify kiya: live code mein number pehle se yahi tha, is liye number
     // nahi badla — sirf prefilled message proper/professional/modern kiya.
-    openWaLink("https://wa.me/923098851445?text=" + encodeURIComponent("Assalam o Alaikum! Easy Khata app ke baare mein madad chahiye — barah-e-karam rehnumai farmayein. Shukriya!"));
+    openWaLink("https://wa.me/923098851445?text=" + encodeURIComponent(tr("Assalam o Alaikum! Easy Khata app ke baare mein madad chahiye — barah-e-karam rehnumai farmayein. Shukriya!")));
   });
   $("changePassBtn").addEventListener("click", function () { var b = $("changePassBox"); b.hidden = !b.hidden; });
   $("savePassBtn").addEventListener("click", doChangePass);
@@ -14261,7 +14784,7 @@
     // v221: save kabhi chup-chaap fail na ho — koi bhi ghalti ho to
     // user ko saaf Roman Urdu error dikhe.
     try { addTxn({ preventDefault: function () {} }); }
-    catch (err) { setTxnMsg("Record save nahi hua — app band karke dobara kholen, phir try karein.", false); }
+    catch (err) { setTxnMsg(tr("Record save nahi hua — app band karke dobara kholen, phir try karein."), false); }
   });
   // v87: repeat form — tick karte hi din ki options + hint banein.
   $("txnRepeat").addEventListener("change", function () {
@@ -14284,7 +14807,7 @@
     closeShareSheet();
     // v111: "Sirf app link" shares the text + barcode PNG; balance/month stay text-only.
     if (shareSheetKind === "link") {
-      shareAppLink(text, function () { setPeopleMsg("Text copy ho gaya — WhatsApp ya kisi bhi app mein paste karein.", true); });
+      shareAppLink(text, function () { setPeopleMsg(tr("Text copy ho gaya — WhatsApp ya kisi bhi app mein paste karein."), true); });
     } else {
       shareText(text);
     }
@@ -14300,7 +14823,7 @@
     // nahi karta, editor mein load fail hota; saaf message behtar hai.
     var nm159 = String(f.name || "").toLowerCase(), tp159 = String(f.type || "").toLowerCase();
     if (tp159.indexOf("heic") !== -1 || tp159.indexOf("heif") !== -1 || /\.hei[cf]$/.test(nm159)) { setPhoneMsg(tr("Ye HEIC photo hai — phone ki settings se JPG chunein ya photo dobara JPG mein save kar ke lagayein."), false); $("profilePicInput").value = ""; return; }
-    if (f.size > 8 * 1024 * 1024) { setPhoneMsg("Photo 8MB se chhoti honi chahiye.", false); $("profilePicInput").value = ""; return; }
+    if (f.size > 8 * 1024 * 1024) { setPhoneMsg(tr("Photo 8MB se chhoti honi chahiye."), false); $("profilePicInput").value = ""; return; }
     // v159: seedha preview nahi — crop editor khulta hai (zoom/crop);
     // pendingAvatarFile + preview sirf editor ke Save par set hote hain.
     try {
@@ -14517,7 +15040,7 @@
     var data = loadPersonal();
     data.settings = Object.assign({}, data.settings, { autoLink: !!$("personalAutoLink").checked, updated_at: new Date().toISOString() }); // v240: splitRestoreV240 mark mehfooz rahe
     savePersonalStore(data);
-    setPersonalMsg($("personalAutoLink").checked ? "Doston ke hisaab se auto add/deduct ON ho gaya." : "Doston ke hisaab se auto add/deduct OFF ho gaya — purani linked entries rehti hain.");
+    setPersonalMsg($("personalAutoLink").checked ? tr("Doston ke hisaab se auto add/deduct ON ho gaya.") : tr("Doston ke hisaab se auto add/deduct OFF ho gaya — purani linked entries rehti hain."));
     if ($("personalAutoLink").checked) { personalBackfillScanKey = ""; runPersonalBackfill(); } // v238: ON karte hi purane bhi auto
     else syncPersonalFromCloud();
   });
@@ -14543,7 +15066,7 @@
     var label = tr(entry.category || "Other") + " — " + fmtRs(entry.amount) + (entry.note ? " (" + entry.note + ")" : "");
     askDoubleConfirm(tr("Entry delete karein?"), label, tr("Delete"), function () {
       var data = loadPersonal();
-      var removed = personalDeleteEntry(data, delId);
+      var removed = personalDeleteEntry(data, delId, new Date().toISOString());
       if (!removed) return;
       savePersonalStore(data); renderPersonal(); setPersonalMsg(tr("Entry delete ho gayi."));
       syncPersonalFromCloud(); // v227 tombstone database par bhi sync
@@ -14656,8 +15179,8 @@
     b.hidden = !b.hidden;
     trigger.setAttribute("aria-expanded", String(!b.hidden));
     trigger.classList.toggle("is-open", !b.hidden);
-    trigger.querySelector(".contact-add-copy strong").textContent = b.hidden ? "Dost add karein" : "Form band karein";
-    trigger.querySelector(".contact-add-copy small").textContent = b.hidden ? "Jo abhi Easy Khata par nahi hain" : "Naya dost add karna cancel karein";
+    trigger.querySelector(".contact-add-copy strong").textContent = b.hidden ? tr("Dost add karein") : tr("Form band karein");
+    trigger.querySelector(".contact-add-copy small").textContent = b.hidden ? tr("Jo abhi Easy Khata par nahi hain") : tr("Naya dost add karna cancel karein");
     trigger.querySelector(".contact-add-icon").textContent = b.hidden ? "＋" : "×";
     if (!b.hidden) {
       $("newContactName").focus();
@@ -14669,7 +15192,7 @@
   $("acctHiddenBtn").addEventListener("click", function () { showView("hidden"); renderHiddenTxns(); });
   // v74: Settings se guest hisaab transfer — wohi dohri confirmation.
   $("acctGuestTransferBtn").addEventListener("click", function () {
-    if (!guestHasData()) { $("acctGuestTransferMsg").textContent = "Is device par koi guest hisaab nahi hai."; return; }
+    if (!guestHasData()) { $("acctGuestTransferMsg").textContent = tr("Is device par koi guest hisaab nahi hai."); return; }
     $("acctGuestTransferMsg").textContent = "";
     offerGuestMigration();
   });
@@ -14707,7 +15230,7 @@
     if (!n) return;
     // v132: notification par tap = us user ka profile kholo.
     var pid = notifPersonId(n);
-    if (!pid || !findPerson(pid)) { appDialog("Is notification se mutaliq user ka profile nahi mila.", { mode: "notice", title: "Profile nahi mila" }); return; }
+    if (!pid || !findPerson(pid)) { appDialog(tr("Is notification se mutaliq user ka profile nahi mila."), { mode: "notice", title: tr("Profile nahi mila") }); return; }
     openPersonDetail(pid);
   });
   // v79: filter chips — Sab / Naye / Parhe hue.
@@ -14830,7 +15353,7 @@
       b.textContent = pending > 0 ? "Slow internet · "+pending+" baqi" : "Slow internet";
     } else if (pending > 0) {
       b.hidden = false;
-      b.textContent = pending+" changes baqi hain";
+      b.textContent = pending+tr(" changes baqi hain");
     } else {
       b.hidden = true;
     }
