@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v239";
+  var APP_VERSION = "v240";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -580,6 +580,26 @@
     appDialogCurrent={onOk:onOk,onCancel:onCancel,onBackdrop:onBackdrop,onKey:onKey,onInput:onInput};
     cancel.addEventListener("click",onCancel);ok.addEventListener("click",onOk);overlay.addEventListener("click",onBackdrop);document.addEventListener("keydown",onKey);setTimeout(function(){(opts.mode==="prompt"?input:ok).focus();},30);});}
   function appConfirm(message,opts){return appDialog(message,Object.assign({mode:"confirm",title:"Confirm action"},opts||{}));}
+  // v240 (Boss order 21 Dec 19:39: "koi b km Krny SE double confirmation
+  // lazmi ho"): har DELETE / destructive kaam par DO-step confirmation —
+  // pehle aam confirm, phir "Pakka delete? Wapis nahi ayega" wala doosra
+  // confirm. Dono steps aik hi dialog mein (stayOpen, blink nahi). Kisi
+  // step par Cancel = kaam bilkul nahi hota. Normal add/save par nahi.
+  function doubleConfirmSteps(ask, first, second) {
+    // Pure flow (extraction-safe): ask(step)->Promise<bool>.
+    return Promise.resolve(ask(first)).then(function (ok1) {
+      if (!ok1) return false;
+      return Promise.resolve(ask(second)).then(function (ok2) { return !!ok2; });
+    });
+  }
+  function appConfirmDouble(message, opts, secondMessage) {
+    opts = opts || {};
+    var second = secondMessage || tr("Pakka delete karein? Ye wapis nahi ayega.");
+    return doubleConfirmSteps(function (step) {
+      if (step === 1) return appDialog(message, Object.assign({}, opts, { mode: "confirm", title: opts.title || "Confirm action", stayOpen: true }));
+      return appDialog(second, Object.assign({}, opts, { mode: "confirm", title: tr("Pakka delete karein?"), okText: tr("Haan, pakka delete karein"), cancelText: opts.cancelText || tr("Wapas") }));
+    }, 1, 2);
+  }
   function appPrompt(message,value,opts){return appDialog(message,Object.assign({mode:"prompt",title:"Enter details",value:value},opts||{}));}
 
   function profileName(id) {
@@ -2760,14 +2780,14 @@
         var saveRole=document.createElement("button");saveRole.type="button";saveRole.className="btn btn-neutral";saveRole.textContent="Save role";
         saveRole.addEventListener("click",function(){saveRole.disabled=true;sb("rpc/khata_set_workspace_member_role",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_role:roleSelect.value}}).then(function(out){saveRole.disabled=false;if(out.ok){setTxnMsg("Member role update ho gaya.",true);loadWorkspaceMemberCards();}else setTxnMsg("Role update nahi hua — owner/admin permission check karein.",false);});});
         var remove=document.createElement("button");remove.type="button";remove.className="btn btn-neutral";remove.textContent="Remove";
-        remove.addEventListener("click",async function(){if(!(await appConfirm("Is member ka group access band karein? Purana hisaab mehfooz rahega.")))return;sb("rpc/khata_remove_workspace_member",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id}}).then(function(out){if(out.ok)loadWorkspaceMemberCards();else setTxnMsg("Member remove nahi hua.",false);});});
+        remove.addEventListener("click",async function(){if(!(await appConfirmDouble("Is member ka group access band karein? Purana hisaab mehfooz rahega.")))return;sb("rpc/khata_remove_workspace_member",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id}}).then(function(out){if(out.ok)loadWorkspaceMemberCards();else setTxnMsg("Member remove nahi hua.",false);});});
         // v96: Suspend/Restore — group admin (owner/admin) ke liye;
         // server: khata_set_workspace_member_status (admin owner/admin ko
         // chhu nahi sakta; last owner + platform-blocked mehfooz hain).
         var suspended=String(m.status||"").toLowerCase()==="suspended";
         var suspBtn=document.createElement("button");suspBtn.type="button";suspBtn.className="btn btn-neutral";suspBtn.textContent=suspended?"Restore":"Suspend";
         suspBtn.addEventListener("click",async function(){
-          if(!suspended&&!(await appConfirm("Is member ko temporarily suspend karein? Un ka group access ruk jayega, purana hisaab mehfooz rahega.")))return;
+          if(!suspended&&!(await appConfirmDouble("Is member ko temporarily suspend karein? Un ka group access ruk jayega, purana hisaab mehfooz rahega.")))return;
           suspBtn.disabled=true;
           sb("rpc/khata_set_workspace_member_status",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_status:suspended?"active":"suspended"}}).then(function(out){suspBtn.disabled=false;if(out.ok){setTxnMsg(suspended?"Member restore ho gaya.":"Member suspend ho gaya.",true);loadWorkspaceMemberCards();}else setTxnMsg("Member update nahi hua — owner/admin permission check karein.",false);});
         });
@@ -4065,7 +4085,7 @@
     recurringRules.forEach(function (r) { if (r.id === id) rule = r; });
     if (!rule) return;
     var other = rule.payer_id === myId() ? rule.receiver_id : rule.payer_id;
-    askConfirm("Recurring hatayein?", "Ye repeat band ho jayega — " + (profileName(other) || "dost") + " ke saath " + fmtRs(rule.amount) + " ka record ab khud nahi banega. Pehle se bane hue records nahi hatenge.", "Hata dein", function () {
+    askDoubleConfirm("Recurring hatayein?", "Ye repeat band ho jayega — " + (profileName(other) || "dost") + " ke saath " + fmtRs(rule.amount) + " ka record ab khud nahi banega. Pehle se bane hue records nahi hatenge.", "Hata dein", function () {
       recurringRules = recurringRules.filter(function (r) { return r.id !== id; });
       renderRecurringList();
       if (guestMode) { saveGuestStore(); setRecurringMsg("Recurring hata diya gaya.", true); return; }
@@ -4164,7 +4184,7 @@
     var text = count > 0
       ? "'" + (c.name || "") + "' — contacts se remove karein? Un ke " + count + " records sirf aapki history se hat jayenge — doosre dost ko koi fark nahi parega. Ye wapas nahi hoga."
       : "'" + (c.name || "") + "' ko contacts se remove karein?";
-    askConfirm("Dost remove karein?", text, "Remove karein", function () {
+    askDoubleConfirm("Dost remove karein?", text, "Remove karein", function () {
       if (guestMode) {
         var guestDelIds = txns.filter(function (t) { return t.payer_id === id || t.receiver_id === id; }).map(function (t) { return t.id; }); // v232
         // v24: guest contact — sirf local: us ke saare records + contact
@@ -5069,7 +5089,8 @@
   }
   async function setAdminCommunityStatus(id,status) {
     var w=adminWorkspaces.filter(function(x){return x.id===id;})[0];if(!w)return;
-    if(!(await appConfirm((status==="suspended"?"Group suspend":"Group restore")+" karein? Ledger history delete nahi hogi.")))return;
+    if(status==="suspended"){if(!(await appConfirmDouble("Group suspend karein? Ledger history delete nahi hogi.")))return;}
+    else if(!(await appConfirm("Group restore karein? Ledger history delete nahi hogi.")))return;
     sb("rpc/admin_set_workspace_status",{method:"POST",body:{p_workspace_id:id,p_status:status}}).then(function(res){
       if(!res.ok){setAdminMsg((res.body&&res.body.message)||"Group status update nahi hua.",false);return;}
       setAdminMsg("Group status update ho gaya.",true);loadAdminWorkspaceManagement();
@@ -5077,7 +5098,7 @@
   }
   async function deleteAdminCommunity(id) {
     var w=adminWorkspaces.filter(function(x){return x.id===id;})[0];if(!w)return;
-    if(!(await appConfirm("'"+w.name+"' permanently delete sirf tab hoga jab is mein transactions aur contacts na hon aur sirf ek active member ho. Financial data wala group delete nahi hoga. Continue?")))return;
+    if(!(await appConfirmDouble("'"+w.name+"' permanently delete sirf tab hoga jab is mein transactions aur contacts na hon aur sirf ek active member ho. Financial data wala group delete nahi hoga. Continue?")))return;
     sb("rpc/admin_delete_workspace",{method:"POST",body:{p_workspace_id:id}}).then(function(res){
       if(!res.ok){setAdminMsg((res.body&&res.body.message)||"Group delete nahi hua. Data wale group ko suspend karein.",false);return;}
       setAdminMsg("Empty group delete ho gaya.",true);loadAdminWorkspaceManagement();
@@ -5132,7 +5153,7 @@
     if (!p) p = findPerson(id);
     if (!p || id === myId()) return;
     // v24.8: admin kaam online-only — confirm se pehle saaf refusal.
-    if (!(await appConfirm("'" + (p.name || p.email) + "' — account deactivate karein?\n\nUn ka login band ho jayega aur group ka access ruk jayega. Purane hisaab mehfooz rahenge."))) return;
+    if (!(await appConfirmDouble("'" + (p.name || p.email) + "' — account deactivate karein?\n\nUn ka login band ho jayega aur group ka access ruk jayega. Purane hisaab mehfooz rahenge."))) return;
     sb("rpc/admin_delete_user", { method: "POST", body: { target_id: id } })
       .then(function (res) {
         if (!res.ok) { setAdminMsg("User delete nahi hua — dobara try karein.", false); return; }
@@ -5234,7 +5255,7 @@
     if (!isAdmin()) return;
     var t = txns.find(function (x) { return x.id === id; }); if (!t) return;
     if (isTxnLocked(t)) { setAdminUserMsg(LOCK_MSG, false); return; }
-    if (!(await appConfirm("Ye record dono users ki history se hamesha ke liye delete ho jayega. Isay wapas nahi la sakenge. Kya aap jari rakhna chahte hain?"))) return;
+    if (!(await appConfirmDouble("Ye record dono users ki history se hamesha ke liye delete ho jayega. Isay wapas nahi la sakenge. Kya aap jari rakhna chahte hain?"))) return;
     sb("rpc/admin_delete_txn", { method: "POST", body: { p_txn_id: id } }).then(function (res) {
       if (!res.ok) { setAdminUserMsg("Delete nahi ho saka. Dobara koshish karein.", false); return; }
       txns = txns.filter(function (x) { return x.id !== id; });
@@ -5331,9 +5352,8 @@
     var u = adminCurrentUser;
     if (u.id === myId()) { setAdminUserMsg("Khud ko block nahi kar sakte.", false); return; }
     var blocking = !u.blocked;
-    if (!(await appConfirm(blocking
-      ? ("'" + (u.name || u.email) + "' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega).")
-      : ("'" + (u.name || u.email) + "' — UNBLOCK karein?")))) return;
+    if (blocking) { if (!(await appConfirmDouble("'" + (u.name || u.email) + "' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega)."))) return; }
+    else if (!(await appConfirm("'" + (u.name || u.email) + "' — UNBLOCK karein?"))) return;
     sb("rpc/admin_set_user_blocked", { method: "POST", body: { p_target: u.id, p_blocked: blocking } })
       .then(function (res) {
         if (!res.ok) { setAdminUserMsg("Block update nahi hua — dobara try karein.", false); return; }
@@ -5355,9 +5375,8 @@
     adminUsers.forEach(function (x) { if (x.id === id) u = x; });
     if (!u || u.id === myId()) return; // khud ko block nahi kar sakte
     var blocking = !u.blocked;
-    if (!(await appConfirm(blocking
-      ? ("'" + (u.name || u.email) + "' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega).")
-      : ("'" + (u.name || u.email) + "' — UNBLOCK karein?")))) return;
+    if (blocking) { if (!(await appConfirmDouble("'" + (u.name || u.email) + "' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega)."))) return; }
+    else if (!(await appConfirm("'" + (u.name || u.email) + "' — UNBLOCK karein?"))) return;
     sb("rpc/admin_set_user_blocked", { method: "POST", body: { p_target: u.id, p_blocked: blocking } })
       .then(function (res) {
         if (!res.ok) { setAdminMsg("Block update nahi hua — dobara try karein.", false); return; }
@@ -6038,6 +6057,11 @@
   function askConfirm(title, text, okLabel, cb, cancelLabel) {
     appDialog(text, { mode: "confirm", title: title, okText: okLabel || "Confirm", cancelText: cancelLabel || "Cancel" }).then(function (v) { if (v && cb) cb(); });
   }
+  // v240: delete/destructive ke liye dohri confirmation (Boss order).
+  function askDoubleConfirm(title, text, okLabel, cb, cancelLabel) {
+    appConfirmDouble(text, { title: title, okText: okLabel || "Confirm", cancelText: cancelLabel || "Cancel" })
+      .then(function (v) { if (v && cb) cb(); });
+  }
   function openWaLink(url) {
     // window.open often does nothing in a PWA — clicking a real link is more reliable.
     var a = document.createElement("a");
@@ -6088,6 +6112,29 @@
     el.hidden = false;
     if (appToastTimer) clearTimeout(appToastTimer);
     appToastTimer = setTimeout(function () { el.hidden = true; }, 2600);
+  }
+  // v240: delete ke baad Undo toast — galti ho jaye to kuch seconds ke
+  // andar "Wapis lao" dabane se entry restore ho jati hai (Boss order).
+  function showUndoToast(msg, undoLabel, onUndo) {
+    var el = $("appToast");
+    if (!el) return;
+    el.textContent = "";
+    var span = document.createElement("span");
+    span.textContent = msg || "";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "app-toast-undo";
+    btn.textContent = undoLabel || tr("Wapis lao");
+    btn.addEventListener("click", function () {
+      if (appToastTimer) clearTimeout(appToastTimer);
+      el.hidden = true;
+      if (onUndo) onUndo();
+    });
+    el.appendChild(span);
+    el.appendChild(btn);
+    el.hidden = false;
+    if (appToastTimer) clearTimeout(appToastTimer);
+    appToastTimer = setTimeout(function () { el.hidden = true; }, 8000);
   }
   // v199: ghanti ab server se bhejti hai — POST /api/notify
   // {kind:"remind"} (service-role key se row insert + push). v198 ka
@@ -7636,7 +7683,7 @@
   }
   async function pinForgot() {
     if (guestMode) {
-      var okG = await appConfirm("Guest mode mein PIN bhool jane par hisaab wapas NAHI mil sakta. Reset karne se is device ka guest hisaab DELETE ho jayega. Pakka reset karein?", { title: "PIN bhool gaye?", okText: "Haan, reset karein", cancelText: "Wapas" });
+      var okG = await appConfirmDouble("Guest mode mein PIN bhool jane par hisaab wapas NAHI mil sakta. Reset karne se is device ka guest hisaab DELETE ho jayega. Pakka reset karein?", { title: "PIN bhool gaye?", okText: "Haan, reset karein", cancelText: "Wapas" });
       if (!okG) return;
       pinClear();
       try { window.localStorage.removeItem(GUEST_KEY); } catch (e) {}
@@ -9871,11 +9918,12 @@
   function bizDeleteProduct(id, btn) {
     var p = bizProductById(id); if (!p) return;
     if ((Number(p.stock) || 0) > 0) { bizSay(tr("Pehle stock 0 karein — Stock tab se adjust karein."), "bizPMsg"); bizShowTab("products"); return; }
-    if (bizDeleteArm !== id) { bizDeleteArm = id; if (btn) btn.textContent = tr("Pakka delete karein?"); bizSay(tr("Dobara dabayein to product delete ho jayega."), "bizPMsg"); setTimeout(function () { if (bizDeleteArm === id) { bizDeleteArm = null; renderBusiness(); } }, 4000); return; }
-    bizDeleteArm = null;
-    bizData.products = bizData.products.filter(function (q) { return q.id !== id; });
-    bizSave(); renderBusiness();
-    bizSay(tr("Product delete ho gaya."), "bizPMsg");
+    // v240: product delete par dohri confirmation (Boss order).
+    askDoubleConfirm(tr("Product delete karein?"), "'" + (p.name || "") + "' — " + tr("ye product delete ho jayega."), tr("Delete"), function () {
+      bizData.products = bizData.products.filter(function (q) { return q.id !== id; });
+      bizSave(); renderBusiness();
+      bizSay(tr("Product delete ho gaya."), "bizPMsg");
+    });
   }
   function bizSaveMove(e) {
     if (e) e.preventDefault();
@@ -10010,10 +10058,12 @@
   function bizSetupDeleteCategory(name) {
     var res = bizRemoveCategory(bizSettings().categories, bizData.products, name);
     if (!res.ok) { bizSay(tr("Category istemal mein hai — pehle products se hatayein."), "bizSetupCatMsg"); return; }
-    bizSettings().categories = res.cats;
-    bizSave();
-    bizRenderSetupCats(); bizRenderProducts();
-    bizSay(tr("Category delete ho gayi."), "bizSetupCatMsg");
+    askDoubleConfirm(tr("Category delete karein?"), "'" + name + "' — " + tr("ye category delete ho jayegi."), tr("Delete"), function () {
+      bizSettings().categories = res.cats;
+      bizSave();
+      bizRenderSetupCats(); bizRenderProducts();
+      bizSay(tr("Category delete ho gayi."), "bizSetupCatMsg");
+    });
   }
   function bizSetupSaveSettings() {
     var patch = {
@@ -10313,10 +10363,12 @@
     if (!isAdmin()) return;
     var res = bizRemoveCategory(bizSettings().categories, bizData.products, name);
     if (!res.ok) { bizSay(tr("Category istemal mein hai — pehle products se hatayein."), "bizAdminMsg"); return; }
-    bizSettings().categories = res.cats;
-    bizSave();
-    renderAdminBusiness(); renderBusiness();
-    bizSay(tr("Category delete ho gayi."), "bizAdminMsg");
+    askDoubleConfirm(tr("Category delete karein?"), "'" + name + "' — " + tr("ye category delete ho jayegi."), tr("Delete"), function () {
+      bizSettings().categories = res.cats;
+      bizSave();
+      renderAdminBusiness(); renderBusiness();
+      bizSay(tr("Category delete ho gayi."), "bizAdminMsg");
+    });
   }
   function bizAdminSaveSettings() {
     if (!isAdmin()) return;
@@ -10346,17 +10398,12 @@
   }
   function bizAdminReset() {
     if (!isAdmin()) return;
-    if (!bizResetArm) {
-      bizResetArm = true;
-      var btn = $("bizAdminResetBtn"); if (btn) btn.textContent = tr("Pakka reset karein?");
-      bizSay(tr("Dobara dabayein to business data reset ho jayega."), "bizAdminMsg");
-      setTimeout(function () { if (bizResetArm) { bizResetArm = false; renderAdminBusiness(); } }, 4000);
-      return;
-    }
-    bizResetArm = false;
-    try { window.localStorage.removeItem(bizStoreKey()); } catch (e) {}
-    bizLoad(); renderBusiness(); renderAdminBusiness(); renderDrawer();
-    bizSay(tr("Business data reset ho gaya."), "bizAdminMsg");
+    // v240: business data reset par dohri confirmation (Boss order).
+    askDoubleConfirm(tr("Business data reset karein?"), tr("Saara business data reset ho jayega."), tr("Reset business data"), function () {
+      try { window.localStorage.removeItem(bizStoreKey()); } catch (e) {}
+      bizLoad(); renderBusiness(); renderAdminBusiness(); renderDrawer();
+      bizSay(tr("Business data reset ho gaya."), "bizAdminMsg");
+    });
   }
 
   /* ---------- v115: Ghar ka kharcha (household) ---------- */
@@ -10569,6 +10616,13 @@
   "⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.": "⚠️ 80% of the budget is spent — be careful.",
   "Entry save ho gayi: ": "Entry saved: ",
   "Entry delete ho gayi.": "Entry deleted.",
+  "Entry delete karein?": "Delete this entry?",
+  "Pakka delete karein? Ye wapis nahi ayega.": "Delete for sure? This cannot be undone.",
+  "Haan, pakka delete karein": "Yes, delete for sure",
+  "Wapis lao": "Undo",
+  "Wapas": "Go back",
+  "Entry wapis aa gayi.": "Entry restored.",
+  "%1 delete hua record personal mein wapis aa gaya.": "%1 deleted record restored to your personal account.",
   "Mahine ka opening aur budget save ho gaya.": "Month opening and budget saved.",
   "Opening / budget 0 ya zyada likhein.": "Enter opening / budget as 0 or more.",
   "Raqam 0 se zyada likhein.": "Enter an amount greater than 0.",
@@ -11365,6 +11419,12 @@
   "Business data export ho gaya.": "Business data exported.",
   "Reset business data": "Reset business data",
   "Pakka reset karein?": "Reset for sure?",
+  "Product delete karein?": "Delete this product?",
+  "ye product delete ho jayega.": "this product will be deleted.",
+  "Category delete karein?": "Delete this category?",
+  "ye category delete ho jayegi.": "this category will be deleted.",
+  "Business data reset karein?": "Reset business data?",
+  "Saara business data reset ho jayega.": "All business data will be reset.",
   "Dobara dabayein to business data reset ho jayega.": "Tap again to reset the business data.",
   "Business data reset ho gaya.": "Business data reset.",
   "Charts — dukaan ki tasveer": "Charts — shop at a glance",
@@ -12778,8 +12838,33 @@
      "Aap ne diye" (doston ne kuch nahi diya tha). Pattern pakka na ho
      to group chhor do — galat raqam kabhi na daalo. */
   var PERSONAL_AUTOLINK_CUTOFF = "2026-12-21T07:18:00.000Z"; // 21 Dec 2026 12:18 PKT, v232 launch
+  // v240: personal entry delete + undo (pure, extraction-safe). Delete
+  // tombstone lagata hai; undo tombstone hata kar wahi entry wapis lata
+  // hai — duplicate kabhi nahi (id pehle se ho to kuch nahi hota).
+  function personalDeleteEntry(data, entryId) {
+    if (!data || !entryId || !Array.isArray(data.entries)) return null;
+    if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
+    var removed = null;
+    data.entries = data.entries.filter(function (e) {
+      if (e && e.id === entryId) { removed = e; return false; }
+      return true;
+    });
+    if (removed && data.deletedIds.indexOf(entryId) === -1) data.deletedIds.push(entryId);
+    if (data.deletedIds.length > 500) data.deletedIds = data.deletedIds.slice(data.deletedIds.length - 500);
+    return removed;
+  }
+  function personalUndoDelete(data, entry, nowIso) {
+    if (!data || !entry || !entry.id) return false;
+    if (!Array.isArray(data.entries)) data.entries = [];
+    if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
+    data.deletedIds = data.deletedIds.filter(function (id) { return id !== entry.id; });
+    if (data.entries.some(function (e) { return e && e.id === entry.id; })) return false;
+    var restored = Object.assign({}, entry, { updated_at: nowIso });
+    data.entries.push(restored);
+    return true;
+  }
   function personalBackfill(data, list, meId, nameOf, hiddenIds, nowIso, opts) {
-    var result = { added: 0, cleaned: 0 };
+    var result = { added: 0, cleaned: 0, restored: 0, changed: false };
     if (!data || !meId) return result;
     if (!Array.isArray(data.entries)) data.entries = [];
     if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
@@ -12843,6 +12928,25 @@
       return false;
     });
     if (data.deletedIds.length > 500) data.deletedIds = data.deletedIds.slice(data.deletedIds.length - 500);
+    // v240 RESTORE migration (Boss 21 Dec 19:39: Food 310 entry galti se
+    // delete ho gayi, "wapis Lao"): jo pakki Khana split-backfill entry
+    // maujood hai, usay "dekhi hui" mark kar do — taake aenda jaan-boojh
+    // kar delete ki gayi entry kabhi khud wapis na aye. Jo splitbf entry
+    // delete ho chuki hai aur mark nahi hai (yani v240 se pehle galti se
+    // delete hui), sirf wahi aik dafa restore hoti hai (neeche cluster
+    // par tombstone hata kar). Petrol (normal-record backfill, lnk-<txn>)
+    // aur manual entries ke tombstone kabhi nahi hatte.
+    if (!data.settings || typeof data.settings !== "object") data.settings = {};
+    if (!Array.isArray(data.settings.splitRestoreV240)) data.settings.splitRestoreV240 = [];
+    function markSplitSeen(entryId) {
+      if (data.settings.splitRestoreV240.indexOf(entryId) !== -1) return;
+      data.settings.splitRestoreV240.push(entryId);
+      data.settings.updated_at = nowIso;
+      result.changed = true;
+    }
+    data.entries.forEach(function (e) {
+      if (e && String(e.id || "").indexOf("lnk-splitbf-") === 0) markSplitSeen(e.id);
+    });
     // Backfill sirf toggle ON + allowed mode mein; cleanup upar ho chuka.
     if (!personalAutoLinkOn(data) || (opts && opts.backfill === false)) return result;
     var linked = {}, tomb = {};
@@ -12894,12 +12998,29 @@
         var total = splitPatternTotal(cluster);
         if (total > 0) {
           var ids = cluster.map(function (t) { return t.id; }).sort();
+          var entryId = "lnk-splitbf-" + ids[0];
+          var wasDeleted = data.deletedIds.indexOf(entryId) !== -1;
+          if (wasDeleted && data.settings.splitRestoreV240.indexOf(entryId) !== -1) {
+            // v240 ke baad jaan-boojh kar delete ki gayi thi — wapis nahi.
+            i = j;
+            continue;
+          }
+          if (wasDeleted) {
+            // v240 aik-dafa restore: galti se delete hua pakka Khana
+            // split record wapis lao (tombstone hatao + mark lagao taake
+            // dobara kabhi khud na aye).
+            data.deletedIds = data.deletedIds.filter(function (x) { return x !== entryId; });
+            delete tomb[entryId];
+            markSplitSeen(entryId);
+            result.restored++;
+          }
           var names = cluster.map(function (t) { return nameOf ? nameOf(t.receiver_id) : ""; }).filter(Boolean);
           var label = names.join(", ");
           if (first.note) label = (label ? label + " — " : "") + String(first.note).trim();
           applyLink({ linkedTxnId: "splitbf-" + ids[0], linkedTxnIds: ids, type: "expense",
             amount: total, category: personalLinkCategory("expense", first.category),
             note: label.slice(0, 120), date: String(first.txn_date || "").slice(0, 10), source: "split" });
+          markSplitSeen(entryId);
         }
         // pattern pakka nahi: group chhor do, galat raqam nahi daalni.
         i = j;
@@ -12927,10 +13048,11 @@
       // backfill entry ki cleanup har haal mein chalti hai.
       var res = personalBackfill(data, txns, me, profileName, hiddenTxnIds, new Date().toISOString(),
         { backfill: personalLinkAllowed() });
-      if ((res.added > 0 || res.cleaned > 0) && savePersonalStore(data)) {
+      if ((res.added > 0 || res.cleaned > 0 || res.changed) && savePersonalStore(data)) {
         renderPersonal();
-        if (res.cleaned > 0) setPersonalMsg(saveSuccessDetailText(tr("%1 galat auto entry personal se hata di gayi."), res.cleaned));
-        else setPersonalMsg(saveSuccessDetailText(tr("%1 purana record personal mein auto add ho gaya."), res.added));
+        if (res.restored > 0) setPersonalMsg(saveSuccessDetailText(tr("%1 delete hua record personal mein wapis aa gaya."), res.restored));
+        else if (res.cleaned > 0) setPersonalMsg(saveSuccessDetailText(tr("%1 galat auto entry personal se hata di gayi."), res.cleaned));
+        else if (res.added > 0) setPersonalMsg(saveSuccessDetailText(tr("%1 purana record personal mein auto add ho gaya."), res.added));
         syncPersonalFromCloud();
       }
       return res.added;
@@ -13856,7 +13978,7 @@
     if (!t) return;
     if (isTxnLocked(t)) { setTxnMsg(LOCK_MSG, false); return; } // settled history — handler-level guard
     if (t.payer_id !== myId() && t.receiver_id !== myId()) return; // sirf involved user apne liye hide kar sakta hai (admin bhi normal view mein aam user hai)
-    askConfirm("Record history se hatayein?", "Ye record sirf history se hide hoga. Aapka total balance aur dost ki list ka balance bilkul change nahi hoga. Doosre dost ko bhi koi fark nahi parega.", "History se hatayein", function () {
+    askDoubleConfirm("Record history se hatayein?", "Ye record sirf history se hide hoga. Aapka total balance aur dost ki list ka balance bilkul change nahi hoga. Doosre dost ko bhi koi fark nahi parega.", "History se hatayein", function () {
     if (guestMode) {
       // Guest history hide only: preserve the underlying transaction for balances.
       hiddenTxnIds[id] = true;
@@ -14393,7 +14515,7 @@
   $("personalSettingsBtn").addEventListener("click", savePersonalSettings);
   $("personalAutoLink").addEventListener("change", function () { // v232 toggle
     var data = loadPersonal();
-    data.settings = { autoLink: !!$("personalAutoLink").checked, updated_at: new Date().toISOString() };
+    data.settings = Object.assign({}, data.settings, { autoLink: !!$("personalAutoLink").checked, updated_at: new Date().toISOString() }); // v240: splitRestoreV240 mark mehfooz rahe
     savePersonalStore(data);
     setPersonalMsg($("personalAutoLink").checked ? "Doston ke hisaab se auto add/deduct ON ho gaya." : "Doston ke hisaab se auto add/deduct OFF ho gaya — purani linked entries rehti hain.");
     if ($("personalAutoLink").checked) { personalBackfillScanKey = ""; runPersonalBackfill(); } // v238: ON karte hi purane bhi auto
@@ -14412,13 +14534,27 @@
     var b = e.target && e.target.closest ? e.target.closest("[data-personal-del]") : null;
     if (!b) return;
     var delId = b.getAttribute("data-personal-del");
-    var data = loadPersonal();
-    data.entries = data.entries.filter(function (x) { return x.id !== delId; });
-    if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
-    if (delId && data.deletedIds.indexOf(delId) === -1) data.deletedIds.push(delId); // v227 tombstone: delete database par bhi sync ho, entry wapas na aye
-    if (data.deletedIds.length > 500) data.deletedIds = data.deletedIds.slice(data.deletedIds.length - 500);
-    savePersonalStore(data); renderPersonal(); setPersonalMsg(tr("Entry delete ho gayi."));
-    syncPersonalFromCloud(); // v227
+    var entry = null;
+    loadPersonal().entries.forEach(function (x) { if (x && x.id === delId) entry = x; });
+    if (!entry) return;
+    // v240 (Boss order): personal entry delete par DOHRI confirmation —
+    // pehle "Entry delete karein?", phir "Pakka delete? Wapis nahi ayega".
+    // Delete ke baad Undo toast bhi (galti ho to foran wapis).
+    var label = tr(entry.category || "Other") + " — " + fmtRs(entry.amount) + (entry.note ? " (" + entry.note + ")" : "");
+    askDoubleConfirm(tr("Entry delete karein?"), label, tr("Delete"), function () {
+      var data = loadPersonal();
+      var removed = personalDeleteEntry(data, delId);
+      if (!removed) return;
+      savePersonalStore(data); renderPersonal(); setPersonalMsg(tr("Entry delete ho gayi."));
+      syncPersonalFromCloud(); // v227 tombstone database par bhi sync
+      showUndoToast(tr("Entry delete ho gayi."), tr("Wapis lao"), function () {
+        var d2 = loadPersonal();
+        if (personalUndoDelete(d2, removed, new Date().toISOString())) {
+          savePersonalStore(d2); renderPersonal(); setPersonalMsg(tr("Entry wapis aa gayi."));
+          syncPersonalFromCloud();
+        }
+      });
+    });
   });
   $("drawerDukaanBtn").addEventListener("click", function () { toggleDukaanMode(); renderDrawer(); });
   // v174: Business module — drawer entry + tabs + forms + quick actions.
