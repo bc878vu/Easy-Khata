@@ -94,7 +94,7 @@ window.addEventListener("error", function (e) {
     </div>
     <!-- v139: version stamp — login screen par kaun sa version hai, yahi
          se pata chale (footer "Developed by Asad" mein version KABHI nahi). -->
-    <p id="authVersion" class="auth-version">v231</p>
+    <p id="authVersion" class="auth-version">v232</p>
   </div>
   <!-- Auth -->
   <section id="authBox" class="card auth accent" hidden>
@@ -1048,6 +1048,7 @@ window.addEventListener("error", function (e) {
           <label><span data-i18n="Is mahine ka budget (Rs)">Is mahine ka budget (Rs)</span><input id="personalBudget" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20000" autocomplete="off" data-lpignore="true"></label>
           <button id="personalSettingsBtn" class="btn btn-primary" type="button" data-i18n="Save">Save</button>
         </div>
+        <label class="personal-autolink"><input id="personalAutoLink" type="checkbox" checked><span><strong data-i18n="Doston ke hisaab se auto add/deduct">Doston ke hisaab se auto add/deduct</strong><small data-i18n="Dost ko diye to personal kharcha, dost se mile to personal aamdani — khud add ho jayega.">Dost ko diye to personal kharcha, dost se mile to personal aamdani — khud add ho jayega.</small></span></label>
         <p id="personalSync" class="personal-sync" role="status"></p>
         <p class="muted personal-note" data-i18n="Login ho to ye hisaab database mein save hota hai — sirf aap ka apna, dusra user nahi dekh sakta. Bina login phone par save hota hai.">Login ho to ye hisaab database mein save hota hai — sirf aap ka apna, dusra user nahi dekh sakta. Bina login phone par save hota hai.</p>
       </div>

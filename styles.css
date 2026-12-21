@@ -2562,3 +2562,11 @@ input,select,textarea,button{max-width:100%}
 .personal-filter-row input,.personal-filter-row select{min-width:0;min-height:42px;border-radius:12px;padding:8px 10px;font-size:.9rem}
 @media(max-width:420px){.personal-tab{font-size:.72rem}.personal-filter-row{grid-template-columns:1fr 1fr}.personal-filter-row input{grid-column:1/-1}}
 @media(max-width:340px){.personal-tabs{grid-template-columns:repeat(2,1fr)}}
+
+/* v232: personal auto-link toggle + badge */
+.personal-autolink{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;min-width:0}
+.personal-autolink input{flex:none;width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
+.personal-autolink span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.personal-autolink strong{font-size:.92rem;overflow-wrap:anywhere}
+.personal-autolink small{color:var(--muted);font-size:.8rem;line-height:1.35;overflow-wrap:anywhere}
+.personal-badge{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.68rem;font-weight:800;white-space:nowrap}

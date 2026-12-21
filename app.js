@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v231";
+  var APP_VERSION = "v232";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -3963,6 +3963,7 @@
     if (guestMode) {
       txns.unshift(Object.assign({ id: id, created_at: new Date().toISOString() }, body));
       saveGuestStore();
+      linkPersonalFromTxn(Object.assign({ id: id }, body)); // v232
       return Promise.resolve(1);
     }
     return sb("khata_transactions", { method: "POST", prefer: "return=representation", body: Object.assign({ id: id }, body) })
@@ -3971,15 +3972,16 @@
           var created = res.body && res.body[0];
           if (created) {
             txns.unshift(created);
+            linkPersonalFromTxn(created); // v232
             var other = rule.payer_id === myId() ? rule.receiver_id : rule.payer_id;
             if (other && other !== myId()) { triggerPush(other, myName() + " ne record add kiya", notifBodyFor(created, other), created.id, "record"); }
           }
           return 1;
         }
         if (res.status === 409) return 0;
-        if (isTransientResponse(res)) { offlineTxnInsert(Object.assign({ id: id }, body)); return 1; }
+        if (isTransientResponse(res)) { offlineTxnInsert(Object.assign({ id: id }, body)); linkPersonalFromTxn(Object.assign({ id: id }, body)); return 1; } // v232
         return 0;
-      }).catch(function () { offlineTxnInsert(Object.assign({ id: id }, body)); return 1; });
+      }).catch(function () { offlineTxnInsert(Object.assign({ id: id }, body)); linkPersonalFromTxn(Object.assign({ id: id }, body)); return 1; }); // v232
   }
   function runRecurringDue() {
     if (recurringDueRunning) return Promise.resolve(0);
@@ -4162,12 +4164,14 @@
       : "'" + (c.name || "") + "' ko contacts se remove karein?";
     askConfirm("Dost remove karein?", text, "Remove karein", function () {
       if (guestMode) {
+        var guestDelIds = txns.filter(function (t) { return t.payer_id === id || t.receiver_id === id; }).map(function (t) { return t.id; }); // v232
         // v24: guest contact — sirf local: us ke saare records + contact
         // delete, koi server call, koi outbox nahi. Settled history pehle
         // hi upar rok di gayi hai (hasLocked check).
         txns = txns.filter(function (t) { return !(t.payer_id === id || t.receiver_id === id); });
         myContacts = myContacts.filter(function (x) { return x.id !== c.id; });
         saveGuestStore();
+        guestDelIds.forEach(function (tid) { unlinkPersonalFromTxn(tid); }); // v232
         renderAll(); // v86: poora render — khata list + detail bhi taaza (stale rows na rahein)
         setPeopleMsg("Contact remove ho gaya.", true);
         return;
@@ -4186,7 +4190,7 @@
       var deleteTxnsOffline = function () {
         // v24.11: mere + is dost ke saare visible records (banane wala koi bhi ho) — sirf mere liye hide, delete nahi. Locked wale pehle hi rok diye gaye.
         var mine = visibleTxns().filter(function (t) { return (t.payer_id === id || t.receiver_id === id) && (t.payer_id === myId() || t.receiver_id === myId()); });
-        mine.forEach(function (t) { offlineTxnHide(t.id); });
+        mine.forEach(function (t) { offlineTxnHide(t.id); unlinkPersonalFromTxn(t.id); }); // v232
       };
       var deleteRow = function () {
         sb("khata_contacts?id=eq." + encodeURIComponent(c.id), { method: "DELETE" })
@@ -4214,6 +4218,7 @@
         hideIds.forEach(function (tid) { if (done.indexOf(tid) !== -1) hiddenTxnIds[tid] = true; });
         saveCache();
         renderAll();
+        hideIds.forEach(function (tid) { unlinkPersonalFromTxn(tid); }); // v232
         deleteRow();
       }).catch(function () {
         deleteTxnsOffline();
@@ -6270,6 +6275,7 @@
       // v24: guest settlement — sirf local; settled-lock yahan bhi lagta hai.
       txns.unshift(Object.assign({ created_at: new Date().toISOString() }, body));
       saveGuestStore();
+      linkPersonalFromTxn(body); // v232: settle cash personal mein bhi
       renderAll();
       setPeopleMsg(tr("Hisaab barabar ho gaya!"), true);
       confirmRecordSaved(tr("Hisaab barabar ho gaya!"), saveSuccessDetailText(tr("%1 se hisaab barabar — %2"), profileName(id), fmtRs(amount)));
@@ -6281,6 +6287,7 @@
     txns.unshift(Object.assign({ created_at: new Date().toISOString() }, body));
     saveCache();
     renderAll();
+    linkPersonalFromTxn(body); // v232
     setPeopleMsg(tr("Hisaab barabar ho gaya!"), true);
     confirmRecordSaved(tr("Hisaab barabar ho gaya!"), saveSuccessDetailText(tr("%1 se hisaab barabar — %2"), profileName(id), fmtRs(amount)));
     sb("khata_transactions", { method: "POST", prefer: "return=representation", body: body })
@@ -6296,6 +6303,7 @@
           }
           // v212: rollback — settlement record wapas lo (lock bhi khul jayega).
           txns = txns.filter(function (x) { return x.id !== body.id; });
+          unlinkPersonalFromTxn(body.id); // v232
           saveCache();
           renderAll();
           setPeopleMsg(tr("Hisaab barabar nahi ho saka") + saveErrDetail(res) + " — " + tr("dobara try karein."), false); return;
@@ -10538,6 +10546,10 @@
   "Shuru mein thay": "At month start",
   "Budget baqi": "Budget left",
   "Budget set nahi hai": "No budget set",
+  "Dost / Udhaar": "Friends / Loan",
+  "Doston ke hisaab se auto add/deduct": "Auto add/deduct from friends ledger",
+  "Dost ko diye to personal kharcha, dost se mile to personal aamdani — khud add ho jayega.": "Paid a friend = personal expense, received from a friend = personal income — added automatically.",
+  "Doston ke hisaab se auto": "Auto from friends ledger",
   "Safe / bacha hua": "Safe / saved",
   "Kahan kahan laga": "Where it went",
   "Is mahine koi personal entry nahi hai.": "No personal entries this month.",
@@ -11904,9 +11916,9 @@
      khata_personal_hisaab mein sync hota hai (RLS: sirf apni row);
      phone par local copy bhi rehti hai (offline + SQL se pehle).
      Guest ka hisaab sirf phone par. */
-  var PERSONAL_EXP_CATS = ["Khana", "Petrol", "Kiraya", "Bijli", "Shopping", "Transport", "Health", "Education", "Mobile", "Ghar", "Other"];
+  var PERSONAL_EXP_CATS = ["Khana", "Dost / Udhaar", "Petrol", "Kiraya", "Bijli", "Shopping", "Transport", "Health", "Education", "Mobile", "Ghar", "Other"];
   var PERSONAL_INC_CATS = ["Salary", "Business", "Udhaar wapas", "Other"];
-  var PERSONAL_CAT_ICONS = { "Khana": "🍽️", "Petrol": "⛽", "Kiraya": "🏠", "Bijli": "💡", "Shopping": "🛍️", "Transport": "🚌", "Health": "❤️", "Education": "📚", "Mobile": "📱", "Ghar": "🏡", "Salary": "💼", "Business": "🏪", "Udhaar wapas": "↩️", "Other": "•" };
+  var PERSONAL_CAT_ICONS = { "Khana": "🍽️", "Petrol": "⛽", "Kiraya": "🏠", "Bijli": "💡", "Shopping": "🛍️", "Transport": "🚌", "Health": "❤️", "Education": "📚", "Mobile": "📱", "Ghar": "🏡", "Salary": "💼", "Business": "🏪", "Udhaar wapas": "↩️", "Dost / Udhaar": "🤝", "Other": "•" };
   function personalCatIcon(c) { return PERSONAL_CAT_ICONS[c] || "•"; }
   // v228: Kharcha|Aamdani segmented toggle (dropdown ki jagah).
   function setPersonalType(type) {
@@ -11928,10 +11940,11 @@
       var d = raw ? JSON.parse(raw) : null;
       if (d && Array.isArray(d.entries) && d.months && typeof d.months === "object") {
         if (!Array.isArray(d.deletedIds)) d.deletedIds = [];
+        if (!d.settings || typeof d.settings !== "object") d.settings = {}; // v232 auto-link toggle
         return d;
       }
     } catch (e) {}
-    return { entries: [], months: {}, deletedIds: [] };
+    return { entries: [], months: {}, deletedIds: [], settings: {} };
   }
   function savePersonalStore(d) {
     try { window.localStorage.setItem(personalKey(), JSON.stringify(d)); return true; } catch (e) { return false; }
@@ -11946,7 +11959,8 @@
       return {
         entries: Array.isArray(d.entries) ? d.entries : [],
         months: d.months && typeof d.months === "object" ? d.months : {},
-        deletedIds: Array.isArray(d.deletedIds) ? d.deletedIds : []
+        deletedIds: Array.isArray(d.deletedIds) ? d.deletedIds : [],
+        settings: d.settings && typeof d.settings === "object" ? d.settings : {}
       };
     }
     var a = norm(local), b = norm(cloud);
@@ -11980,7 +11994,8 @@
       else if (!cb) months[k] = la;
       else months[k] = String(cb.updated_at || "") >= String(la.updated_at || "") ? cb : la;
     });
-    return { entries: entries, months: months, deletedIds: deletedIds };
+    var settings = String(b.settings.updated_at || "") >= String(a.settings.updated_at || "") ? b.settings : a.settings; // v232: auto-link toggle naya wala jeete
+    return { entries: entries, months: months, deletedIds: deletedIds, settings: settings };
   }
   var personalSyncState = ""; // "" | syncing | ok | pending | guest
   var personalSyncBusy = false, personalSyncAgain = false;
@@ -12090,6 +12105,7 @@
     if (oi && document.activeElement !== oi) oi.value = set.opening ? String(set.opening) : "";
     if (bi && document.activeElement !== bi) bi.value = set.budget ? String(set.budget) : "";
     var dt = $("personalDate"); if (dt && !dt.value) dt.value = todayLocal();
+    var al = $("personalAutoLink"); if (al) al.checked = personalAutoLinkOn(data); // v232
     fillPersonalCategories();
     function stat(icon, label, val, cls) {
       return '<div class="personal-stat"><span class="personal-stat-top"><span class="personal-stat-ico" aria-hidden="true">' + icon + '</span><span>' + esc(tr(label)) + '</span></span><strong class="' + (cls || "") + '">' + esc(fmtRs(val)) + '</strong></div>';
@@ -12154,7 +12170,7 @@
     else if (!list.length) html += '<p class="empty">' + esc(tr("Is filter se koi entry nahi mili.")) + '</p>';
     else html += list.map(function (e) {
       var inc = e.type === "income";
-      return '<div class="personal-row"><span class="personal-row-ico ' + (inc ? "is-inc" : "is-exp") + '" aria-hidden="true">' + personalCatIcon(e.category || "Other") + '</span><div class="personal-row-main"><div class="personal-row-title">' + esc(tr(e.category || "Other")) + (e.note ? ' <span class="personal-row-note">— ' + esc(e.note) + '</span>' : '') + '</div><div class="personal-row-sub">' + esc(fmtDate(e.date)) + '</div></div>' +
+      return '<div class="personal-row"><span class="personal-row-ico ' + (inc ? "is-inc" : "is-exp") + '" aria-hidden="true">' + personalCatIcon(e.category || "Other") + '</span><div class="personal-row-main"><div class="personal-row-title">' + esc(tr(e.category || "Other")) + (e.note ? ' <span class="personal-row-note">— ' + esc(e.note) + '</span>' : '') + '</div><div class="personal-row-sub">' + esc(fmtDate(e.date)) + (e.linkedTxnId ? ' <span class="personal-badge">🔗 ' + esc(tr("Doston ke hisaab se auto")) + '</span>' : '') + '</div></div>' +
         '<strong class="personal-row-amt ' + (inc ? "pos" : "neg") + '">' + (inc ? "+ " : "− ") + esc(fmtRs(e.amount)) + '</strong>' +
         '<button class="personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="Delete">🗑</button></div>';
     }).join("");
@@ -12190,6 +12206,145 @@
     renderPersonal();
     setPersonalMsg("Mahine ka opening aur budget save ho gaya.");
     syncPersonalFromCloud(); // v227
+  }
+
+  /* ---------- v232: Personal auto-link doston ke ledger se (Boss order) ----------
+     Cash asal mein jo jaib se gaya/aaya wahi personal mein: maine diye =
+     kharcha, mujhe mile = aamdani. Split mein sirf "Aap ne diye" wali
+     raqam (doston ke diye nahi). Sirf NAYE records (purane retro nahi —
+     edit sirf maujooda linked entry update karta hai). Entry id
+     deterministic "lnk-<txnId>" hai taake dobara save/sync par duplicate
+     kabhi na bane; delete par tombstone. Business workspace / Dukaan
+     mode ke records personal mein nahi jate. Admin-set, backup restore
+     aur guest-migration purane records hain — link nahi hote. */
+  function personalAutoLinkOn(data) { return !(data && data.settings && data.settings.autoLink === false); }
+  function personalLinkCategory(type, txnCategory) {
+    if (type === "income") return "Udhaar wapas";
+    var map = { "Khana": "Khana", "Kiraya": "Kiraya", "Bijli": "Bijli", "Petrol": "Petrol", "Shopping": "Shopping", "Transport": "Transport", "Health": "Health", "Education": "Education", "Other": "Other" };
+    return map[txnCategory] || "Dost / Udhaar";
+  }
+  function personalLinkForTxn(txn, meId, otherName) {
+    if (!txn || !txn.id || !meId) return null;
+    var amount = Math.round(Number(txn.amount) || 0);
+    if (amount <= 0) return null;
+    var type = null;
+    if (txn.payer_id === meId && txn.receiver_id !== meId) type = "expense";
+    else if (txn.receiver_id === meId && txn.payer_id !== meId) type = "income";
+    if (!type) return null;
+    var note = String(otherName || "").trim();
+    if (txn.note) note = (note ? note + " — " : "") + String(txn.note).trim();
+    return { linkedTxnId: txn.id, linkedTxnIds: [txn.id], type: type, amount: amount,
+      category: personalLinkCategory(type, txn.category), note: note.slice(0, 120),
+      date: String(txn.txn_date || "").slice(0, 10), source: "ledger" };
+  }
+  function personalApplyLinked(data, link, nowIso) {
+    if (!data || !link || !link.linkedTxnId || !(Number(link.amount) > 0)) return data;
+    if (!Array.isArray(data.entries)) data.entries = [];
+    if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
+    var entryId = "lnk-" + link.linkedTxnId;
+    if (data.deletedIds.indexOf(entryId) !== -1) return data; // tombstone: wapas na aye
+    var existing = null;
+    data.entries.forEach(function (e) { if (e && (e.id === entryId || e.linkedTxnId === link.linkedTxnId)) existing = e; });
+    var fields = { type: link.type, amount: Math.round(Number(link.amount)), category: link.category || "Other",
+      note: String(link.note || "").slice(0, 120), date: link.date, linkedTxnId: link.linkedTxnId,
+      linkedTxnIds: Array.isArray(link.linkedTxnIds) ? link.linkedTxnIds.slice() : [link.linkedTxnId],
+      source: link.source || "ledger", updated_at: nowIso };
+    if (existing) { Object.assign(existing, fields); }
+    else data.entries.push(Object.assign({ id: entryId, created_at: nowIso }, fields));
+    return data;
+  }
+  function personalUpdateLinked(data, link, nowIso) {
+    // Sirf maujooda linked entry update — purane (pre-v232) record ke edit
+    // par nayi entry retroactively nahi banti.
+    if (!data || !link || !Array.isArray(data.entries)) return data;
+    var existing = null;
+    data.entries.forEach(function (e) {
+      if (e && (e.linkedTxnId === link.linkedTxnId || (Array.isArray(e.linkedTxnIds) && e.linkedTxnIds.indexOf(link.linkedTxnId) !== -1))) existing = e;
+    });
+    if (!existing) return data;
+    if (existing.linkedTxnId !== link.linkedTxnId) {
+      // Split group ki entry: raqam "Aap ne diye" hai, aik net record ke
+      // edit se nahi badalti — sirf tareekh taaza karo.
+      if (link.date) existing.date = link.date;
+      existing.updated_at = nowIso;
+      return data;
+    }
+    return personalApplyLinked(data, link, nowIso);
+  }
+  function personalRemoveLinked(data, txnId, nowIso) {
+    if (!data || !txnId || !Array.isArray(data.entries)) return data;
+    if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
+    var keep = [];
+    data.entries.forEach(function (e) {
+      var ids = e && Array.isArray(e.linkedTxnIds) ? e.linkedTxnIds : [];
+      var hit = e && (e.linkedTxnId === txnId || ids.indexOf(txnId) !== -1);
+      if (!hit) { keep.push(e); return; }
+      if (e.linkedTxnId !== txnId && ids.length > 1) {
+        // Split ke baaki doston ke records abhi hain — entry rehne do.
+        e.linkedTxnIds = ids.filter(function (x) { return x !== txnId; });
+        e.updated_at = nowIso;
+        keep.push(e);
+        return;
+      }
+      if (e.id && data.deletedIds.indexOf(e.id) === -1) data.deletedIds.push(e.id); // tombstone
+    });
+    if (data.deletedIds.length > 500) data.deletedIds = data.deletedIds.slice(data.deletedIds.length - 500);
+    data.entries = keep;
+    return data;
+  }
+  function personalLinkAllowed() {
+    if (typeof dukaanMode !== "undefined" && dukaanMode) return false; // shop mode: customers ka hisaab personal nahi
+    if (guestMode) return true;
+    var active = (workspaces || []).filter(function (w) { return w.id === currentWorkspaceId; })[0];
+    return !(active && active.type === "business"); // business workspace exclude
+  }
+  function personalSaveAndSync(data) {
+    if (!savePersonalStore(data)) return false;
+    renderPersonal();
+    syncPersonalFromCloud();
+    return true;
+  }
+  function linkPersonalEntry(link) {
+    if (!link || !personalLinkAllowed()) return;
+    var data = loadPersonal();
+    if (!personalAutoLinkOn(data)) return; // toggle off: naye records link nahi
+    personalApplyLinked(data, link, new Date().toISOString());
+    personalSaveAndSync(data);
+  }
+  function linkPersonalFromTxn(txn) {
+    if (!txn) return;
+    var other = txn.payer_id === myId() ? txn.receiver_id : txn.payer_id;
+    linkPersonalEntry(personalLinkForTxn(txn, myId(), profileName(other)));
+  }
+  function updatePersonalFromTxn(txn) {
+    if (!txn) return;
+    var other = txn.payer_id === myId() ? txn.receiver_id : txn.payer_id;
+    var link = personalLinkForTxn(txn, myId(), profileName(other));
+    if (!link) return;
+    var data = loadPersonal();
+    var has = data.entries.some(function (e) { return e && (e.linkedTxnId === link.linkedTxnId || (Array.isArray(e.linkedTxnIds) && e.linkedTxnIds.indexOf(link.linkedTxnId) !== -1)); });
+    if (!has) return; // purana record: retro entry nahi, sync bhi nahi
+    personalUpdateLinked(data, link, new Date().toISOString());
+    personalSaveAndSync(data);
+  }
+  function unlinkPersonalFromTxn(txnId) {
+    if (!txnId) return;
+    var data = loadPersonal();
+    var has = data.entries.some(function (e) { return e && (e.linkedTxnId === txnId || (Array.isArray(e.linkedTxnIds) && e.linkedTxnIds.indexOf(txnId) !== -1)); });
+    if (!has) return;
+    personalRemoveLinked(data, txnId, new Date().toISOString());
+    personalSaveAndSync(data);
+  }
+  function linkPersonalSplit(myPaid, note, date, category, names, txnIds) {
+    var amount = Math.round(Number(myPaid) || 0);
+    if (amount <= 0) return null; // dost ne poora diya: jaib se kuch nahi gaya
+    var groupId = "split-" + newUuid();
+    var label = (names || []).filter(Boolean).join(", ");
+    if (note) label = (label ? label + " — " : "") + note;
+    linkPersonalEntry({ linkedTxnId: groupId, linkedTxnIds: (txnIds || []).slice(), type: "expense",
+      amount: amount, category: personalLinkCategory("expense", category),
+      note: label.slice(0, 120), date: date, source: "split" });
+    return groupId;
   }
 
   /* ---------- add / edit / delete ---------- */
@@ -12732,19 +12887,21 @@
     var calc = splitMealNets(moneyToMinor(amount), splitPaidMinors()); // v225: amount = aap ne diye
     if (calc.error) { setTxnMsg("Raqam 0 se zyada likhein.", false); return; }
     var totalMinor = calc.totalMinor;
-    var saved = 0;
+    var saved = 0, splitTxnIds = []; // v232
     ids.forEach(function (id, idx) {
       var net = calc.nets[idx].netMinor;
       if (!net) return; // hissa barabar — koi record nahi
       var amt = moneyFromMinor(Math.abs(net));
+      var splitRecId = newUuid(); splitTxnIds.push(splitRecId); // v232
       txns.unshift({
-        id: newUuid(), payer_id: net > 0 ? me : id, receiver_id: net > 0 ? id : me, amount: amt,
+        id: splitRecId, payer_id: net > 0 ? me : id, receiver_id: net > 0 ? id : me, amount: amt,
         note: note, txn_date: date, category: category || null, // v113
         created_by: me, created_at: new Date().toISOString()
       });
       saved++;
     });
     saveGuestStore();
+    linkPersonalSplit(amount, note, date, category, ids.map(function (x) { return profileName(x); }), splitTxnIds); // v232: sirf aap ne diye
     renderAll();
     resetTxnForm();
     if (!saved) {
@@ -12777,6 +12934,7 @@
     if (btn) btn.disabled = true;
     if (!jobs.length) {
       if (btn) btn.disabled = false;
+      linkPersonalSplit(amount, note, date, category, ids.map(function (x) { return profileName(x); }), []); // v232: hissa barabar par jaib se gaya
       resetTxnForm();
       setTxnMsg("Sab barabar — kisi par koi udhaar nahi bana.", true);
       confirmRecordSaved(tr("Record save ho gaya!"), tr("Sab ne apna hissa de diya — koi udhaar nahi bana."));
@@ -12787,6 +12945,7 @@
     // doston ko apna hissa sab POSTs + reload ke baad hi nazar aata tha.
     jobs.forEach(function (job) { txns.unshift(Object.assign({ created_at: new Date().toISOString() }, job.recBody)); });
     saveCache();
+    var splitLinkId = linkPersonalSplit(amount, note, date, category, ids.map(function (x) { return profileName(x); }), jobs.map(function (j) { return j.recBody.id; })); // v232
     renderAll();
     resetTxnForm();
     setTxnMsg(jobs.length + " records save ho gaye (barabar baant diye)!", true);
@@ -12795,6 +12954,7 @@
     var done = 0, failed = 0, i = 0, offlineSaved = false;
     function next() {
       if (i >= jobs.length) {
+        if (failed && failed >= jobs.length && splitLinkId) unlinkPersonalFromTxn(splitLinkId); // v232: saare fail = personal bhi wapas
         if (failed) setTxnMsg(done + " records save ho gaye, " + failed + " fail — dobara check karein.", false);
         else if (offlineSaved) setTxnMsg(jobs.length + " records phone mein save ho gaye. Internet aate hi update ho jayenge!", true);
         return;
@@ -12970,6 +13130,7 @@
           gt.category = body.category || null; gt.due_date = body.due_date || null; gt.photo = body.photo || null; // v113
         }
         saveGuestStore();
+        if (gt) updatePersonalFromTxn(gt); // v232
         renderAll();
         resetTxnForm();
         setTxnMsg("Record update ho gaya!", true);
@@ -12979,6 +13140,7 @@
       }
       txns.unshift(Object.assign({ id: recId, created_at: new Date().toISOString() }, body));
       saveGuestStore();
+      linkPersonalFromTxn(Object.assign({ id: recId }, body)); // v232
       renderAll();
       maybeCreateRecurringRule(body); // v87: repeat tick ho to rule bane
       clearRepeatBox();
@@ -13000,6 +13162,7 @@
       txns.forEach(function (x) { if (x.id === editId) gtEdit = x; });
       var oldBody = gtEdit ? { payer_id: gtEdit.payer_id, receiver_id: gtEdit.receiver_id, amount: gtEdit.amount, note: gtEdit.note, txn_date: gtEdit.txn_date, category: gtEdit.category, due_date: gtEdit.due_date, photo: gtEdit.photo } : null;
       if (gtEdit) applyTxnUpdateLocal(editId, body);
+      updatePersonalFromTxn(Object.assign({ id: editId }, body)); // v232
       resetTxnForm();
       setTxnMsg("Record update ho gaya!", true);
       confirmRecordSaved(tr("Record update ho gaya!"), saveDetail);
@@ -13008,7 +13171,7 @@
         .then(function (res) {
           if (!res.ok) {
             if(isTransientResponse(res)){markConnectionIssue();offlineTxnUpdate(editId,body);setTxnMsg("Server se rabta nahi ho saka" + saveErrDetail(res) + ". Tabdeeli phone mein save ho gayi; thodi der mein khud update ho jayegi.",true);return;}
-            if (gtEdit && oldBody) applyTxnUpdateLocal(editId, oldBody); // v212: rollback
+            if (gtEdit && oldBody) { applyTxnUpdateLocal(editId, oldBody); updatePersonalFromTxn(Object.assign({ id: editId }, oldBody)); } // v212 rollback + v232
             setTxnMsg("Tabdeeli save nahi hui" + saveErrDetail(res) + " — dobara try karein.", false); return;
           }
           if (!gtEdit) loadAll(); // v212: record local state mein tha hi nahi (doosre device se) — taaza data lao
@@ -13029,6 +13192,7 @@
     var optimistic = Object.assign({ id: recId, created_at: new Date().toISOString() }, body);
     txns.unshift(optimistic);
     saveCache();
+    linkPersonalFromTxn(optimistic); // v232
     renderAll();
     maybeCreateRecurringRule(body); // v87: repeat tick ho to rule bane
     clearRepeatBox();
@@ -13051,6 +13215,7 @@
           }
           // v212: rollback — optimistic record wapas lo, user ko batao.
           txns = txns.filter(function (x) { return x.id !== recId; });
+          unlinkPersonalFromTxn(recId); // v232
           saveCache();
           renderAll();
           setTxnMsg("Record save nahi hua" + saveErrDetail(res) + " — dobara try karein.", false); return;
@@ -13102,11 +13267,12 @@
       // Guest history hide only: preserve the underlying transaction for balances.
       hiddenTxnIds[id] = true;
       saveGuestStore();
+      unlinkPersonalFromTxn(id); // v232
       renderAll();
       setTxnMsg("Record delete ho gaya.", true);
       return;
     }
-    hideTxnOnline(id);
+    hideTxnOnline(id).then(function (ok) { if (ok) unlinkPersonalFromTxn(id); }); // v232
     });
   }
 
@@ -13629,6 +13795,13 @@
   }); // v228 segmented toggle
   $("personalAddBtn").addEventListener("click", addPersonalEntry);
   $("personalSettingsBtn").addEventListener("click", savePersonalSettings);
+  $("personalAutoLink").addEventListener("change", function () { // v232 toggle
+    var data = loadPersonal();
+    data.settings = { autoLink: !!$("personalAutoLink").checked, updated_at: new Date().toISOString() };
+    savePersonalStore(data);
+    setPersonalMsg($("personalAutoLink").checked ? "Doston ke hisaab se auto add/deduct ON ho gaya." : "Doston ke hisaab se auto add/deduct OFF ho gaya — purani linked entries rehti hain.");
+    syncPersonalFromCloud();
+  });
   $("personalPrevBtn").addEventListener("click", function () { personalMonth = personalShiftMonth(personalMonth, -1); renderPersonal(); });
   $("personalNextBtn").addEventListener("click", function () { personalMonth = personalShiftMonth(personalMonth, 1); renderPersonal(); });
   document.querySelectorAll("[data-personal-tab]").forEach(function (b) {
