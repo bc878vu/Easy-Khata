@@ -2575,3 +2575,59 @@ input,select,textarea,button{max-width:100%}
 .personal-autolink strong{font-size:.92rem;overflow-wrap:anywhere}
 .personal-autolink small{color:var(--muted);font-size:.8rem;line-height:1.35;overflow-wrap:anywhere}
 .personal-badge{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.68rem;font-weight:800;white-space:nowrap}
+
+/* v234: personal module full responsive + compact (Boss screenshot) —
+   tabs aik line equal height, budget labels aligned, cards/form compact. */
+#personalView{min-width:0;max-width:100%}
+.personal-month-row{margin:0 0 8px;padding:4px;border-radius:13px}
+.personal-month-row strong{font-size:.94rem;white-space:nowrap}
+.personal-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;margin:0 0 8px;border-radius:13px}
+.personal-tab{display:flex;align-items:center;justify-content:center;gap:4px;height:44px;min-height:44px;padding:4px 2px;font-size:.78rem;line-height:1;white-space:nowrap;overflow:hidden}
+.personal-tab>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.personal-tab>span[aria-hidden="true"]{flex:none;font-size:.85rem}
+#personalMsg:not(:empty){margin:0 0 8px;font-size:.85rem}
+.personal-hero{padding:12px 14px 11px;margin:0 0 8px;border-radius:16px}
+.personal-hero-amt{font-size:1.7rem}
+.personal-hero-eq{font-size:.76rem;line-height:1.4}
+.personal-hero-bar{margin:8px 0 5px}
+.personal-grid{gap:7px}
+.personal-stat{min-height:66px;padding:9px 10px;border-radius:14px}
+.personal-stat-top>span:last-child{font-size:.64rem;line-height:1.25}
+.personal-stat strong{font-size:1.05rem}
+.personal-sec{margin:12px 0 6px}
+.personal-cat-row{padding:5px 0;gap:7px}
+.personal-form{gap:8px;margin:10px 0 8px;padding:10px;border-radius:16px}
+.personal-form label{gap:4px;font-size:.78rem;line-height:1.3}
+.personal-form input,.personal-form select{min-height:42px;padding:8px 10px}
+.personal-form .btn{min-height:46px}
+.personal-form-budget label>span:first-child{display:flex;align-items:flex-end;min-height:2.6em}
+.personal-seg-btn{min-height:42px;font-size:.92rem}
+.personal-filter-row{gap:6px;margin:0 0 7px}
+.personal-filter-row input,.personal-filter-row select{min-height:42px}
+.personal-download-row{gap:6px}
+.personal-download-btn{min-height:42px;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px;padding-right:6px}
+.personal-download-note{margin:0 0 8px;font-size:.76rem}
+.personal-row{gap:8px;padding:8px 9px;margin-bottom:7px;border-radius:14px}
+.personal-row-ico{width:36px;height:36px;border-radius:11px}
+.personal-autolink{gap:9px;margin:8px 0;padding:10px;border-radius:14px}
+.personal-sync{margin:6px 0 2px}
+.personal-note{margin:4px 0}
+@media(max-width:420px){
+  .personal-tab{font-size:.7rem;gap:3px}
+  .personal-tab>span[aria-hidden="true"]{font-size:.78rem}
+  .personal-hero{padding:11px 12px 10px}
+  .personal-hero-amt{font-size:1.55rem}
+  .personal-stat{min-height:62px;padding:8px 9px}
+  .personal-stat strong{font-size:1rem}
+  .personal-stat-top>span:last-child{font-size:.6rem}
+  .personal-form{padding:9px;gap:7px}
+  .personal-month-row strong{font-size:.9rem}
+}
+@media(max-width:340px){
+  .personal-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .personal-tab{font-size:.64rem;gap:0}
+  .personal-tab>span[aria-hidden="true"]{display:none}
+  .personal-form-budget label>span:first-child{min-height:0}
+  .personal-download-btn{font-size:.8rem}
+  .personal-row-amt{font-size:.92rem}
+}

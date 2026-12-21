@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v233";
+  var APP_VERSION = "v234";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -8876,7 +8876,7 @@
     var btn = $("dukaanToggleBtn"); if (btn) { btn.textContent = tr(dukaanMode ? "\uD83C\uDFEA Dukaan mode: On" : "\uD83C\uDFEA Dukaan mode: Off"); btn.classList.toggle("is-on", dukaanMode); } // v122: tr() — warna English mode mein bhi Urdu text rehta tha
     // v154: drawer Dukaan row ki value bhi sync.
     var dv = $("drawerDukaanValue"); if (dv) dv.textContent = dukaanMode ? tr("On") : tr("Off");
-    var lbl = $("peopleSectionLabel"); if (lbl) lbl.textContent = peopleLabelText(); // v118: language ke hisaab se
+    var lbl = $("peopleSectionLabel"); if (lbl) lbl.textContent = peopleLabelText();
     var search = $("peopleSearch"); if (search) search.placeholder = tr(dukaanMode ? "Customer dhoondhein…" : "Dost dhoondhein…"); // v122: tr() + chhota placeholder (360px par kat-ta tha)
   }
   function toggleDukaanMode() {
@@ -10560,6 +10560,20 @@
   "Entries (filter ke sath)": "Entries (with filters)",
   "Koi entry nahi hai.": "No entries.",
   "Personal report download ho gaya.": "Personal report downloaded.",
+  "Entry": "Entry",
+  "e.g. Ghar ka rashan": "e.g. Groceries for home",
+  "⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.": "⚠️ 80% of the budget is spent — be careful.",
+  "Entry save ho gayi: ": "Entry saved: ",
+  "Entry delete ho gayi.": "Entry deleted.",
+  "Mahine ka opening aur budget save ho gaya.": "Month opening and budget saved.",
+  "Opening / budget 0 ya zyada likhein.": "Enter opening / budget as 0 or more.",
+  "Raqam 0 se zyada likhein.": "Enter an amount greater than 0.",
+  "Raqam zyada se zyada Rs 10,000,000 ho sakti hai.": "Amount can be at most Rs 10,000,000.",
+  "Sahi tareekh likhein.": "Enter a correct date.",
+  "Save nahi ho saka — phone storage full ho sakti hai.": "Could not save — phone storage may be full.",
+  "PDF nahi ban saka — dobara try karein.": "Could not make the PDF — please try again.",
+  "PDF tayyar nahi ho saki. Internet check karke dobara try karein.": "PDF could not be prepared. Check your internet and try again.",
+  "Excel nahi ban saka — dobara try karein.": "Could not make the Excel file — please try again.",
   "Pichhla mahina": "Previous month", "Agla mahina": "Next month",
   "Entry add karein": "Add entry",
   "Salary": "Salary", "Business": "Business", "Udhaar wapas": "Loan returned", "Mobile": "Mobile", "Ghar": "Home",
@@ -11491,6 +11505,11 @@
     document.querySelectorAll("[data-i18n-title]").forEach(function (el) { el.setAttribute("title", tr(el.getAttribute("data-i18n-title"))); });
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", tr(el.getAttribute("data-i18n-aria"))); });
     var lbl = $("peopleSectionLabel"); if (lbl) lbl.textContent = peopleLabelText();
+    // v234: personal module dynamic hai (hero/sync/history JS se banta hai) —
+    // zaban badle to dobara render karo, warna English mode mein Roman Urdu
+    // hero/sync aur Urdu mode mein English toast mix ho jata tha. Purana
+    // toast bhi saaf karo taake purani zaban ka message na rahe.
+    try { var pm234 = $("personalMsg"); if (pm234) pm234.textContent = ""; var pv234 = $("personalView"); if (pv234 && !pv234.hidden && typeof renderPersonal === "function") renderPersonal(); } catch (e) {} // v118: language ke hisaab se
     renderAcctLang(); // v123: Account Language row ki value update karein (header button hata diya gaya)
     renderOffline(); // v136: badge ka text wapas sahi state par lao (data-i18n ne "Offline" likh diya hota hai)
     if (typeof lastMapPinCount === "number" && lastMapPinCount >= 0) renderMapCount(lastMapPinCount); // v142: map count bhi nayi zaban mein
@@ -12121,7 +12140,7 @@
       ? '<div class="personal-hero-bar"><i style="width:' + Math.min(sum.budgetPct, 100) + '%" class="' + (sum.expense >= sum.budget ? "over" : sum.budgetPct >= 80 ? "warn" : "") + '"></i></div>' +
         '<div class="personal-hero-sub"><span>' + esc(tr("Budget baqi")) + ': <strong>' + esc(fmtRs(sum.budgetLeft)) + '</strong></span><span>' + sum.budgetPct + '%</span></div>' +
         (sum.expense >= sum.budget ? '<p class="personal-hero-alert">' + tr("⚠️ Budget se zyada kharch ho gaya!") + '</p>'
-          : sum.budgetPct >= 80 ? '<p class="personal-hero-alert">⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.</p>' : '')
+          : sum.budgetPct >= 80 ? '<p class="personal-hero-alert">' + tr("⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.") + '</p>' : '')
       : '<div class="personal-hero-sub"><span>' + esc(tr("Budget set nahi hai")) + '</span></div>';
     var html = '<div class="personal-hero' + (sum.safe < 0 ? " is-neg" : "") + '">' +
       '<span class="personal-hero-label">🛡️ ' + esc(tr("Safe / bacha hua")) + '</span>' +
@@ -12179,7 +12198,7 @@
       var inc = e.type === "income";
       return '<div class="personal-row"><span class="personal-row-ico ' + (inc ? "is-inc" : "is-exp") + '" aria-hidden="true">' + personalCatIcon(e.category || "Other") + '</span><div class="personal-row-main"><div class="personal-row-title">' + esc(tr(e.category || "Other")) + (e.note ? ' <span class="personal-row-note">— ' + esc(e.note) + '</span>' : '') + '</div><div class="personal-row-sub">' + esc(fmtDate(e.date)) + (e.linkedTxnId ? ' <span class="personal-badge">🔗 ' + esc(tr("Doston ke hisaab se auto")) + '</span>' : '') + '</div></div>' +
         '<strong class="personal-row-amt ' + (inc ? "pos" : "neg") + '">' + (inc ? "+ " : "− ") + esc(fmtRs(e.amount)) + '</strong>' +
-        '<button class="personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="Delete">🗑</button></div>';
+        '<button class="personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="' + esc(tr("Delete")) + '">🗑</button></div>';
     }).join("");
     body.innerHTML = html;
     renderPersonalSyncStatus();
@@ -12190,28 +12209,28 @@
     var category = $("personalCategory").value || "Other";
     var note = ($("personalNote").value || "").trim().slice(0, 120);
     var date = $("personalDate").value || todayLocal();
-    if (!amount || amount <= 0) { setPersonalMsg("Raqam 0 se zyada likhein."); return; }
-    if (amount > 10000000) { setPersonalMsg("Raqam zyada se zyada Rs 10,000,000 ho sakti hai."); return; }
-    if (!parseISODate(date)) { setPersonalMsg("Sahi tareekh likhein."); return; }
+    if (!amount || amount <= 0) { setPersonalMsg(tr("Raqam 0 se zyada likhein.")); return; }
+    if (amount > 10000000) { setPersonalMsg(tr("Raqam zyada se zyada Rs 10,000,000 ho sakti hai.")); return; }
+    if (!parseISODate(date)) { setPersonalMsg(tr("Sahi tareekh likhein.")); return; }
     var data = loadPersonal();
     var nowIso = new Date().toISOString();
     data.entries.push({ id: newUuid(), type: type, amount: amount, category: category, note: note, date: date, created_at: nowIso, updated_at: nowIso });
-    if (!savePersonalStore(data)) { setPersonalMsg("Save nahi ho saka — phone storage full ho sakti hai."); return; }
+    if (!savePersonalStore(data)) { setPersonalMsg(tr("Save nahi ho saka — phone storage full ho sakti hai.")); return; }
     personalMonth = date.slice(0, 7);
     $("personalAmount").value = ""; $("personalNote").value = "";
     renderPersonal();
-    setPersonalMsg("Entry save ho gayi: " + (type === "income" ? "+ " : "− ") + fmtRs(amount) + " (" + category + ")");
+    setPersonalMsg(tr("Entry save ho gayi: ") + (type === "income" ? "+ " : "− ") + fmtRs(amount) + " (" + tr(category) + ")");
     syncPersonalFromCloud(); // v227: database mein bhi save
   }
   function savePersonalSettings() {
     var opening = roundRs(parseFloat($("personalOpening").value) || 0);
     var budget = roundRs(parseFloat($("personalBudget").value) || 0);
-    if (opening < 0 || budget < 0) { setPersonalMsg("Opening / budget 0 ya zyada likhein."); return; }
+    if (opening < 0 || budget < 0) { setPersonalMsg(tr("Opening / budget 0 ya zyada likhein.")); return; }
     var data = loadPersonal();
     data.months[personalMonth] = { opening: opening, budget: budget, updated_at: new Date().toISOString() };
-    if (!savePersonalStore(data)) { setPersonalMsg("Save nahi ho saka — phone storage full ho sakti hai."); return; }
+    if (!savePersonalStore(data)) { setPersonalMsg(tr("Save nahi ho saka — phone storage full ho sakti hai.")); return; }
     renderPersonal();
-    setPersonalMsg("Mahine ka opening aur budget save ho gaya.");
+    setPersonalMsg(tr("Mahine ka opening aur budget save ho gaya."));
     syncPersonalFromCloud(); // v227
   }
 
@@ -12277,7 +12296,7 @@
   }
   async function downloadPersonalPdf() {
     var PdfCtor = await ensureReportLib("jspdf");
-    if (!PdfCtor) { setPersonalMsg("PDF tayyar nahi ho saki. Internet check karke dobara try karein."); return; }
+    if (!PdfCtor) { setPersonalMsg(tr("PDF tayyar nahi ho saki. Internet check karke dobara try karein.")); return; }
     try {
       var r = currentPersonalReport(), s = r.summary;
       var doc = new PdfCtor({ unit: "pt", format: "a4" });
@@ -12348,9 +12367,9 @@
         kv("Total", r.filteredNet, true, r.filteredNet < 0 ? [220, 38, 38] : [0, 105, 92]);
       }
       downloadBlob(doc.output("blob"), personalReportFileBase(r.monthKey) + ".pdf");
-      setPersonalMsg(tr("Personal report download ho gaya.") + " (" + r.count + ")");
+      setPersonalMsg(tr("Personal report download ho gaya."));
     } catch (e) {
-      setPersonalMsg("PDF nahi ban saka — dobara try karein.");
+      setPersonalMsg(tr("PDF nahi ban saka — dobara try karein."));
     }
   }
   async function downloadPersonalXlsx() {
@@ -12377,7 +12396,7 @@
     if (!X) { // Excel lib na mile to CSV (Excel mein khul jata hai)
       var csv = aoa.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
       downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), personalReportFileBase(r.monthKey) + ".csv");
-      setPersonalMsg(tr("Personal report download ho gaya.") + " (CSV, " + r.count + ")");
+      setPersonalMsg(tr("Personal report download ho gaya.") + " (CSV)");
       return;
     }
     try {
@@ -12387,9 +12406,9 @@
       ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } }];
       var bytes = X.write(wb, { bookType: "xlsx", type: "array", cellStyles: true });
       downloadBlob(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), personalReportFileBase(r.monthKey) + ".xlsx");
-      setPersonalMsg(tr("Personal report download ho gaya.") + " (" + r.count + ")");
+      setPersonalMsg(tr("Personal report download ho gaya."));
     } catch (e) {
-      setPersonalMsg("Excel nahi ban saka — dobara try karein.");
+      setPersonalMsg(tr("Excel nahi ban saka — dobara try karein."));
     }
   }
 
@@ -14007,7 +14026,7 @@
     if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
     if (delId && data.deletedIds.indexOf(delId) === -1) data.deletedIds.push(delId); // v227 tombstone: delete database par bhi sync ho, entry wapas na aye
     if (data.deletedIds.length > 500) data.deletedIds = data.deletedIds.slice(data.deletedIds.length - 500);
-    savePersonalStore(data); renderPersonal(); setPersonalMsg("Entry delete ho gayi.");
+    savePersonalStore(data); renderPersonal(); setPersonalMsg(tr("Entry delete ho gayi."));
     syncPersonalFromCloud(); // v227
   });
   $("drawerDukaanBtn").addEventListener("click", function () { toggleDukaanMode(); renderDrawer(); });

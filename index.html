@@ -94,7 +94,7 @@ window.addEventListener("error", function (e) {
     </div>
     <!-- v139: version stamp — login screen par kaun sa version hai, yahi
          se pata chale (footer "Developed by Asad" mein version KABHI nahi). -->
-    <p id="authVersion" class="auth-version">v233</p>
+    <p id="authVersion" class="auth-version">v234</p>
   </div>
   <!-- Auth -->
   <section id="authBox" class="card auth accent" hidden>
@@ -1010,7 +1010,7 @@ window.addEventListener("error", function (e) {
       <div class="personal-month-row"><button id="personalPrevBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Pichhla mahina" data-i18n-aria="Pichhla mahina">‹</button><strong id="personalMonthLabel"></strong><button id="personalNextBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Agla mahina" data-i18n-aria="Agla mahina">›</button></div>
       <div class="personal-tabs" role="tablist" aria-label="Mera Personal Hisaab">
         <button id="personalTabDashBtn" type="button" class="personal-tab is-active" data-personal-tab="dash" role="tab" aria-selected="true"><span aria-hidden="true">📊</span> <span data-i18n="Dashboard">Dashboard</span></button>
-        <button id="personalTabAddBtn" type="button" class="personal-tab" data-personal-tab="add" role="tab" aria-selected="false"><span aria-hidden="true">＋</span> <span data-i18n="Entry add karein">Entry add karein</span></button>
+        <button id="personalTabAddBtn" type="button" class="personal-tab" data-personal-tab="add" role="tab" aria-selected="false"><span aria-hidden="true">＋</span> <span data-i18n="Entry">Entry</span></button>
         <button id="personalTabHistoryBtn" type="button" class="personal-tab" data-personal-tab="history" role="tab" aria-selected="false"><span aria-hidden="true">🕐</span> <span data-i18n="History">History</span></button>
         <button id="personalTabBudgetBtn" type="button" class="personal-tab" data-personal-tab="budget" role="tab" aria-selected="false"><span aria-hidden="true">💰</span> <span data-i18n="Budget">Budget</span></button>
       </div>
@@ -1029,7 +1029,7 @@ window.addEventListener("error", function (e) {
           <label class="personal-wide personal-amount-label"><span data-i18n="Raqam (Rs)">Raqam (Rs)</span><span class="personal-amount-wrap"><span class="personal-rs" aria-hidden="true">Rs</span><input id="personalAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="500" autocomplete="off" data-lpignore="true"></span></label>
           <label><span data-i18n="Category">Category</span><select id="personalCategory"></select></label>
           <label><span data-i18n="Tareekh">Tareekh</span><input id="personalDate" type="date"></label>
-          <label class="personal-wide"><span data-i18n="Kahan laga (note)">Kahan laga (note)</span><input id="personalNote" type="text" maxlength="120" placeholder="e.g. Ghar ka rashan" autocomplete="off" data-lpignore="true"></label>
+          <label class="personal-wide"><span data-i18n="Kahan laga (note)">Kahan laga (note)</span><input id="personalNote" type="text" maxlength="120" placeholder="e.g. Ghar ka rashan" data-i18n-ph="e.g. Ghar ka rashan" autocomplete="off" data-lpignore="true"></label>
           <button id="personalAddBtn" class="btn btn-primary personal-add-btn" type="button" data-i18n="Entry add karein">＋ Entry add karein</button>
         </div>
       </div>
@@ -1048,7 +1048,7 @@ window.addEventListener("error", function (e) {
       </div>
       <div id="personalTabBudget" class="personal-pane" hidden>
         <div id="personalBudgetBody"></div>
-        <div class="personal-form">
+        <div class="personal-form personal-form-budget">
           <label><span data-i18n="Mahine ke shuru mein mere paas (Rs)">Mahine ke shuru mein mere paas (Rs)</span><input id="personalOpening" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 5000" autocomplete="off" data-lpignore="true"></label>
           <label><span data-i18n="Is mahine ka budget (Rs)">Is mahine ka budget (Rs)</span><input id="personalBudget" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20000" autocomplete="off" data-lpignore="true"></label>
           <button id="personalSettingsBtn" class="btn btn-primary" type="button" data-i18n="Save">Save</button>
