@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v238";
+  var APP_VERSION = "v239";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10553,6 +10553,7 @@
   "Dost ko diye to personal kharcha, dost se mile to personal aamdani — khud add ho jayega.": "Paid a friend = personal expense, received from a friend = personal income — added automatically.",
   "Doston ke hisaab se auto": "Auto from friends ledger",
   "%1 purana record personal mein auto add ho gaya.": "%1 old record(s) auto-added to your personal account.",
+  "%1 galat auto entry personal se hata di gayi.": "%1 incorrect auto entry removed from your personal account.",
   "Safe / bacha hua": "Safe / saved",
   "Kahan kahan laga": "Where it went",
   "Is mahine koi personal entry nahi hai.": "No personal entries this month.",
@@ -12742,27 +12743,108 @@
     return groupId;
   }
 
-  /* ---------- v238: purane unlinked records ka AUTO backfill ----------
+  /* ---------- v238/v239: purane unlinked SPLIT records ka AUTO backfill ----------
      Boss order: "Auto kro manual ku" — v232 autolink launch (21 Dec 2026
-     ~12:18 PKT) ke baad bane records jo business-workspace exclusion ki
-     wajah se link nahi hue thay (misal 310 khana, 3 dost), app khulne /
-     personal module khulne par khud personal mein aa jayein. Cutoff se
-     pehle ke records kabhi nahi (balance na bigde). Deterministic id +
-     linkedTxnIds check + tombstone = duplicate/resurrect kabhi nahi.
+     ~12:18 PKT) ke baad bane split records jo business-workspace
+     exclusion ki wajah se link nahi hue thay (misal 310 khana, 3 dost),
+     app khulne / personal module khulne par khud personal mein aa
+     jayein. Cutoff se pehle ke records kabhi nahi (balance na bigde).
+     Deterministic id + linkedTxnIds check + tombstone = duplicate /
+     resurrect kabhi nahi.
+     v239 SAKHT RULE (Boss 21 Dec 19:34: Petrol 300 galat kat gaya):
+     NORMAL ledger records ka backfill BAND hai. v238 har normal record
+     (created_at cutoff ke baad + payer=me) ko asal cash-out samajh kar
+     personal expense bana deta tha — lekin ledger record sirf hisaab
+     bhi ho sakta hai (purani entry aaj likhi, dost ne entry ki, cash
+     asal mein Boss ne diya hi nahi), is liye Petrol 300 galat kata.
+     Ab backfill sirf pakke split pattern par hota hai jahan Boss payer
+     hai aur "Aap ne diye" raqam nets se pakki reconstruct hoti hai.
+     Galat entry se behtar hai entry miss ho jaye. Naye records ka LIVE
+     autolink (v237) waisa hi hai — wo record banate waqt hota hai,
+     wahan cash ka matlab saaf hai.
+     v239 CLEANUP: v238 ne jo normal-record backfill entries bana di
+     theen, wo auto delete + tombstone hoti hain. Pehchan: source
+     "ledger", id "lnk-<txnId>" (splitbf nahi), linked txn maujood,
+     txn cutoff ke baad bana, aur entry txn se 2 minute se zyada baad
+     bani (live autolink record ke sath hi, seconds mein banta hai —
+     itni dair baad bani entry sirf backfill ho sakti hai). Manual
+     entries (linkedTxnId nahi) aur split entries kabhi nahi hatein.
      Split records mein myPaid metadata stored nahi hota, is liye split
      group nets se reconstruct hota hai — sirf pakka pattern par:
      aik hi note/category/date, 30 second ke andar bane, sab payer=me,
-     amounts barabar hisse wale (pehle sab barabar s, aakhri s..s+n —
-     remainder aakhri dost ke hisse mein jata hai, splitMealNets rule).
-     Tab kull = s*(n+1) + (aakhri - s) = "Aap ne diye" (doston ne kuch
-     nahi diya tha). Pattern pakka na ho to group chhor do — galat
-     raqam kabhi na daalo. */
+     sab created_by=me, amounts barabar hisse wale (pehle sab barabar
+     s, aakhri s..s+n — remainder aakhri dost ke hisse mein jata hai,
+     splitMealNets rule). Tab kull = s*(n+1) + (aakhri - s) =
+     "Aap ne diye" (doston ne kuch nahi diya tha). Pattern pakka na ho
+     to group chhor do — galat raqam kabhi na daalo. */
   var PERSONAL_AUTOLINK_CUTOFF = "2026-12-21T07:18:00.000Z"; // 21 Dec 2026 12:18 PKT, v232 launch
-  function personalBackfill(data, list, meId, nameOf, hiddenIds, nowIso) {
-    if (!data || !meId || !personalAutoLinkOn(data)) return 0;
+  function personalBackfill(data, list, meId, nameOf, hiddenIds, nowIso, opts) {
+    var result = { added: 0, cleaned: 0 };
+    if (!data || !meId) return result;
     if (!Array.isArray(data.entries)) data.entries = [];
     if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
     var cutoffMs = Date.parse(PERSONAL_AUTOLINK_CUTOFF);
+    var txnById = {};
+    (list || []).forEach(function (t) { if (t && t.id) txnById[t.id] = t; });
+    // Pakka split pattern: sab payer+created_by=me, aik note/category/
+    // date, 30s span, barabar hisse (aakhri par remainder). Kull raqam
+    // wapas karo, pattern pakka na ho to 0.
+    function splitPatternTotal(cluster) {
+      if (!cluster || cluster.length < 2) return 0;
+      var first = cluster[0], receivers = {};
+      for (var k = 0; k < cluster.length; k++) {
+        var t = cluster[k];
+        if (!t || t.payer_id !== meId || t.receiver_id === meId || t.created_by !== meId) return 0;
+        if (receivers[t.receiver_id]) return 0;
+        receivers[t.receiver_id] = true;
+        if (String(t.txn_date || "") !== String(first.txn_date || "") ||
+            String(t.category || "") !== String(first.category || "") ||
+            String(t.note || "") !== String(first.note || "")) return 0;
+        var span = Date.parse(String(t.created_at || "")) - Date.parse(String(first.created_at || ""));
+        if (!isFinite(span) || Math.abs(span) > 30000) return 0;
+        if (Date.parse(String(t.created_at || "")) < cutoffMs) return 0;
+      }
+      var amounts = cluster.map(function (t) { return Math.round(Number(t.amount) || 0); })
+        .sort(function (a, b) { return a - b; });
+      var n = cluster.length, s0 = amounts[0], last = amounts[n - 1];
+      if (!(s0 > 0) || !amounts.slice(0, n - 1).every(function (a) { return a === s0; }) ||
+          last < s0 || last > s0 + n) return 0;
+      return s0 * (n + 1) + (last - s0); // 310 = 103*3 + 1
+    }
+    // v239 cleanup: v238 ki galat normal-record backfill entries hatao.
+    // Toggle off / shop mode mein bhi cleanup chale — galat kata paisa
+    // har haal mein wapas hona chahiye.
+    data.entries = data.entries.filter(function (e) {
+      // v239: split-backfill entry bhi dobara validate karo — sakht rule
+      // (sirf Khana split, pakka pattern, raqam match) par poora na
+      // utre to delete + tombstone. Food 310 wali rehti hai.
+      if (e && String(e.id || "").indexOf("lnk-splitbf-") === 0) {
+        var ids = Array.isArray(e.linkedTxnIds) ? e.linkedTxnIds : [];
+        var cluster = ids.map(function (id) { return txnById[id]; });
+        if (cluster.some(function (t) { return !t; })) return true; // txn is workspace mein nahi
+        var total = splitPatternTotal(cluster);
+        if (total > 0 && total === Math.round(Number(e.amount) || 0) &&
+            String(cluster[0].category || "") === "Khana" &&
+            String(e.date || "") === String(cluster[0].txn_date || "").slice(0, 10)) return true;
+        if (data.deletedIds.indexOf(e.id) === -1) data.deletedIds.push(e.id);
+        result.cleaned++;
+        return false;
+      }
+      if (!e || e.source !== "ledger" || !e.linkedTxnId) return true;
+      if (String(e.id || "") !== "lnk-" + e.linkedTxnId) return true; // splitbf/manual mehfooz
+      var t = txnById[e.linkedTxnId];
+      if (!t) return true; // txn is workspace mein nahi: faisla nahi kar sakte
+      var txnMs = Date.parse(String(t.created_at || ""));
+      var entryMs = Date.parse(String(e.created_at || ""));
+      if (!isFinite(txnMs) || !isFinite(entryMs) || txnMs < cutoffMs) return true;
+      if (entryMs - txnMs <= 120000) return true; // live autolink: record ke sath bani thi
+      if (data.deletedIds.indexOf(e.id) === -1) data.deletedIds.push(e.id); // tombstone: sync se wapas na aye
+      result.cleaned++;
+      return false;
+    });
+    if (data.deletedIds.length > 500) data.deletedIds = data.deletedIds.slice(data.deletedIds.length - 500);
+    // Backfill sirf toggle ON + allowed mode mein; cleanup upar ho chuka.
+    if (!personalAutoLinkOn(data) || (opts && opts.backfill === false)) return result;
     var linked = {}, tomb = {};
     data.entries.forEach(function (e) {
       if (!e) return;
@@ -12776,8 +12858,9 @@
       var created = Date.parse(String(t.created_at || ""));
       if (!isFinite(created) || created < cutoffMs) return false; // cutoff se pehle: kabhi nahi
       if (!(Math.round(Number(t.amount) || 0) > 0)) return false;
-      var mine = (t.payer_id === meId) !== (t.receiver_id === meId);
-      if (!mine) return false;
+      if (t.payer_id !== meId || t.receiver_id === meId) return false; // sirf Boss payer wale split nets
+      if (t.created_by !== meId) return false; // Boss ne khud banaya ho — pakka saboot
+      if (String(t.category || "") !== "Khana") return false; // v239: backfill sirf khana split (split feature hi meal hai)
       if (String(t.note || "").indexOf("Admin ne raqam set ki") === 0) return false; // admin-set cash nahi
       return true;
     }).sort(function (a, b) {
@@ -12785,11 +12868,10 @@
         (Math.round(Number(a.amount) || 0) - Math.round(Number(b.amount) || 0));
     });
     // Split-like clusters: same date+category+note, 30s span, alag dost.
-    var consumed = {}, added = 0;
     function applyLink(link) {
       var before = data.entries.length;
       personalApplyLinked(data, link, nowIso);
-      if (data.entries.length > before) { added++; return true; }
+      if (data.entries.length > before) { result.added++; return true; }
       return false;
     }
     var i = 0;
@@ -12797,29 +12879,20 @@
       var first = cands[i];
       var cluster = [first];
       var others = {};
-      others[first.payer_id === meId ? first.receiver_id : first.payer_id] = true;
+      others[first.receiver_id] = true;
       var j = i + 1;
       while (j < cands.length) {
         var t = cands[j];
-        var other = t.payer_id === meId ? t.receiver_id : t.payer_id;
         var span = Date.parse(String(t.created_at || "")) - Date.parse(String(first.created_at || ""));
         if (String(t.txn_date || "") !== String(first.txn_date || "") ||
             String(t.category || "") !== String(first.category || "") ||
             String(t.note || "") !== String(first.note || "") ||
-            span > 30000 || others[other]) break;
-        cluster.push(t); others[other] = true; j++;
+            span > 30000 || others[t.receiver_id]) break;
+        cluster.push(t); others[t.receiver_id] = true; j++;
       }
-      var splitLike = cluster.length >= 2 && cluster.every(function (t) { return t.created_by === meId; });
-      if (splitLike) {
-        cluster.forEach(function (t) { consumed[t.id] = true; });
-        var amounts = cluster.map(function (t) { return Math.round(Number(t.amount) || 0); })
-          .sort(function (a, b) { return a - b; });
-        var n = cluster.length, s = amounts[0], last = amounts[n - 1];
-        var pattern = cluster.every(function (t) { return t.payer_id === meId; }) &&
-          amounts.slice(0, n - 1).every(function (a) { return a === s; }) &&
-          last >= s && last <= s + n;
-        if (pattern) {
-          var total = s * (n + 1) + (last - s); // 310 = 103*3 + 1
+      if (cluster.length >= 2) {
+        var total = splitPatternTotal(cluster);
+        if (total > 0) {
           var ids = cluster.map(function (t) { return t.id; }).sort();
           var names = cluster.map(function (t) { return nameOf ? nameOf(t.receiver_id) : ""; }).filter(Boolean);
           var label = names.join(", ");
@@ -12832,19 +12905,14 @@
         i = j;
         continue;
       }
+      // v239: akela normal record backfill NAHI hota (Petrol 300 wali
+      // galti dobara na ho) — sirf upar wala pakka split pattern.
       i++;
     }
-    cands.forEach(function (t) {
-      if (consumed[t.id]) return;
-      var other = t.payer_id === meId ? t.receiver_id : t.payer_id;
-      var link = personalLinkForTxn(t, meId, nameOf ? nameOf(other) : "");
-      if (link) applyLink(link);
-    });
-    return added;
+    return result;
   }
   var personalBackfillScanKey = "";
   function runPersonalBackfill() {
-    if (!personalLinkAllowed()) return Promise.resolve(0); // dukaan/shop mode: backfill bhi nahi
     var me = myId();
     if (!me || !txns.length) return Promise.resolve(0);
     var key = me + "|" + (guestMode ? "guest" : currentWorkspaceId);
@@ -12855,13 +12923,17 @@
     personalBackfillScanKey = key;
     function scan() {
       var data = loadPersonal();
-      var added = personalBackfill(data, txns, me, profileName, hiddenTxnIds, new Date().toISOString());
-      if (added > 0 && savePersonalStore(data)) {
+      // v239: dukaan/shop mode mein naya backfill nahi, lekin galat
+      // backfill entry ki cleanup har haal mein chalti hai.
+      var res = personalBackfill(data, txns, me, profileName, hiddenTxnIds, new Date().toISOString(),
+        { backfill: personalLinkAllowed() });
+      if ((res.added > 0 || res.cleaned > 0) && savePersonalStore(data)) {
         renderPersonal();
-        setPersonalMsg(saveSuccessDetailText(tr("%1 purana record personal mein auto add ho gaya."), added));
+        if (res.cleaned > 0) setPersonalMsg(saveSuccessDetailText(tr("%1 galat auto entry personal se hata di gayi."), res.cleaned));
+        else setPersonalMsg(saveSuccessDetailText(tr("%1 purana record personal mein auto add ho gaya."), res.added));
         syncPersonalFromCloud();
       }
-      return added;
+      return res.added;
     }
     // Login ho to pehle database se merge — dusre device ki linked entry /
     // tombstone aa jaye, phir scan duplicate na banaye.
