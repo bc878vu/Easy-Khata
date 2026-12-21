@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v237";
+  var APP_VERSION = "v238";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -3164,6 +3164,7 @@
       loadGuestIntoState();
       wizardDataReady = true; // v208: guest data sync load — wizard check ke liye tayyar
       renderAll();
+      runPersonalBackfill(); // v238: purane unlinked records auto personal mein
       runRecurringDue(); // v87: guest rules bhi due hon to local record bane
       maybeMonthlyReport(); // v88: naye mahine mein pichhle mahine ka report
       maybeAutoRemind(); // v180: baaqi udhaar ki auto yaad-dihani
@@ -3229,6 +3230,7 @@
       offlineReason = ""; // v136
       return loadHiddenIds().then(function () {
         renderAll();
+        runPersonalBackfill(); // v238: purane unlinked records auto personal mein
         if (currentView === "admin") renderAdminDashboard();
         setupRealtime();
         loadNotifs();
@@ -10550,6 +10552,7 @@
   "Doston ke hisaab se auto add/deduct": "Auto add/deduct from friends ledger",
   "Dost ko diye to personal kharcha, dost se mile to personal aamdani — khud add ho jayega.": "Paid a friend = personal expense, received from a friend = personal income — added automatically.",
   "Doston ke hisaab se auto": "Auto from friends ledger",
+  "%1 purana record personal mein auto add ho gaya.": "%1 old record(s) auto-added to your personal account.",
   "Safe / bacha hua": "Safe / saved",
   "Kahan kahan laga": "Where it went",
   "Is mahine koi personal entry nahi hai.": "No personal entries this month.",
@@ -11543,7 +11546,7 @@
   function jumpToDue() { renderDueSoon(); openToolModal("dueModal"); }
   function jumpToBudget() { renderBudget(); openToolModal("budgetModal"); }
   function jumpToGoal() { renderSavingsGoal(); openToolModal("goalModal"); }
-  function jumpToPersonal() { personalMonth = todayLocal().slice(0, 7); showPersonalTab("dash"); showView("personal"); syncPersonalFromCloud(); } // v229: full module page + database sync
+  function jumpToPersonal() { personalMonth = todayLocal().slice(0, 7); showPersonalTab("dash"); showView("personal"); runPersonalBackfill(); } // v229 module + v238 auto-backfill (andar sync bhi)
 
   /* ---------- v208: first-time onboarding wizard ----------
      Naya user pehli dafa app khole to har feature ka chhota card, aik aik
@@ -12008,6 +12011,21 @@
       if (!byId[e.id] || stamp(e) > stamp(byId[e.id])) byId[e.id] = e;
     });
     Object.keys(byId).forEach(function (id) { entries.push(byId[id]); });
+    // v238: aik ledger record ki personal entry sirf aik — agar do devices
+    // ne alag id se wahi record link kar diya ho (creation link vs
+    // backfill), linkedTxnIds overlap wali purani entry hata do, naya rakho.
+    entries.sort(function (x, y) { return stamp(y).localeCompare(stamp(x)); });
+    var seenLinked = {}, deduped = [];
+    entries.forEach(function (e) {
+      var ids = [];
+      if (e.linkedTxnId) ids.push(e.linkedTxnId);
+      if (Array.isArray(e.linkedTxnIds)) ids = ids.concat(e.linkedTxnIds);
+      var dup = ids.some(function (id) { return seenLinked[id]; });
+      if (dup) return;
+      ids.forEach(function (id) { seenLinked[id] = true; });
+      deduped.push(e);
+    });
+    entries = deduped;
     entries.sort(function (x, y) {
       return String(x.date || "").localeCompare(String(y.date || "")) ||
         String(x.created_at || "").localeCompare(String(y.created_at || ""));
@@ -12722,6 +12740,133 @@
       amount: amount, category: personalLinkCategory("expense", category),
       note: label.slice(0, 120), date: date, source: "split" });
     return groupId;
+  }
+
+  /* ---------- v238: purane unlinked records ka AUTO backfill ----------
+     Boss order: "Auto kro manual ku" — v232 autolink launch (21 Dec 2026
+     ~12:18 PKT) ke baad bane records jo business-workspace exclusion ki
+     wajah se link nahi hue thay (misal 310 khana, 3 dost), app khulne /
+     personal module khulne par khud personal mein aa jayein. Cutoff se
+     pehle ke records kabhi nahi (balance na bigde). Deterministic id +
+     linkedTxnIds check + tombstone = duplicate/resurrect kabhi nahi.
+     Split records mein myPaid metadata stored nahi hota, is liye split
+     group nets se reconstruct hota hai — sirf pakka pattern par:
+     aik hi note/category/date, 30 second ke andar bane, sab payer=me,
+     amounts barabar hisse wale (pehle sab barabar s, aakhri s..s+n —
+     remainder aakhri dost ke hisse mein jata hai, splitMealNets rule).
+     Tab kull = s*(n+1) + (aakhri - s) = "Aap ne diye" (doston ne kuch
+     nahi diya tha). Pattern pakka na ho to group chhor do — galat
+     raqam kabhi na daalo. */
+  var PERSONAL_AUTOLINK_CUTOFF = "2026-12-21T07:18:00.000Z"; // 21 Dec 2026 12:18 PKT, v232 launch
+  function personalBackfill(data, list, meId, nameOf, hiddenIds, nowIso) {
+    if (!data || !meId || !personalAutoLinkOn(data)) return 0;
+    if (!Array.isArray(data.entries)) data.entries = [];
+    if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
+    var cutoffMs = Date.parse(PERSONAL_AUTOLINK_CUTOFF);
+    var linked = {}, tomb = {};
+    data.entries.forEach(function (e) {
+      if (!e) return;
+      if (e.linkedTxnId) linked[e.linkedTxnId] = true;
+      if (Array.isArray(e.linkedTxnIds)) e.linkedTxnIds.forEach(function (id) { linked[id] = true; });
+    });
+    data.deletedIds.forEach(function (id) { tomb[id] = true; });
+    var cands = (list || []).filter(function (t) {
+      if (!t || !t.id || linked[t.id] || tomb["lnk-" + t.id]) return false;
+      if (hiddenIds && hiddenIds[t.id]) return false;
+      var created = Date.parse(String(t.created_at || ""));
+      if (!isFinite(created) || created < cutoffMs) return false; // cutoff se pehle: kabhi nahi
+      if (!(Math.round(Number(t.amount) || 0) > 0)) return false;
+      var mine = (t.payer_id === meId) !== (t.receiver_id === meId);
+      if (!mine) return false;
+      if (String(t.note || "").indexOf("Admin ne raqam set ki") === 0) return false; // admin-set cash nahi
+      return true;
+    }).sort(function (a, b) {
+      return String(a.created_at || "").localeCompare(String(b.created_at || "")) ||
+        (Math.round(Number(a.amount) || 0) - Math.round(Number(b.amount) || 0));
+    });
+    // Split-like clusters: same date+category+note, 30s span, alag dost.
+    var consumed = {}, added = 0;
+    function applyLink(link) {
+      var before = data.entries.length;
+      personalApplyLinked(data, link, nowIso);
+      if (data.entries.length > before) { added++; return true; }
+      return false;
+    }
+    var i = 0;
+    while (i < cands.length) {
+      var first = cands[i];
+      var cluster = [first];
+      var others = {};
+      others[first.payer_id === meId ? first.receiver_id : first.payer_id] = true;
+      var j = i + 1;
+      while (j < cands.length) {
+        var t = cands[j];
+        var other = t.payer_id === meId ? t.receiver_id : t.payer_id;
+        var span = Date.parse(String(t.created_at || "")) - Date.parse(String(first.created_at || ""));
+        if (String(t.txn_date || "") !== String(first.txn_date || "") ||
+            String(t.category || "") !== String(first.category || "") ||
+            String(t.note || "") !== String(first.note || "") ||
+            span > 30000 || others[other]) break;
+        cluster.push(t); others[other] = true; j++;
+      }
+      var splitLike = cluster.length >= 2 && cluster.every(function (t) { return t.created_by === meId; });
+      if (splitLike) {
+        cluster.forEach(function (t) { consumed[t.id] = true; });
+        var amounts = cluster.map(function (t) { return Math.round(Number(t.amount) || 0); })
+          .sort(function (a, b) { return a - b; });
+        var n = cluster.length, s = amounts[0], last = amounts[n - 1];
+        var pattern = cluster.every(function (t) { return t.payer_id === meId; }) &&
+          amounts.slice(0, n - 1).every(function (a) { return a === s; }) &&
+          last >= s && last <= s + n;
+        if (pattern) {
+          var total = s * (n + 1) + (last - s); // 310 = 103*3 + 1
+          var ids = cluster.map(function (t) { return t.id; }).sort();
+          var names = cluster.map(function (t) { return nameOf ? nameOf(t.receiver_id) : ""; }).filter(Boolean);
+          var label = names.join(", ");
+          if (first.note) label = (label ? label + " — " : "") + String(first.note).trim();
+          applyLink({ linkedTxnId: "splitbf-" + ids[0], linkedTxnIds: ids, type: "expense",
+            amount: total, category: personalLinkCategory("expense", first.category),
+            note: label.slice(0, 120), date: String(first.txn_date || "").slice(0, 10), source: "split" });
+        }
+        // pattern pakka nahi: group chhor do, galat raqam nahi daalni.
+        i = j;
+        continue;
+      }
+      i++;
+    }
+    cands.forEach(function (t) {
+      if (consumed[t.id]) return;
+      var other = t.payer_id === meId ? t.receiver_id : t.payer_id;
+      var link = personalLinkForTxn(t, meId, nameOf ? nameOf(other) : "");
+      if (link) applyLink(link);
+    });
+    return added;
+  }
+  var personalBackfillScanKey = "";
+  function runPersonalBackfill() {
+    if (!personalLinkAllowed()) return Promise.resolve(0); // dukaan/shop mode: backfill bhi nahi
+    var me = myId();
+    if (!me || !txns.length) return Promise.resolve(0);
+    var key = me + "|" + (guestMode ? "guest" : currentWorkspaceId);
+    if (personalBackfillScanKey === key) { // session mein scan aik dafa per workspace; sync phir bhi
+      if (!guestMode && session) syncPersonalFromCloud();
+      return Promise.resolve(0);
+    }
+    personalBackfillScanKey = key;
+    function scan() {
+      var data = loadPersonal();
+      var added = personalBackfill(data, txns, me, profileName, hiddenTxnIds, new Date().toISOString());
+      if (added > 0 && savePersonalStore(data)) {
+        renderPersonal();
+        setPersonalMsg(saveSuccessDetailText(tr("%1 purana record personal mein auto add ho gaya."), added));
+        syncPersonalFromCloud();
+      }
+      return added;
+    }
+    // Login ho to pehle database se merge — dusre device ki linked entry /
+    // tombstone aa jaye, phir scan duplicate na banaye.
+    if (!guestMode && session) return syncPersonalFromCloud().then(scan).catch(scan);
+    return Promise.resolve(scan());
   }
 
   /* ---------- add / edit / delete ---------- */
@@ -14179,7 +14324,8 @@
     data.settings = { autoLink: !!$("personalAutoLink").checked, updated_at: new Date().toISOString() };
     savePersonalStore(data);
     setPersonalMsg($("personalAutoLink").checked ? "Doston ke hisaab se auto add/deduct ON ho gaya." : "Doston ke hisaab se auto add/deduct OFF ho gaya — purani linked entries rehti hain.");
-    syncPersonalFromCloud();
+    if ($("personalAutoLink").checked) { personalBackfillScanKey = ""; runPersonalBackfill(); } // v238: ON karte hi purane bhi auto
+    else syncPersonalFromCloud();
   });
   $("personalPrevBtn").addEventListener("click", function () { personalMonth = personalShiftMonth(personalMonth, -1); renderPersonal(); });
   $("personalNextBtn").addEventListener("click", function () { personalMonth = personalShiftMonth(personalMonth, 1); renderPersonal(); });
