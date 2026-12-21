@@ -2472,7 +2472,7 @@ input,select,textarea,button{max-width:100%}
 
 /* v228: Mera Personal Hisaab — hero + cards + segmented form, app teal theme */
 .personal-intro{margin:2px 0 6px;font-size:.85rem}
-.personal-sync{display:inline-block;margin:0 0 8px;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.74rem;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.personal-sync{display:inline-block;margin:8px 0 2px;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.74rem;font-weight:700;max-width:100%;overflow-wrap:anywhere}
 .personal-sync:empty{display:none}
 .personal-month-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 10px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--green-tint)}
 .personal-month-row strong{font-size:.98rem;text-align:center;min-width:0;overflow-wrap:anywhere}
@@ -2553,12 +2553,7 @@ input,select,textarea,button{max-width:100%}
   .personal-cat-bar{display:none}
 }
 
-/* v229: Mera Personal Hisaab proper full module */
-.personal-head{display:flex;align-items:flex-start;gap:10px;margin:2px 0 8px}
-.personal-back{flex:none;min-height:40px}
-.personal-head-text{min-width:0;flex:1}
-.personal-head-text .page-title{margin:0}
-.personal-head-text .muted{margin:3px 0 0;font-size:.85rem}
+/* v230: personal module header block khatam — seedha month nav + tabs */
 .personal-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--tab-bg);margin:0 0 10px}
 .personal-tab{min-height:42px;border:0;border-radius:11px;background:transparent;color:var(--muted);font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;padding:6px 2px;min-width:0;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
 .personal-tab.is-active{background:var(--card);color:var(--accent);box-shadow:var(--shadow)}

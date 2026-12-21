@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v229";
+  var APP_VERSION = "v230";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -13634,7 +13634,6 @@
   document.querySelectorAll("[data-personal-tab]").forEach(function (b) {
     b.addEventListener("click", function () { showPersonalTab(b.getAttribute("data-personal-tab")); });
   }); // v229 module tabs
-  $("personalBackBtn").addEventListener("click", function () { showView("khata"); });
   ["personalSearch", "personalFilterType", "personalFilterCat"].forEach(function (id) {
     $(id).addEventListener("input", renderPersonal);
     $(id).addEventListener("change", renderPersonal);

@@ -94,7 +94,7 @@ window.addEventListener("error", function (e) {
     </div>
     <!-- v139: version stamp — login screen par kaun sa version hai, yahi
          se pata chale (footer "Developed by Asad" mein version KABHI nahi). -->
-    <p id="authVersion" class="auth-version">v229</p>
+    <p id="authVersion" class="auth-version">v230</p>
   </div>
   <!-- Auth -->
   <section id="authBox" class="card auth accent" hidden>
@@ -1004,16 +1004,8 @@ window.addEventListener("error", function (e) {
         <p class="muted" data-i18n="Business data is device par mehfooz hai — offline bhi kaam karta hai. Cloud sync agle hisse mein aayega.">Business data is device par mehfooz hai — offline bhi kaam karta hai. Cloud sync agle hisse mein aayega.</p>
       </div>
     </section>
-    <!-- v229: Mera Personal Hisaab — proper full module (card/modal nahi). -->
+    <!-- v230: Mera Personal Hisaab module — header block khatam (Boss order), seedha month nav + tabs. -->
     <section id="personalView" hidden>
-      <div class="personal-head">
-        <button id="personalBackBtn" class="btn btn-ghost personal-back" type="button" data-i18n="← Wapas">← Wapas</button>
-        <div class="personal-head-text">
-          <h2 class="page-title"><span aria-hidden="true">🧾</span> <span data-i18n="Mera Personal Hisaab">Mera Personal Hisaab</span></h2>
-          <p class="muted" data-i18n="Aaj ka kharcha, mahine ki aamdani, budget aur bacha hua — sirf aap ka apna hisaab.">Aaj ka kharcha, mahine ki aamdani, budget aur bacha hua — sirf aap ka apna hisaab.</p>
-        </div>
-      </div>
-      <p id="personalSync" class="personal-sync" role="status"></p>
       <div class="personal-month-row"><button id="personalPrevBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Pichhla mahina" data-i18n-aria="Pichhla mahina">‹</button><strong id="personalMonthLabel"></strong><button id="personalNextBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Agla mahina" data-i18n-aria="Agla mahina">›</button></div>
       <div class="personal-tabs" role="tablist" aria-label="Mera Personal Hisaab">
         <button id="personalTabDashBtn" type="button" class="personal-tab is-active" data-personal-tab="dash" role="tab" aria-selected="true"><span aria-hidden="true">📊</span> <span data-i18n="Dashboard">Dashboard</span></button>
@@ -1055,6 +1047,7 @@ window.addEventListener("error", function (e) {
           <label><span data-i18n="Is mahine ka budget (Rs)">Is mahine ka budget (Rs)</span><input id="personalBudget" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20000" autocomplete="off" data-lpignore="true"></label>
           <button id="personalSettingsBtn" class="btn btn-primary" type="button" data-i18n="Save">Save</button>
         </div>
+        <p id="personalSync" class="personal-sync" role="status"></p>
         <p class="muted personal-note" data-i18n="Login ho to ye hisaab database mein save hota hai — sirf aap ka apna, dusra user nahi dekh sakta. Bina login phone par save hota hai.">Login ho to ye hisaab database mein save hota hai — sirf aap ka apna, dusra user nahi dekh sakta. Bina login phone par save hota hai.</p>
       </div>
     </section>
