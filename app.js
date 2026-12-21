@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v241";
+  var APP_VERSION = "v242";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -12005,9 +12005,16 @@
   // hain (e.g. " tareekh" -> ""), aur "" falsy hota hai, is liye || galat
   // fallback deta. Missing key par Urdu text (key khud) wapas milta hai.
   function tr(key) {
+    // v242 BUGFIX: tr() top-level par bhi chalta hai (guestMeName line
+    // ~379, LOCK_MSG ~817) — I18N dictionary (line ~10453) us waqt bani
+    // hi nahi hoti, I18N[lang] throw karta tha aur poora boot ruk jata
+    // tha (v241 regression: login screen + "App start hone mein masla").
+    // Dictionary tayyar na ho to key (Roman Urdu) wapas — applyLanguage
+    // baad mein sahi zaban mein refresh kar deta hai.
+    if (typeof I18N === "undefined" || !I18N) return key;
     var d = I18N[lang];
     if (d && d[key] !== undefined) return d[key];
-    if (I18N.ur[key] !== undefined) return I18N.ur[key];
+    if (I18N.ur && I18N.ur[key] !== undefined) return I18N.ur[key];
     return key;
   }
   function peopleLabelText() { return tr(dukaanMode ? "customers" : "friends"); }
@@ -12047,6 +12054,9 @@
     try { if (typeof fillPersonalCategories === "function") fillPersonalCategories(); } catch (e) {}
     try { if (typeof renderBusiness === "function") renderBusiness(); } catch (e) {}
     try { if (typeof renderAdminDashboard === "function" && typeof currentView !== "undefined" && currentView === "admin") renderAdminDashboard(); } catch (e) {}
+    // v242: boot par dictionary se pehle bane hue labels nayi zaban mein.
+    try { LOCK_MSG = tr("Ye record locked hai — settled history ko edit/delete nahi kar sakte."); } catch (e) {}
+    try { if (guestMeName === "Aap" || guestMeName === "You") guestMeName = tr("Aap"); } catch (e) {}
     renderAcctLang(); // v123: Account Language row ki value update karein (header button hata diya gaya)
     renderOffline(); // v136: badge ka text wapas sahi state par lao (data-i18n ne "Offline" likh diya hota hai)
     if (typeof lastMapPinCount === "number" && lastMapPinCount >= 0) renderMapCount(lastMapPinCount); // v142: map count bhi nayi zaban mein
@@ -15005,8 +15015,8 @@
     $(k + "CloseBtn").addEventListener("click", closeToolModals);
     $(k + "Modal").addEventListener("click", function (e) { if (e.target === $(k + "Modal")) closeToolModals(); });
   });
-  // v118: language switch.
-  applyLanguage();
+  // v118: language switch. v242: i18n rerender ki ghalti boot na roke.
+  try { applyLanguage(); } catch (e) { try { console.error("[EasyKhata applyLanguage]", e); } catch (e2) {} }
   $("acctLangBtn").addEventListener("click", toggleLanguage); // v123: Language ab Account list mein hai
   // v154: hamburger drawer — kholo/band karo; Theme toggle; Budget/Goal
   // modals (drawer band kar ke kholo); Dukaan toggle (drawer khula rehta
@@ -15432,6 +15442,20 @@
     $("authWrap").hidden = true;
     return;
   }
-  if (!handleAuthHash()) authValidate();
+  // v242: startup kabhi na atke — session restore/loadAll mein koi
+  // exception aye to bhi app khule (session ho to app, warna guest),
+  // login screen par "masla aya" ke sath kabhi na ruke. Session
+  // localStorage mein mehfooz rehta hai, dobara login nahi karna padta.
+  try {
+    if (!handleAuthHash()) authValidate();
+  } catch (bootErr) {
+    try { console.error("[EasyKhata boot]", bootErr); } catch (e) {}
+    try {
+      if (session && session.access_token) { showApp(); loadAll(); }
+      else enterGuestMode();
+    } catch (e) {
+      try { showAuth(); } catch (e2) {}
+    }
+  }
 })();
 
