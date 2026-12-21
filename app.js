@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v226";
+  var APP_VERSION = "v227";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10520,7 +10520,11 @@
   "Mera Personal Hisaab": "My Personal Account",
   "🧾 Personal": "🧾 Personal",
   "Aaj ka kharcha, mahine ki aamdani, budget aur bacha hua — sirf aap ka apna hisaab.": "Today's expense, monthly income, budget and savings — only your own account.",
-  "Ye hisaab is phone par aap ke account ke saath save hota hai — dusra user login kare to usay sirf apna hisaab dikhega.": "This account is saved on this phone with your login — another user will see only their own.",
+  "Login ho to ye hisaab database mein save hota hai — sirf aap ka apna, dusra user nahi dekh sakta. Bina login phone par save hota hai.": "When logged in, this account is saved in the database — only yours, no other user can see it. Without login it is saved on the phone.",
+  "Database mein save ho gaya ✓": "Saved in database ✓",
+  "Phone par save hai — database sync baaki hai": "Saved on phone — database sync pending",
+  "Database se sync ho raha hai…": "Syncing with database…",
+  "Login karein to ye hisaab database mein save hoga.": "Log in to save this account in the database.",
   "Mahine ke shuru mein mere paas (Rs)": "I had at month start (Rs)",
   "Is mahine ka budget (Rs)": "This month's budget (Rs)",
   "Kharcha": "Expense", "Aamdani": "Income",
@@ -11495,7 +11499,7 @@
   function jumpToDue() { renderDueSoon(); openToolModal("dueModal"); }
   function jumpToBudget() { renderBudget(); openToolModal("budgetModal"); }
   function jumpToGoal() { renderSavingsGoal(); openToolModal("goalModal"); }
-  function jumpToPersonal() { personalMonth = todayLocal().slice(0, 7); renderPersonal(); openToolModal("personalModal"); }
+  function jumpToPersonal() { personalMonth = todayLocal().slice(0, 7); renderPersonal(); openToolModal("personalModal"); syncPersonalFromCloud(); } // v227: khulte hi database sync
 
   /* ---------- v208: first-time onboarding wizard ----------
      Naya user pehli dafa app khole to har feature ka chhota card, aik aik
@@ -11889,9 +11893,11 @@
   /* ---------- v226: Mera Personal Hisaab (Boss order 21 Dec 2026) ----------
      Doston wale ledger se ALAG apna personal hisaab: aaj ka kharcha,
      mahine ki aamdani/kharcha, shuru mein kitne thay, budget kitna tha,
-     kahan kahan laga, kitna safe bacha. Storage is phone par per-user
-     (key mein user id) — dusra user login kare to sirf apna data dekhe;
-     guest ka alag. Koi nayi Supabase table nahi (SQL chalana padta). */
+     kahan kahan laga, kitna safe bacha. v227 (Boss: "Database ma save
+     kro sb ok"): login user ka hisaab Supabase table
+     khata_personal_hisaab mein sync hota hai (RLS: sirf apni row);
+     phone par local copy bhi rehti hai (offline + SQL se pehle).
+     Guest ka hisaab sirf phone par. */
   var PERSONAL_EXP_CATS = ["Khana", "Petrol", "Kiraya", "Bijli", "Shopping", "Transport", "Health", "Education", "Mobile", "Ghar", "Other"];
   var PERSONAL_INC_CATS = ["Salary", "Business", "Udhaar wapas", "Other"];
   var personalMonth = null;
@@ -11900,12 +11906,101 @@
     try {
       var raw = window.localStorage.getItem(personalKey());
       var d = raw ? JSON.parse(raw) : null;
-      if (d && Array.isArray(d.entries) && d.months && typeof d.months === "object") return d;
+      if (d && Array.isArray(d.entries) && d.months && typeof d.months === "object") {
+        if (!Array.isArray(d.deletedIds)) d.deletedIds = [];
+        return d;
+      }
     } catch (e) {}
-    return { entries: [], months: {} };
+    return { entries: [], months: {}, deletedIds: [] };
   }
   function savePersonalStore(d) {
     try { window.localStorage.setItem(personalKey(), JSON.stringify(d)); return true; } catch (e) { return false; }
+  }
+  // v227: phone + database merge (pure, extraction-safe). Entries id se
+  // union — same id par naya updated_at/created_at jeet-ta hai; deletedIds
+  // (tombstone) wali entry kabhi wapas nahi aati; months mein har mahine
+  // ka naya updated_at jeet-ta hai (purani bina-stamp setting haar jati hai).
+  function personalMerge(local, cloud) {
+    function norm(d) {
+      d = d && typeof d === "object" ? d : {};
+      return {
+        entries: Array.isArray(d.entries) ? d.entries : [],
+        months: d.months && typeof d.months === "object" ? d.months : {},
+        deletedIds: Array.isArray(d.deletedIds) ? d.deletedIds : []
+      };
+    }
+    var a = norm(local), b = norm(cloud);
+    var deleted = {}, deletedIds = [];
+    a.deletedIds.concat(b.deletedIds).forEach(function (id) {
+      if (id && !deleted[id]) { deleted[id] = true; deletedIds.push(id); }
+    });
+    if (deletedIds.length > 500) deletedIds = deletedIds.slice(deletedIds.length - 500);
+    var byId = {}, noId = {}, entries = [];
+    function stamp(e) { return String(e.updated_at || e.created_at || ""); }
+    a.entries.concat(b.entries).forEach(function (e) {
+      if (!e || typeof e !== "object") return;
+      if (!e.id) {
+        var k = JSON.stringify(e);
+        if (!noId[k]) { noId[k] = true; entries.push(e); }
+        return;
+      }
+      if (deleted[e.id]) return;
+      if (!byId[e.id] || stamp(e) > stamp(byId[e.id])) byId[e.id] = e;
+    });
+    Object.keys(byId).forEach(function (id) { entries.push(byId[id]); });
+    entries.sort(function (x, y) {
+      return String(x.date || "").localeCompare(String(y.date || "")) ||
+        String(x.created_at || "").localeCompare(String(y.created_at || ""));
+    });
+    var months = {};
+    Object.keys(a.months).concat(Object.keys(b.months)).forEach(function (k) {
+      if (months[k]) return;
+      var la = a.months[k], cb = b.months[k];
+      if (!la) months[k] = cb;
+      else if (!cb) months[k] = la;
+      else months[k] = String(cb.updated_at || "") >= String(la.updated_at || "") ? cb : la;
+    });
+    return { entries: entries, months: months, deletedIds: deletedIds };
+  }
+  var personalSyncState = ""; // "" | syncing | ok | pending | guest
+  var personalSyncBusy = false, personalSyncAgain = false;
+  function renderPersonalSyncStatus() {
+    var el = $("personalSync"); if (!el) return;
+    if (guestMode || !session) { el.textContent = tr("Login karein to ye hisaab database mein save hoga."); return; }
+    if (personalSyncState === "ok") el.textContent = tr("Database mein save ho gaya ✓");
+    else if (personalSyncState === "syncing") el.textContent = tr("Database se sync ho raha hai…");
+    else if (personalSyncState === "pending") el.textContent = tr("Phone par save hai — database sync baaki hai");
+    else el.textContent = "";
+  }
+  // Database se apni row lao, phone wale se merge karo, merged wapas
+  // database mein upsert karo. Table na ho / offline ho to chup-chaap
+  // phone wala hisaab chalta rehta hai, status mein sach dikhta hai.
+  function syncPersonalFromCloud() {
+    if (guestMode || !session || !myId()) { personalSyncState = "guest"; renderPersonalSyncStatus(); return Promise.resolve(false); }
+    if (personalSyncBusy) { personalSyncAgain = true; return Promise.resolve(false); }
+    personalSyncBusy = true;
+    personalSyncState = "syncing"; renderPersonalSyncStatus();
+    var me = myId();
+    function done(ok) {
+      personalSyncBusy = false;
+      personalSyncState = ok ? "ok" : "pending";
+      renderPersonalSyncStatus();
+      if (personalSyncAgain) { personalSyncAgain = false; return syncPersonalFromCloud(); }
+      return ok;
+    }
+    return sb("khata_personal_hisaab?owner_id=eq." + encodeURIComponent(me) + "&select=data")
+      .then(function (res) {
+        if (!res.ok) return done(false);
+        var cloud = res.body && res.body[0] ? res.body[0].data : {};
+        var merged = personalMerge(loadPersonal(), cloud);
+        savePersonalStore(merged);
+        renderPersonal();
+        return sb("khata_personal_hisaab?on_conflict=owner_id", {
+          method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
+          body: { owner_id: me, data: merged, updated_at: new Date().toISOString() }
+        }).then(function (r2) { return done(!!r2.ok); });
+      })
+      .catch(function () { return done(false); });
   }
   // Pure hisaab (extraction-safe): entries + mahina + aaj + opening/budget.
   function personalMonthSummary(entries, monthKey, todayStr, opening, budget) {
@@ -11999,6 +12094,7 @@
         '<button class="btn btn-ghost personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="Delete">🗑</button></div>';
     }).join("");
     body.innerHTML = html;
+    renderPersonalSyncStatus();
   }
   function addPersonalEntry() {
     var type = $("personalType").value === "income" ? "income" : "expense";
@@ -12010,22 +12106,25 @@
     if (amount > 10000000) { setPersonalMsg("Raqam zyada se zyada Rs 10,000,000 ho sakti hai."); return; }
     if (!parseISODate(date)) { setPersonalMsg("Sahi tareekh likhein."); return; }
     var data = loadPersonal();
-    data.entries.push({ id: newUuid(), type: type, amount: amount, category: category, note: note, date: date, created_at: new Date().toISOString() });
+    var nowIso = new Date().toISOString();
+    data.entries.push({ id: newUuid(), type: type, amount: amount, category: category, note: note, date: date, created_at: nowIso, updated_at: nowIso });
     if (!savePersonalStore(data)) { setPersonalMsg("Save nahi ho saka — phone storage full ho sakti hai."); return; }
     personalMonth = date.slice(0, 7);
     $("personalAmount").value = ""; $("personalNote").value = "";
     renderPersonal();
     setPersonalMsg("Entry save ho gayi: " + (type === "income" ? "+ " : "− ") + fmtRs(amount) + " (" + category + ")");
+    syncPersonalFromCloud(); // v227: database mein bhi save
   }
   function savePersonalSettings() {
     var opening = roundRs(parseFloat($("personalOpening").value) || 0);
     var budget = roundRs(parseFloat($("personalBudget").value) || 0);
     if (opening < 0 || budget < 0) { setPersonalMsg("Opening / budget 0 ya zyada likhein."); return; }
     var data = loadPersonal();
-    data.months[personalMonth] = { opening: opening, budget: budget };
+    data.months[personalMonth] = { opening: opening, budget: budget, updated_at: new Date().toISOString() };
     if (!savePersonalStore(data)) { setPersonalMsg("Save nahi ho saka — phone storage full ho sakti hai."); return; }
     renderPersonal();
     setPersonalMsg("Mahine ka opening aur budget save ho gaya.");
+    syncPersonalFromCloud(); // v227
   }
 
   /* ---------- add / edit / delete ---------- */
@@ -13468,9 +13567,14 @@
   $("personalBody").addEventListener("click", function (e) {
     var b = e.target && e.target.closest ? e.target.closest("[data-personal-del]") : null;
     if (!b) return;
+    var delId = b.getAttribute("data-personal-del");
     var data = loadPersonal();
-    data.entries = data.entries.filter(function (x) { return x.id !== b.getAttribute("data-personal-del"); });
+    data.entries = data.entries.filter(function (x) { return x.id !== delId; });
+    if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
+    if (delId && data.deletedIds.indexOf(delId) === -1) data.deletedIds.push(delId); // v227 tombstone: delete database par bhi sync ho, entry wapas na aye
+    if (data.deletedIds.length > 500) data.deletedIds = data.deletedIds.slice(data.deletedIds.length - 500);
     savePersonalStore(data); renderPersonal(); setPersonalMsg("Entry delete ho gayi.");
+    syncPersonalFromCloud(); // v227
   });
   $("drawerDukaanBtn").addEventListener("click", function () { toggleDukaanMode(); renderDrawer(); });
   // v174: Business module — drawer entry + tabs + forms + quick actions.
