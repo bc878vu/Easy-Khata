@@ -94,7 +94,7 @@ window.addEventListener("error", function (e) {
     </div>
     <!-- v139: version stamp — login screen par kaun sa version hai, yahi
          se pata chale (footer "Developed by Asad" mein version KABHI nahi). -->
-    <p id="authVersion" class="auth-version">v227</p>
+    <p id="authVersion" class="auth-version">v228</p>
   </div>
   <!-- Auth -->
   <section id="authBox" class="card auth accent" hidden>
@@ -1275,12 +1275,16 @@ window.addEventListener("error", function (e) {
 <div class="personal-month-row"><button id="personalPrevBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Pichhla mahina" data-i18n-aria="Pichhla mahina">‹</button><strong id="personalMonthLabel"></strong><button id="personalNextBtn" class="btn btn-soft personal-nav-btn" type="button" aria-label="Agla mahina" data-i18n-aria="Agla mahina">›</button></div>
 <div id="personalSummary"></div>
 <div class="personal-form personal-form-add">
-<label><span data-i18n="Kisam">Kisam</span><select id="personalType"><option value="expense" data-i18n="Kharcha">Kharcha</option><option value="income" data-i18n="Aamdani">Aamdani</option></select></label>
-<label><span data-i18n="Raqam (Rs)">Raqam (Rs)</span><input id="personalAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 500" autocomplete="off" data-lpignore="true"></label>
+<input id="personalType" type="hidden" value="expense">
+<div class="personal-seg personal-wide" role="group" aria-label="Kisam">
+<button id="personalTypeExpense" class="personal-seg-btn is-on" type="button" data-personal-type="expense" aria-pressed="true"><span aria-hidden="true">↑</span> <span data-i18n="Kharcha">Kharcha</span></button>
+<button id="personalTypeIncome" class="personal-seg-btn" type="button" data-personal-type="income" aria-pressed="false"><span aria-hidden="true">↓</span> <span data-i18n="Aamdani">Aamdani</span></button>
+</div>
+<label class="personal-wide personal-amount-label"><span data-i18n="Raqam (Rs)">Raqam (Rs)</span><span class="personal-amount-wrap"><span class="personal-rs" aria-hidden="true">Rs</span><input id="personalAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="500" autocomplete="off" data-lpignore="true"></span></label>
 <label><span data-i18n="Category">Category</span><select id="personalCategory"></select></label>
 <label><span data-i18n="Tareekh">Tareekh</span><input id="personalDate" type="date"></label>
 <label class="personal-wide"><span data-i18n="Kahan laga (note)">Kahan laga (note)</span><input id="personalNote" type="text" maxlength="120" placeholder="e.g. Ghar ka rashan" autocomplete="off" data-lpignore="true"></label>
-<button id="personalAddBtn" class="btn btn-primary" type="button" data-i18n="Entry add karein">Entry add karein</button>
+<button id="personalAddBtn" class="btn btn-primary personal-add-btn" type="button" data-i18n="Entry add karein">＋ Entry add karein</button>
 </div>
 <details class="personal-details"><summary data-i18n="Mahine ka opening aur budget">Mahine ka opening aur budget</summary>
 <div class="personal-form">

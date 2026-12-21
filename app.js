@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v227";
+  var APP_VERSION = "v228";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10535,6 +10535,7 @@
   "Is mahine kharcha": "Expense this month",
   "Shuru mein thay": "At month start",
   "Budget baqi": "Budget left",
+  "Budget set nahi hai": "No budget set",
   "Safe / bacha hua": "Safe / saved",
   "Kahan kahan laga": "Where it went",
   "Is mahine koi personal entry nahi hai.": "No personal entries this month.",
@@ -11901,6 +11902,20 @@
      Guest ka hisaab sirf phone par. */
   var PERSONAL_EXP_CATS = ["Khana", "Petrol", "Kiraya", "Bijli", "Shopping", "Transport", "Health", "Education", "Mobile", "Ghar", "Other"];
   var PERSONAL_INC_CATS = ["Salary", "Business", "Udhaar wapas", "Other"];
+  var PERSONAL_CAT_ICONS = { "Khana": "🍽️", "Petrol": "⛽", "Kiraya": "🏠", "Bijli": "💡", "Shopping": "🛍️", "Transport": "🚌", "Health": "❤️", "Education": "📚", "Mobile": "📱", "Ghar": "🏡", "Salary": "💼", "Business": "🏪", "Udhaar wapas": "↩️", "Other": "•" };
+  function personalCatIcon(c) { return PERSONAL_CAT_ICONS[c] || "•"; }
+  // v228: Kharcha|Aamdani segmented toggle (dropdown ki jagah).
+  function setPersonalType(type) {
+    var t = type === "income" ? "income" : "expense";
+    var inp = $("personalType"); if (inp) inp.value = t;
+    [["personalTypeExpense", "expense"], ["personalTypeIncome", "income"]].forEach(function (p) {
+      var b = $(p[0]); if (!b) return;
+      var on = p[1] === t;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    fillPersonalCategories();
+  }
   var personalMonth = null;
   function personalKey() { return "easykhata_personal_v1_" + (guestMode ? "guest" : (myId() || "guest")); }
   function loadPersonal() {
@@ -12060,30 +12075,32 @@
     if (bi && document.activeElement !== bi) bi.value = set.budget ? String(set.budget) : "";
     var dt = $("personalDate"); if (dt && !dt.value) dt.value = todayLocal();
     fillPersonalCategories();
-    function stat(label, val, cls, hero) {
-      return '<div class="personal-stat' + (hero ? " personal-stat-hero" : "") + '"><span>' + esc(tr(label)) + '</span><strong class="' + (cls || "") + '">' + esc(fmtRs(val)) + '</strong></div>';
+    function stat(icon, label, val, cls) {
+      return '<div class="personal-stat"><span class="personal-stat-top"><span class="personal-stat-ico" aria-hidden="true">' + icon + '</span><span>' + esc(tr(label)) + '</span></span><strong class="' + (cls || "") + '">' + esc(fmtRs(val)) + '</strong></div>';
     }
-    var html = '<div class="personal-grid">' +
-      stat("Aaj ka kharcha", sum.todayExpense, sum.todayExpense > 0 ? "neg" : "") +
-      stat("Is mahine aamdani", sum.income, "pos") +
-      stat("Is mahine kharcha", sum.expense, sum.expense > 0 ? "neg" : "") +
-      stat("Shuru mein thay", sum.opening, "") +
-      stat("Budget baqi", sum.budgetLeft, sum.budget > 0 && sum.budgetLeft < 0 ? "neg" : "pos") +
-      stat("Safe / bacha hua", sum.safe, sum.safe < 0 ? "neg" : "pos", true) +
+    var budgetHtml = sum.budget > 0
+      ? '<div class="personal-hero-bar"><i style="width:' + Math.min(sum.budgetPct, 100) + '%" class="' + (sum.expense >= sum.budget ? "over" : sum.budgetPct >= 80 ? "warn" : "") + '"></i></div>' +
+        '<div class="personal-hero-sub"><span>' + esc(tr("Budget baqi")) + ': <strong>' + esc(fmtRs(sum.budgetLeft)) + '</strong></span><span>' + sum.budgetPct + '%</span></div>' +
+        (sum.expense >= sum.budget ? '<p class="personal-hero-alert">' + tr("⚠️ Budget se zyada kharch ho gaya!") + '</p>'
+          : sum.budgetPct >= 80 ? '<p class="personal-hero-alert">⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.</p>' : '')
+      : '<div class="personal-hero-sub"><span>' + esc(tr("Budget set nahi hai")) + '</span></div>';
+    var html = '<div class="personal-hero' + (sum.safe < 0 ? " is-neg" : "") + '">' +
+      '<span class="personal-hero-label">🛡️ ' + esc(tr("Safe / bacha hua")) + '</span>' +
+      '<strong class="personal-hero-amt">' + esc(fmtRs(sum.safe)) + '</strong>' +
+      '<div class="personal-hero-eq">' + esc(tr("Shuru mein thay")) + ' ' + esc(fmtRs(sum.opening)) + ' + ' + esc(tr("Is mahine aamdani")) + ' ' + esc(fmtRs(sum.income)) + ' − ' + esc(tr("Is mahine kharcha")) + ' ' + esc(fmtRs(sum.expense)) + '</div>' +
+      budgetHtml + '</div>' +
+      '<div class="personal-grid">' +
+      stat("🗓️", "Aaj ka kharcha", sum.todayExpense, sum.todayExpense > 0 ? "neg" : "accent") +
+      stat("↓", "Is mahine aamdani", sum.income, "pos") +
+      stat("↑", "Is mahine kharcha", sum.expense, sum.expense > 0 ? "neg" : "") +
+      stat("👛", "Shuru mein thay", sum.opening, "") +
       '</div>';
-    if (sum.budget > 0) {
-      html += '<div class="budget-bar"><i style="width:' + Math.min(sum.budgetPct, 100) + '%" class="' + (sum.expense >= sum.budget ? "over" : sum.budgetPct >= 80 ? "warn" : "") + '"></i></div>' +
-        '<div class="budget-nums"><span>' + esc(tr("Is mahine kharcha")) + ': <strong>' + esc(fmtRs(sum.expense)) + '</strong></span><span>Budget: <strong>' + esc(fmtRs(sum.budget)) + '</strong></span><span>' + esc(tr("Budget baqi")) + ': <strong>' + esc(fmtRs(sum.budgetLeft)) + '</strong></span></div>' +
-        (sum.expense >= sum.budget ? '<p class="budget-alert over">' + tr("⚠️ Budget se zyada kharch ho gaya!") + '</p>'
-          : sum.budgetPct >= 80 ? '<p class="budget-alert warn">⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.</p>'
-          : '<p class="budget-alert ok">Budget ke andar hain.</p>');
-    }
     var summaryEl = $("personalSummary");
     if (summaryEl) summaryEl.innerHTML = html;
     html = "";
     if (sum.byCategory.length) {
       html += '<p class="section-label personal-sec">' + esc(tr("Kahan kahan laga")) + '</p>' + sum.byCategory.map(function (c) {
-        return '<div class="personal-cat-row"><span>' + esc(tr(c.category)) + '</span><span class="personal-cat-bar"><i style="width:' + c.sharePct + '%"></i></span><strong>' + esc(fmtRs(c.amount)) + ' · ' + c.sharePct + '%</strong></div>';
+        return '<div class="personal-cat-row"><span class="personal-cat-ico" aria-hidden="true">' + personalCatIcon(c.category) + '</span><span class="personal-cat-name">' + esc(tr(c.category)) + '</span><span class="personal-cat-bar"><i style="width:' + c.sharePct + '%"></i></span><strong>' + esc(fmtRs(c.amount)) + ' · ' + c.sharePct + '%</strong></div>';
       }).join("");
     }
     var list = data.entries.filter(function (e) { return String(e.date || "").slice(0, 7) === personalMonth; })
@@ -12092,7 +12109,9 @@
     if (!list.length) html += '<p class="empty">' + esc(tr("Is mahine koi personal entry nahi hai.")) + '</p>';
     else html += list.map(function (e) {
       var inc = e.type === "income";
-      return '<div class="diary-row personal-row"><div class="diary-row-main">' + esc(tr(e.category || "Other")) + (e.note ? ' — ' + esc(e.note) : '') + '</div>' +
+      return '<div class="personal-row"><span class="personal-row-ico ' + (inc ? "is-inc" : "is-exp") + '" aria-hidden="true">' + personalCatIcon(e.category || "Other") + '</span><div class="personal-row-main"><div class="personal-row-title">' + esc(tr(e.category || "Other")) + (e.note ? ' <span class="personal-row-note">— ' + esc(e.note) + '</span>' : '') + '</div><div class="personal-row-sub">' + esc(fmtDate(e.date)) + '</div></div>' +
+        '<strong class="personal-row-amt ' + (inc ? "pos" : "neg") + '">' + (inc ? "+ " : "− ") + esc(fmtRs(e.amount)) + '</strong>' +
+        '<button class="personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="Delete">🗑</button></div>';
         '<div class="diary-row-sub">' + esc(fmtDate(e.date)) + '</div>' +
         '<strong class="diary-row-amt ' + (inc ? "pos" : "neg") + '">' + (inc ? "+ " : "− ") + esc(fmtRs(e.amount)) + '</strong>' +
         '<button class="btn btn-ghost personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="Delete">🗑</button></div>';
@@ -13563,7 +13582,9 @@
   $("drawerGoalBtn").addEventListener("click", function () { closeDrawer(); jumpToGoal(); });
   $("drawerPersonalBtn").addEventListener("click", function () { closeDrawer(); jumpToPersonal(); }); // v226
   // v226: personal hisaab bindings.
-  $("personalType").addEventListener("change", fillPersonalCategories);
+  ["personalTypeExpense", "personalTypeIncome"].forEach(function (id) {
+    $(id).addEventListener("click", function () { setPersonalType($(id).getAttribute("data-personal-type")); });
+  }); // v228 segmented toggle
   $("personalAddBtn").addEventListener("click", addPersonalEntry);
   $("personalSettingsBtn").addEventListener("click", savePersonalSettings);
   $("personalPrevBtn").addEventListener("click", function () { personalMonth = personalShiftMonth(personalMonth, -1); renderPersonal(); });
