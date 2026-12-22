@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v242";
+  var APP_VERSION = "v243";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10647,6 +10647,14 @@
   "Excel nahi ban saka — dobara try karein.": "Could not make the Excel file — please try again.",
   "Pichhla mahina": "Previous month", "Agla mahina": "Next month",
   "Entry add karein": "Add entry",
+  "Entry edit karein": "Edit entry",
+  "Tabdeeli save karein": "Save changes",
+  "Entry update ho gayi: ": "Entry updated: ",
+  "Edit cancel ho gaya.": "Edit cancelled.",
+  "Edit kiya gaya": "Edited",
+  "Auto · edit kiya gaya": "Auto · edited",
+  "Ye entry doston ke hisaab se auto aayi thi — edit sirf personal hisaab mein hoga, doston ka hisaab nahi badlega.": "This entry came automatically from the friends ledger — editing changes only your personal account, not the friends ledger.",
+  "Ye entry mil nahi rahi — shayad delete ho gayi hai.": "This entry was not found — it may have been deleted.",
   "Salary": "Salary", "Business": "Business", "Udhaar wapas": "Loan returned", "Mobile": "Mobile", "Ghar": "Home",
   "Is mahine kitna kharch kar sakte hain — 80% par alert milega.": "How much you can spend this month — alert at 80%.",
   "Bachat Goal": "Savings Goal",
@@ -12791,12 +12799,82 @@
     else if (!list.length) html += '<p class="empty">' + esc(tr("Is filter se koi entry nahi mili.")) + '</p>';
     else html += list.map(function (e) {
       var inc = e.type === "income";
-      return '<div class="personal-row"><span class="personal-row-ico ' + (inc ? "is-inc" : "is-exp") + '" aria-hidden="true">' + personalCatIcon(e.category || "Other") + '</span><div class="personal-row-main"><div class="personal-row-title">' + esc(tr(e.category || "Other")) + (e.note ? ' <span class="personal-row-note">— ' + esc(e.note) + '</span>' : '') + '</div><div class="personal-row-sub">' + esc(fmtDate(e.date)) + (e.linkedTxnId ? ' <span class="personal-badge">🔗 ' + esc(tr("Doston ke hisaab se auto")) + '</span>' : '') + '</div></div>' +
+      return '<div class="personal-row"><span class="personal-row-ico ' + (inc ? "is-inc" : "is-exp") + '" aria-hidden="true">' + personalCatIcon(e.category || "Other") + '</span><div class="personal-row-main"><div class="personal-row-title">' + esc(tr(e.category || "Other")) + (e.note ? ' <span class="personal-row-note">— ' + esc(e.note) + '</span>' : '') + '</div><div class="personal-row-sub">' + esc(fmtDate(e.date)) + (e.linkedTxnId ? ' <span class="personal-badge">🔗 ' + esc(tr(e.manualEdited ? "Auto · edit kiya gaya" : "Doston ke hisaab se auto")) + '</span>' : (e.manualEdited ? ' <span class="personal-badge">✏️ ' + esc(tr("Edit kiya gaya")) + '</span>' : '')) + '</div></div>' +
         '<strong class="personal-row-amt ' + (inc ? "pos" : "neg") + '">' + (inc ? "+ " : "− ") + esc(fmtRs(e.amount)) + '</strong>' +
+        '<button class="personal-edit" type="button" data-personal-edit="' + esc(e.id) + '" aria-label="' + esc(tr("Edit")) + '">✏️</button>' +
         '<button class="personal-del" type="button" data-personal-del="' + esc(e.id) + '" aria-label="' + esc(tr("Delete")) + '">🗑</button></div>';
     }).join("");
     body.innerHTML = html;
     renderPersonalSyncStatus();
+    updatePersonalEditUI(); // v243: edit mode ka button/hint zaban ke sath taaza
+  }
+  // v243 (Boss order 22 Dec: "Edit b kya ja sky"): History se entry
+  // edit — Entry form prefilled khulta hai, save par WAHI entry update
+  // hoti hai (nayi nahi banti), updated_at bump se cloud merge mein
+  // edited version jeet-ti hai (personalMerge per-entry newer-wins).
+  // Linked (auto) entry edit ho to manualEdited mark lag jata hai:
+  // ledger sync/backfill/cleanup usay phir overwrite ya delete nahi
+  // karte, aur doston ka hisaab edit se bilkul nahi badalta.
+  var personalEditId = null;
+  function personalEditEntry(data, entryId, fields, nowIso) {
+    if (!data || !entryId || !Array.isArray(data.entries) || !fields) return null;
+    var entry = null;
+    data.entries.forEach(function (e) { if (e && e.id === entryId) entry = e; });
+    if (!entry) return null;
+    entry.type = fields.type === "income" ? "income" : "expense";
+    entry.amount = Math.round(Number(fields.amount) || 0);
+    entry.category = String(fields.category || "Other");
+    entry.note = String(fields.note || "").trim().slice(0, 120);
+    entry.date = String(fields.date || entry.date || "");
+    entry.updated_at = nowIso;
+    entry.manualEdited = true; // v243: haath se edit — auto sync/cleanup isay na chhere
+    entry.edited_at = nowIso;
+    return entry;
+  }
+  function updatePersonalEditUI() {
+    var btn = $("personalAddBtn"), cancel = $("personalEditCancelBtn"), hint = $("personalEditHint");
+    var editing = !!personalEditId;
+    if (btn) btn.textContent = editing ? "✏️ " + tr("Tabdeeli save karein") : "＋ " + tr("Entry add karein");
+    if (cancel) { cancel.hidden = !editing; cancel.textContent = tr("Cancel"); }
+    if (hint) {
+      var entry = null;
+      if (editing) loadPersonal().entries.forEach(function (e) { if (e && e.id === personalEditId) entry = e; });
+      var linked = !!(entry && entry.linkedTxnId);
+      hint.hidden = !linked;
+      if (linked) hint.textContent = tr("Ye entry doston ke hisaab se auto aayi thi — edit sirf personal hisaab mein hoga, doston ka hisaab nahi badlega.");
+    }
+  }
+  function startPersonalEdit(entryId) {
+    var entry = null;
+    loadPersonal().entries.forEach(function (e) { if (e && e.id === entryId) entry = e; });
+    if (!entry) { setPersonalMsg(tr("Ye entry mil nahi rahi — shayad delete ho gayi hai.")); return; }
+    personalEditId = entry.id;
+    setPersonalType(entry.type === "income" ? "income" : "expense");
+    if ($("personalAmount")) $("personalAmount").value = String(Math.round(Number(entry.amount) || 0));
+    var sel = $("personalCategory");
+    if (sel) {
+      // Category is type ki list mein na ho (purani/linked entry) to
+      // wahi category option bana kar select karo — edit mein ghum na ho.
+      var has = false;
+      for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === entry.category) has = true;
+      if (!has && entry.category) { var o = document.createElement("option"); o.value = entry.category; o.textContent = tr(entry.category); sel.appendChild(o); }
+      sel.value = entry.category || "Other";
+    }
+    if ($("personalDate")) $("personalDate").value = String(entry.date || todayLocal()).slice(0, 10);
+    if ($("personalNote")) $("personalNote").value = entry.note || "";
+    setPersonalMsg("");
+    showPersonalTab("add");
+    updatePersonalEditUI();
+    var amt = $("personalAmount"); if (amt) { try { amt.focus(); amt.select(); } catch (e) {} }
+  }
+  function cancelPersonalEdit(goHistory) {
+    personalEditId = null;
+    if ($("personalAmount")) $("personalAmount").value = "";
+    if ($("personalNote")) $("personalNote").value = "";
+    if ($("personalDate")) $("personalDate").value = todayLocal();
+    setPersonalType("expense");
+    updatePersonalEditUI();
+    if (goHistory) { showPersonalTab("history"); setPersonalMsg(tr("Edit cancel ho gaya.")); }
   }
   function addPersonalEntry() {
     var type = $("personalType").value === "income" ? "income" : "expense";
@@ -12809,12 +12887,25 @@
     if (!parseISODate(date)) { setPersonalMsg(tr("Sahi tareekh likhein.")); return; }
     var data = loadPersonal();
     var nowIso = new Date().toISOString();
-    data.entries.push({ id: newUuid(), type: type, amount: amount, category: category, note: note, date: date, created_at: nowIso, updated_at: nowIso });
+    var wasEdit = !!personalEditId;
+    if (wasEdit) {
+      // v243: wahi entry update — id/created_at/linked ids mehfooz,
+      // doston ka ledger bilkul nahi badalta.
+      if (!personalEditEntry(data, personalEditId, { type: type, amount: amount, category: category, note: note, date: date }, nowIso)) {
+        personalEditId = null; updatePersonalEditUI();
+        setPersonalMsg(tr("Ye entry mil nahi rahi — shayad delete ho gayi hai."));
+        return;
+      }
+    } else {
+      data.entries.push({ id: newUuid(), type: type, amount: amount, category: category, note: note, date: date, created_at: nowIso, updated_at: nowIso });
+    }
     if (!savePersonalStore(data)) { setPersonalMsg(tr("Save nahi ho saka — phone storage full ho sakti hai.")); return; }
+    personalEditId = null;
     personalMonth = date.slice(0, 7);
     $("personalAmount").value = ""; $("personalNote").value = "";
     renderPersonal();
-    setPersonalMsg(tr("Entry save ho gayi: ") + (type === "income" ? "+ " : "− ") + fmtRs(amount) + " (" + tr(category) + ")");
+    setPersonalMsg(tr(wasEdit ? "Entry update ho gayi: " : "Entry save ho gayi: ") + (type === "income" ? "+ " : "− ") + fmtRs(amount) + " (" + tr(category) + ")");
+    if (wasEdit) showPersonalTab("history"); // v243: edit ke baad History mein wapis, tabdeeli nazar aye
     syncPersonalFromCloud(); // v227: database mein bhi save
   }
   function savePersonalSettings() {
@@ -13215,6 +13306,7 @@
     if (data.deletedIds.indexOf(entryId) !== -1) return data; // tombstone: wapas na aye
     var existing = null;
     data.entries.forEach(function (e) { if (e && (e.id === entryId || e.linkedTxnId === link.linkedTxnId)) existing = e; });
+    if (existing && existing.manualEdited) return data; // v243: haath se edit ki gayi entry auto sync overwrite na kare
     var fields = { type: link.type, amount: Math.round(Number(link.amount)), category: link.category || "Other",
       note: String(link.note || "").slice(0, 120), date: link.date, linkedTxnId: link.linkedTxnId,
       linkedTxnIds: Array.isArray(link.linkedTxnIds) ? link.linkedTxnIds.slice() : [link.linkedTxnId],
@@ -13232,6 +13324,7 @@
       if (e && (e.linkedTxnId === link.linkedTxnId || (Array.isArray(e.linkedTxnIds) && e.linkedTxnIds.indexOf(link.linkedTxnId) !== -1))) existing = e;
     });
     if (!existing) return data;
+    if (existing.manualEdited) return data; // v243: edited entry ledger edit se na badle
     if (existing.linkedTxnId !== link.linkedTxnId) {
       // Split group ki entry: raqam "Aap ne diye" hai, aik net record ke
       // edit se nahi badalti — sirf tareekh taaza karo.
@@ -13246,6 +13339,7 @@
     if (!Array.isArray(data.deletedIds)) data.deletedIds = [];
     var keep = [];
     data.entries.forEach(function (e) {
+      if (e && e.manualEdited) { keep.push(e); return; } // v243: edited entry ledger delete par bhi mehfooz
       var ids = e && Array.isArray(e.linkedTxnIds) ? e.linkedTxnIds : [];
       var hit = e && (e.linkedTxnId === txnId || ids.indexOf(txnId) !== -1);
       if (!hit) { keep.push(e); return; }
@@ -13421,6 +13515,7 @@
     // Toggle off / shop mode mein bhi cleanup chale — galat kata paisa
     // har haal mein wapas hona chahiye.
     data.entries = data.entries.filter(function (e) {
+      if (e && e.manualEdited) return true; // v243: haath se edit ki gayi entry cleanup kabhi na uraye (raqam/date badli ho sakti hai)
       // v239: split-backfill entry bhi dobara validate karo — sakht rule
       // (sirf Khana split, pakka pattern, raqam match) par poora na
       // utre to delete + tombstone. Food 310 wali rehti hai.
@@ -15045,6 +15140,8 @@
   $("personalDownloadPdfBtn").addEventListener("click", downloadPersonalPdf); // v233
   $("personalDownloadXlsxBtn").addEventListener("click", downloadPersonalXlsx); // v233
   $("personalAddBtn").addEventListener("click", addPersonalEntry);
+  var personalEditCancelBtn = $("personalEditCancelBtn");
+  if (personalEditCancelBtn) personalEditCancelBtn.addEventListener("click", function () { cancelPersonalEdit(true); }); // v243
   $("personalSettingsBtn").addEventListener("click", savePersonalSettings);
   $("personalAutoLink").addEventListener("change", function () { // v232 toggle
     var data = loadPersonal();
@@ -15064,6 +15161,8 @@
     $(id).addEventListener("change", renderPersonal);
   }); // v229 history filter
   $("personalBody").addEventListener("click", function (e) {
+    var editBtn = e.target && e.target.closest ? e.target.closest("[data-personal-edit]") : null; // v243
+    if (editBtn) { startPersonalEdit(editBtn.getAttribute("data-personal-edit")); return; }
     var b = e.target && e.target.closest ? e.target.closest("[data-personal-del]") : null;
     if (!b) return;
     var delId = b.getAttribute("data-personal-del");
@@ -15078,6 +15177,7 @@
       var data = loadPersonal();
       var removed = personalDeleteEntry(data, delId, new Date().toISOString());
       if (!removed) return;
+      if (personalEditId === delId) cancelPersonalEdit(false); // v243: edit hoti entry delete ho to form saaf
       savePersonalStore(data); renderPersonal(); setPersonalMsg(tr("Entry delete ho gayi."));
       syncPersonalFromCloud(); // v227 tombstone database par bhi sync
       showUndoToast(tr("Entry delete ho gayi."), tr("Wapis lao"), function () {

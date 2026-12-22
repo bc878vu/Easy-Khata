@@ -94,7 +94,7 @@ window.addEventListener("error", function (e) {
     </div>
     <!-- v139: version stamp — login screen par kaun sa version hai, yahi
          se pata chale (footer "Developed by Asad" mein version KABHI nahi). -->
-    <p id="authVersion" class="auth-version">v242</p>
+    <p id="authVersion" class="auth-version">v243</p>
   </div>
   <!-- Auth -->
   <section id="authBox" class="card auth accent" hidden>
@@ -1030,7 +1030,9 @@ window.addEventListener("error", function (e) {
           <label><span data-i18n="Category">Category</span><select id="personalCategory"></select></label>
           <label><span data-i18n="Tareekh">Tareekh</span><input id="personalDate" type="date"></label>
           <label class="personal-wide"><span data-i18n="Kahan laga (note)">Kahan laga (note)</span><input id="personalNote" type="text" maxlength="120" placeholder="e.g. Ghar ka rashan" data-i18n-ph="e.g. Ghar ka rashan" autocomplete="off" data-lpignore="true"></label>
+          <p id="personalEditHint" class="muted personal-note personal-wide" hidden></p>
           <button id="personalAddBtn" class="btn btn-primary personal-add-btn" type="button" data-i18n="Entry add karein">＋ Entry add karein</button>
+          <button id="personalEditCancelBtn" class="btn btn-soft" type="button" hidden>Cancel karein</button>
         </div>
       </div>
       <div id="personalTabHistory" class="personal-pane" hidden>
