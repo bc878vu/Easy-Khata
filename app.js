@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v245";
+  var APP_VERSION = "v246";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10632,6 +10632,8 @@
   "Entry delete ho gayi!": "Entry deleted!",
   "Record delete ho gaya!": "Record deleted!",
   "Ye record pehle se maujood hai": "This record already exists",
+  "Duplicate record delete ho gaya!": "Duplicate record deleted!",
+  "%1 duplicate record delete ho gaye.": "%1 duplicate records deleted.",
   "Kya aap phir bhi save karna chahte hain?": "Do you still want to save it?",
   "Phir bhi save karein": "Save anyway",
   "Entry delete karein?": "Delete this entry?",
@@ -12104,7 +12106,7 @@
   function jumpToDue() { renderDueSoon(); openToolModal("dueModal"); }
   function jumpToBudget() { renderBudget(); openToolModal("budgetModal"); }
   function jumpToGoal() { renderSavingsGoal(); openToolModal("goalModal"); }
-  function jumpToPersonal() { personalMonth = todayLocal().slice(0, 7); showPersonalTab("dash"); showView("personal"); runPersonalBackfill(); } // v229 module + v238 auto-backfill (andar sync bhi)
+  function jumpToPersonal() { personalMonth = todayLocal().slice(0, 7); showPersonalTab("dash"); showView("personal"); runPersonalDupCleanupLocal(); runPersonalBackfill(); } // v229 module + v238 auto-backfill (andar sync bhi) + v246 guest duplicate cleanup
 
   /* ---------- v208: first-time onboarding wizard ----------
      Naya user pehli dafa app khole to har feature ka chhota card, aik aik
@@ -12630,6 +12632,12 @@
       });
       if (arr.length) settings[k] = arr;
     });
+    // v246: duplicate-cleanup one-time flag bhi union — jis device par
+    // migration chal gayi, dusre device ki purani settings jeetne par
+    // flag na ude (warna migration dobara chal kar legitimate record
+    // uda sakti hai). Dono par ho to pehla (purana) timestamp rakho.
+    var dupFlags = [a.settings.dupCleanupV246, b.settings.dupCleanupV246].filter(function (v) { return !!v; }).sort();
+    if (dupFlags.length) settings.dupCleanupV246 = dupFlags[0];
     return { entries: entries, months: months, deletedIds: deletedIds, deletedAt: deletedAt, restoredAt: restoredAt, settings: settings };
   }
   var personalSyncState = ""; // "" | syncing | ok | pending | guest
@@ -12663,8 +12671,14 @@
         if (!res.ok) return done(false);
         var cloud = res.body && res.body[0] ? res.body[0].data : {};
         var merged = personalMerge(loadPersonal(), cloud);
+        // v246 (Boss order 24 Dec 17:16 PKT "Still same"): one-time
+        // duplicate cleanup SIRF cloud merge ke BAAD — taake local khaali
+        // honay par flag lag kar cloud wale duplicate bach na jayein.
+        // Tombstone + flag merged data ke saath hi upsert hote hain.
+        var dupRemoved246 = personalDupCleanupV246(merged, new Date().toISOString());
         savePersonalStore(merged);
         renderPersonal();
+        if (dupRemoved246.length) { try { personalDupCleanupPopup(dupRemoved246); } catch (e) {} }
         return sb("khata_personal_hisaab?on_conflict=owner_id", {
           method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
           body: { owner_id: me, data: merged, updated_at: new Date().toISOString() }
@@ -12900,6 +12914,118 @@
       found = e;
     });
     return found;
+  }
+  /* v246 (Boss order 24 Dec 2026 17:05 + 17:16 PKT "Still same"):
+     one-time duplicate cleanup migration. Boss ke History mein "Chany
+     lye buny" aur "Buny chany lye" (dono Food −Rs 100, 23-12-2026)
+     duplicate manual records thay; Boss ne aik delete karne ka order
+     diya tha. Manual delete par bharosa karne ke bajaye app khud aik
+     dafa saaf karegi.
+     SAFETY (aam users ke legitimate records bachane ke liye):
+     - Sirf MANUAL entries (auto-linked/source wali kabhi nahi).
+     - Same type+amount+category+date AUR normalized note word-set
+       identical (word order ulta bhi).
+     - Note 2+ words ka ho to extra copy tabhi delete jab word order
+       ulta ho (re-entry ki nishani — wahi shakhs dobara likhe to order
+       badal jata hai), ya dono entries 1 ghante ke andar bani hon, ya
+       timestamps hi na hon. Exact same note ghanton baad dobara =
+       legitimate dusri khareed ho sakti hai, nahi chhedo.
+     - Note 0-1 word ka ho to sirf 10 minute ke andar wali copy
+       (double-tap) delete hoti hai.
+     - Sirf 24 Dec 2026 tak bani entries (cutoff) — is ke baad ke
+       records v245 duplicate-guard warning se handle honge, auto
+       delete kabhi nahi.
+     - One-time flag settings.dupCleanupV246 (merge mein union, upar
+       personalMerge dekho); har group mein aik asal entry hamesha
+       rehti hai, sirf extra copies tombstone ke saath jati hain taake
+       cloud sync se wapis na ayen.
+     Pure function (extraction-safe): data mutate karta hai, removed
+     entries wapis deta hai; popup caller dikhata hai. */
+  var PERSONAL_DUP_CLEANUP_CUTOFF = "2026-12-24T18:59:59.999Z"; // 24 Dec 2026 23:59 PKT
+  function personalDupCleanupV246(data, nowIso) {
+    var removed = [];
+    if (!data || !Array.isArray(data.entries)) return removed;
+    if (!data.settings || typeof data.settings !== "object") data.settings = {};
+    if (data.settings.dupCleanupV246) return removed; // one-time: dobara kabhi nahi
+    data.settings.dupCleanupV246 = nowIso || new Date().toISOString();
+    var cutoffMs = Date.parse(PERSONAL_DUP_CLEANUP_CUTOFF);
+    function isManual(e) {
+      return !!(e && e.id && !e.linkedTxnId && !e.source &&
+        !(Array.isArray(e.linkedTxnIds) && e.linkedTxnIds.length));
+    }
+    function createdMs(e) {
+      var ms = Date.parse(String(e.created_at || ""));
+      return isFinite(ms) ? ms : null;
+    }
+    function beforeCutoff(e) {
+      var ms = createdMs(e);
+      if (ms != null) return ms <= cutoffMs;
+      return String(e.date || "").slice(0, 10) <= "2026-12-24";
+    }
+    var groups = {};
+    data.entries.forEach(function (e) {
+      if (!isManual(e) || !beforeCutoff(e)) return;
+      var amt = Math.round(Number(e.amount) || 0);
+      if (amt <= 0) return;
+      var key = [e.type === "income" ? "income" : "expense", amt,
+        String(e.category || "Other"), String(e.date || "").slice(0, 10),
+        personalNoteWords(e.note)].join("|");
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(e);
+    });
+    Object.keys(groups).forEach(function (key) {
+      var list = groups[key];
+      if (list.length < 2) return;
+      // Asal entry = sab se pehle bani hui; baaki extra copies.
+      list = list.slice().sort(function (x, y) {
+        return String(x.created_at || "").localeCompare(String(y.created_at || ""));
+      });
+      var kept = list[0];
+      var keptWords = personalNoteWords(kept.note);
+      var wordCount = keptWords ? keptWords.split(" ").length : 0;
+      var keptRaw = String(kept.note || "").trim().toLowerCase().replace(/\s+/g, " ");
+      var keptMs = createdMs(kept);
+      list.slice(1).forEach(function (extra) {
+        var extraMs = createdMs(extra);
+        var gapMs = (keptMs != null && extraMs != null) ? Math.abs(extraMs - keptMs) : null;
+        var extraRaw = String(extra.note || "").trim().toLowerCase().replace(/\s+/g, " ");
+        var orderDiffers = extraRaw !== keptRaw; // word-set same, order ulta
+        var isDup = false;
+        if (wordCount >= 2) isDup = orderDiffers || gapMs == null || gapMs <= 3600000;
+        else isDup = gapMs != null && gapMs <= 600000; // 0-1 word: sirf double-tap
+        if (!isDup) return;
+        var gone = personalDeleteEntry(data, extra.id, nowIso || new Date().toISOString());
+        if (gone) removed.push(gone);
+      });
+    });
+    return removed;
+  }
+  // v246: cleanup ke baad popup + awaz lazmi (Boss order: har record
+  // save/update/delete par popup). Detail pehli removed entry ki;
+  // zyada hon to count bhi.
+  function personalDupCleanupPopup(removed) {
+    if (!removed || !removed.length) return;
+    var e = removed[0];
+    var detail = tr(e.type === "income" ? "Aamdani" : "Kharcha") + " " +
+      (e.type === "income" ? "+ " : "− ") + fmtRs(e.amount) +
+      " (" + tr(e.category || "Other") + ")" + (e.note ? " — " + e.note : "");
+    if (removed.length > 1) detail += " · " + saveSuccessDetailText(tr("%1 duplicate record delete ho gaye."), removed.length);
+    confirmRecordSaved(tr("Duplicate record delete ho gaya!"), detail);
+  }
+  // v246: guest / bina-login mode mein cloud merge nahi hota, local hi
+  // asal data hai — module khulne par wahi one-time cleanup local par.
+  // Logged-in user ke liye cleanup sirf syncPersonalFromCloud ke andar
+  // post-merge chalti hai (flag waqt se pehle na lage).
+  function runPersonalDupCleanupLocal() {
+    if (!guestMode && session) return;
+    var data = loadPersonal();
+    var removed = personalDupCleanupV246(data, new Date().toISOString());
+    if (removed.length && savePersonalStore(data)) {
+      renderPersonal();
+      try { personalDupCleanupPopup(removed); } catch (e) {}
+    } else if (data.settings && data.settings.dupCleanupV246) {
+      savePersonalStore(data); // flag mehfooz karo, dobara scan na ho
+    }
   }
   function addPersonalEntry(forceSave) {
     var type = $("personalType").value === "income" ? "income" : "expense";
@@ -13710,7 +13836,13 @@
   var personalBackfillScanKey = ""; // v241: sirf toggle handler compat ke liye
   function runPersonalBackfill() {
     var me = myId();
-    if (!me || !txns.length) return Promise.resolve(0); // ledger load honay ke baad hi scan
+    if (!me) return Promise.resolve(0);
+    if (!txns.length) {
+      // v246: ledger khaali ho tab bhi cloud sync chalao — post-merge
+      // one-time duplicate cleanup isi sync ke andar hoti hai.
+      if (!guestMode && session) return syncPersonalFromCloud().then(function () { return 0; }).catch(function () { return 0; });
+      return Promise.resolve(0); // ledger load honay ke baad hi scan
+    }
     // v241: session-once scan hata diya — loadAll complete honay par aur
     // personal module khulne par har dafa scan chalta hai (idempotent:
     // linked/tombstone/mark check duplicate kabhi nahi banata). Pehle
