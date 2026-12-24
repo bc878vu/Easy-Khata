@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v243";
+  var APP_VERSION = "v244";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10650,6 +10650,7 @@
   "Entry edit karein": "Edit entry",
   "Tabdeeli save karein": "Save changes",
   "Entry update ho gayi: ": "Entry updated: ",
+  "Entry update ho gayi!": "Entry updated!",
   "Edit cancel ho gaya.": "Edit cancelled.",
   "Edit kiya gaya": "Edited",
   "Auto · edit kiya gaya": "Auto · edited",
@@ -12905,6 +12906,15 @@
     $("personalAmount").value = ""; $("personalNote").value = "";
     renderPersonal();
     setPersonalMsg(tr(wasEdit ? "Entry update ho gayi: " : "Entry save ho gayi: ") + (type === "income" ? "+ " : "− ") + fmtRs(amount) + " (" + tr(category) + ")");
+    // v244: personal entry save/update par bhi popup + awaz (Boss order
+    // 24 Dec 17:00 PKT) — friends ledger wala confirmRecordSaved reuse,
+    // sound toggle (saveSoundEnabled) ka ehtaram, fail ho to save nahi rukta.
+    try {
+      confirmRecordSaved(
+        tr(wasEdit ? "Entry update ho gayi!" : "Record save ho gaya!"),
+        tr(type === "income" ? "Aamdani" : "Kharcha") + " " + (type === "income" ? "+ " : "− ") + fmtRs(amount) + " (" + tr(category) + ")" + (note ? " — " + note : "")
+      );
+    } catch (e) {}
     if (wasEdit) showPersonalTab("history"); // v243: edit ke baad History mein wapis, tabdeeli nazar aye
     syncPersonalFromCloud(); // v227: database mein bhi save
   }
