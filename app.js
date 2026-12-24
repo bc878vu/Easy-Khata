@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v244";
+  var APP_VERSION = "v245";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -10629,6 +10629,11 @@
   "⚠️ Budget ka 80% kharch ho gaya — hoshiyar rahein.": "⚠️ 80% of the budget is spent — be careful.",
   "Entry save ho gayi: ": "Entry saved: ",
   "Entry delete ho gayi.": "Entry deleted.",
+  "Entry delete ho gayi!": "Entry deleted!",
+  "Record delete ho gaya!": "Record deleted!",
+  "Ye record pehle se maujood hai": "This record already exists",
+  "Kya aap phir bhi save karna chahte hain?": "Do you still want to save it?",
+  "Phir bhi save karein": "Save anyway",
   "Entry delete karein?": "Delete this entry?",
   "Pakka delete karein? Ye wapis nahi ayega.": "Delete for sure? This cannot be undone.",
   "Haan, pakka delete karein": "Yes, delete for sure",
@@ -12877,7 +12882,26 @@
     updatePersonalEditUI();
     if (goHistory) { showPersonalTab("history"); setPersonalMsg(tr("Edit cancel ho gaya.")); }
   }
-  function addPersonalEntry() {
+  // v245 (Boss order 24 Dec 17:05 PKT): duplicate guard — "Chany lye
+  // buny" aur "Buny chany lye" jaisay ultay word-order walay note bhi
+  // aik hi record samjhe jayein. Pure helpers (extraction-safe).
+  function personalNoteWords(note) {
+    return String(note || "").toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, " ").split(" ").filter(function (w) { return !!w; }).sort().join(" ");
+  }
+  function personalFindDuplicate(entries, fields, excludeId) {
+    var found = null;
+    (entries || []).forEach(function (e) {
+      if (found || !e || (excludeId && e.id === excludeId)) return;
+      if (e.type !== fields.type) return;
+      if (Math.round(Number(e.amount) || 0) !== Math.round(Number(fields.amount) || 0)) return;
+      if (String(e.category || "Other") !== String(fields.category || "Other")) return;
+      if (String(e.date || "").slice(0, 10) !== String(fields.date || "").slice(0, 10)) return;
+      if (personalNoteWords(e.note) !== personalNoteWords(fields.note)) return;
+      found = e;
+    });
+    return found;
+  }
+  function addPersonalEntry(forceSave) {
     var type = $("personalType").value === "income" ? "income" : "expense";
     var amount = roundRs(parseFloat($("personalAmount").value));
     var category = $("personalCategory").value || "Other";
@@ -12887,6 +12911,17 @@
     if (amount > 10000000) { setPersonalMsg(tr("Raqam zyada se zyada Rs 10,000,000 ho sakti hai.")); return; }
     if (!parseISODate(date)) { setPersonalMsg(tr("Sahi tareekh likhein.")); return; }
     var data = loadPersonal();
+    // v245: duplicate guard — sirf manual save/edit par (auto-linked
+    // entries system banata hai, wo is function se nahi guzarte).
+    // Edit mein khud ko exclude karo; warning par Cancel = kuch save nahi.
+    if (forceSave !== true) {
+      var dup = personalFindDuplicate(data.entries, { type: type, amount: amount, category: category, note: note, date: date }, personalEditId);
+      if (dup) {
+        var dupDetail = tr(type === "income" ? "Aamdani" : "Kharcha") + " " + (type === "income" ? "+ " : "− ") + fmtRs(amount) + " (" + tr(category) + ")" + (note ? " — " + note : "") + " · " + fmtDate(date);
+        appDialog(tr("Ye record pehle se maujood hai") + ": " + dupDetail + ". " + tr("Kya aap phir bhi save karna chahte hain?"), { mode: "confirm", title: tr("Ye record pehle se maujood hai"), okText: tr("Phir bhi save karein"), cancelText: tr("Cancel") }).then(function (v) { if (v) addPersonalEntry(true); });
+        return;
+      }
+    }
     var nowIso = new Date().toISOString();
     var wasEdit = !!personalEditId;
     if (wasEdit) {
@@ -14592,21 +14627,23 @@
   // DELETE nahi bhejta — na normal view se, na admin apne normal account
   // se (admin CRUD sirf Admin Panel ke andar hota hai). Doosre dost ki
   // history, totals aur balances bilkul nahi badalte.
-  function hideTxnOnline(id) {
+  function hideTxnOnline(id, deleteDetail) {
     return sb("khata_txn_hidden", { method: "POST", prefer: "return=minimal", body: { txn_id: id, user_id: myId() } })
       .then(function (res) {
         if (!res.ok && res.status !== 409) {
-          if(isTransientResponse(res)){markConnectionIssue();offlineTxnHide(id);setTxnMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + tr(". Record hide kar diya gaya; thodi der mein khud update ho jayega."),true);return true;}
+          if(isTransientResponse(res)){markConnectionIssue();offlineTxnHide(id);setTxnMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + tr(". Record hide kar diya gaya; thodi der mein khud update ho jayega."),true);try{confirmRecordSaved(tr("Record delete ho gaya!"),deleteDetail||"");}catch(e){}return true;}
           setTxnMsg(tr("Record hataya nahi gaya") + saveErrDetail(res) + tr(" — dobara try karein."), false); return false;
         }
         hiddenTxnIds[id] = true;
         saveCache();
         renderAll();
         setTxnMsg(tr("Record history se hide ho gaya — total aur friend balance same hain."), true);
+        try { confirmRecordSaved(tr("Record delete ho gaya!"), deleteDetail || ""); } catch (e) {} // v245: delete popup + awaz
         return true;
       }).catch(function () {
         offlineTxnHide(id);
         setTxnMsg(tr("Record history se hide ho gaya. Balance par koi asar nahi padega."), true);
+        try { confirmRecordSaved(tr("Record delete ho gaya!"), deleteDetail || ""); } catch (e) {} // v245
         return true;
       });
   }
@@ -14616,6 +14653,7 @@
     if (!t) return;
     if (isTxnLocked(t)) { setTxnMsg(LOCK_MSG, false); return; } // settled history — handler-level guard
     if (t.payer_id !== myId() && t.receiver_id !== myId()) return; // sirf involved user apne liye hide kar sakta hai (admin bhi normal view mein aam user hai)
+    var deleteDetail = saveSuccessDetailText(t.payer_id === myId() ? tr("%1 ko %2 diye") : tr("%1 se %2 liye"), profileName(t.payer_id === myId() ? t.receiver_id : t.payer_id), fmtRs(t.amount)) + (t.note ? " — " + t.note : "");
     askDoubleConfirm("Record history se hatayein?", tr("Ye record sirf history se hide hoga. Aapka total balance aur dost ki list ka balance bilkul change nahi hoga. Doosre dost ko bhi koi fark nahi parega."), "History se hatayein", function () {
     if (guestMode) {
       // Guest history hide only: preserve the underlying transaction for balances.
@@ -14624,9 +14662,10 @@
       unlinkPersonalFromTxn(id); // v232
       renderAll();
       setTxnMsg(tr("Record delete ho gaya."), true);
+      try { confirmRecordSaved(tr("Record delete ho gaya!"), deleteDetail); } catch (e) {} // v245: guest delete popup + awaz
       return;
     }
-    hideTxnOnline(id).then(function (ok) { if (ok) unlinkPersonalFromTxn(id); }); // v232
+    hideTxnOnline(id, deleteDetail).then(function (ok) { if (ok) unlinkPersonalFromTxn(id); }); // v232
     });
   }
 
@@ -15190,13 +15229,22 @@
       if (personalEditId === delId) cancelPersonalEdit(false); // v243: edit hoti entry delete ho to form saaf
       savePersonalStore(data); renderPersonal(); setPersonalMsg(tr("Entry delete ho gayi."));
       syncPersonalFromCloud(); // v227 tombstone database par bhi sync
-      showUndoToast(tr("Entry delete ho gayi."), tr("Wapis lao"), function () {
-        var d2 = loadPersonal();
-        if (personalUndoDelete(d2, removed, new Date().toISOString())) {
-          savePersonalStore(d2); renderPersonal(); setPersonalMsg(tr("Entry wapis aa gayi."));
-          syncPersonalFromCloud();
-        }
-      });
+      // v245 (Boss order): delete par bhi popup + awaz lazmi. Undo toast
+      // popup ke baad aata hai taake popup usay block na kare — undo
+      // popup band honay ke baad bhi poore 8 second available rehta hai.
+      try {
+        confirmRecordSaved(tr("Entry delete ho gayi!"),
+          tr(entry.type === "income" ? "Aamdani" : "Kharcha") + " " + (entry.type === "income" ? "+ " : "− ") + fmtRs(entry.amount) + " (" + tr(entry.category || "Other") + ")" + (entry.note ? " — " + entry.note : ""));
+      } catch (e) {}
+      setTimeout(function () {
+        showUndoToast(tr("Entry delete ho gayi."), tr("Wapis lao"), function () {
+          var d2 = loadPersonal();
+          if (personalUndoDelete(d2, removed, new Date().toISOString())) {
+            savePersonalStore(d2); renderPersonal(); setPersonalMsg(tr("Entry wapis aa gayi."));
+            syncPersonalFromCloud();
+          }
+        });
+      }, 3100);
     });
   });
   $("drawerDukaanBtn").addEventListener("click", function () { toggleDukaanMode(); renderDrawer(); });
