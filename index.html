@@ -35,7 +35,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=175">
+<link rel="stylesheet" href="styles.css?v=176">
 </head>
 <body>
 
@@ -1095,8 +1095,16 @@ window.addEventListener("error", function (e) {
           </div>
         </div>
         <p id="adminMsg" class="msg" role="status"></p>
-        <div class="admin-kpis" id="adminKpis" aria-live="polite"></div>
-        <div class="admin-grid">
+        <nav class="admin-page-nav" aria-label="Admin pages">
+          <button type="button" class="admin-page-tab is-active" data-admin-page-btn="dashboard">🏠 <span data-i18n="Dashboard">Dashboard</span></button>
+          <button type="button" class="admin-page-tab" data-admin-page-btn="users">👥 <span data-i18n="Users">Users</span></button>
+          <button type="button" class="admin-page-tab" data-admin-page-btn="groups">🏘️ <span data-i18n="Groups">Groups</span></button>
+          <button type="button" class="admin-page-tab" data-admin-page-btn="members">🧑‍🤝‍🧑 <span data-i18n="Members">Members</span></button>
+          <button type="button" class="admin-page-tab" data-admin-page-btn="business">🏢 <span data-i18n="Business">Business</span></button>
+        </nav>
+        <button id="adminPageBackBtn" class="btn btn-soft btn-mini" type="button" hidden data-i18n="← Admin Dashboard">← Admin Dashboard</button>
+        <div class="admin-kpis" data-admin-page="dashboard" id="adminKpis" aria-live="polite"></div>
+        <div class="admin-grid" data-admin-page="dashboard">
           <article class="admin-panel admin-chart-panel">
             <div class="admin-panel-head"><div><h2 data-i18n="Transaction activity">Transaction activity</h2><p data-i18n="Last 14 days · loaded ledger records">Last 14 days · loaded ledger records</p></div><span class="admin-live-tag" data-i18n="LIVE DATA">LIVE DATA</span></div>
             <div id="adminDailyChart" class="admin-chart" role="img" aria-label="Daily transaction activity chart" data-i18n-aria="Daily transaction activity chart"></div>
@@ -1106,7 +1114,7 @@ window.addEventListener("error", function (e) {
             <div id="adminMonthlyChart" class="admin-chart" role="img" aria-label="Monthly transaction volume chart" data-i18n-aria="Monthly transaction volume chart"></div>
           </article>
         </div>
-        <div class="admin-grid admin-lower-grid">
+        <div class="admin-grid admin-lower-grid" data-admin-page="dashboard">
           <article class="admin-panel" id="adminRecentPanel" tabindex="-1">
             <div class="admin-panel-head"><div><h2 data-i18n="Recent ledger activity">Recent ledger activity</h2><p id="adminRecentSub" data-i18n="Latest transactions available in this session">Latest transactions available in this session</p></div><button id="adminRecentClearBtn" class="btn btn-soft btn-mini" type="button" hidden data-i18n="✕ Filter saaf karein">✕ Filter saaf karein</button></div>
             <div id="adminRecentActivity" class="admin-recent-list"></div>
@@ -1116,7 +1124,7 @@ window.addEventListener("error", function (e) {
             <div id="adminTopUsers" class="admin-top-users"></div>
           </article>
         </div>
-        <article class="admin-panel admin-users-panel">
+        <article class="admin-panel admin-users-panel" data-admin-page="users" hidden>
           <div class="admin-panel-head admin-users-heading">
             <div><h2 data-i18n="User management">User management</h2><p id="adminStats" data-i18n="Users aur account controls">Users aur account controls</p></div>
             <button id="adminAddUserBtn" class="btn btn-primary" type="button" data-i18n="＋ Add user">＋ Add user</button>
@@ -1139,7 +1147,7 @@ window.addEventListener("error", function (e) {
           </div>
           <div id="adminUserList" class="admin-user-grid"></div>
         </article>
-        <article class="admin-panel admin-users-panel">
+        <article class="admin-panel admin-users-panel" data-admin-page="groups" hidden>
           <div class="admin-panel-head admin-users-heading">
             <div><h2 data-i18n="Group management">Group management</h2><p data-i18n="All business groups · edit, suspend, restore and safe delete">All business groups · edit, suspend, restore and safe delete</p></div>
             <button id="adminCreateCommunityBtn" class="btn btn-primary" type="button" data-i18n="＋ Create group">＋ Create group</button>
@@ -1151,7 +1159,7 @@ window.addEventListener("error", function (e) {
           </div>
           <div id="adminCommunityList" class="admin-user-grid"></div>
         </article>
-        <article class="admin-panel admin-users-panel">
+        <article class="admin-panel admin-users-panel" data-admin-page="members" hidden>
           <div class="admin-panel-head"><div><h2 data-i18n="All group members">All group members</h2><p data-i18n="Manage roles, access and group ownership. Ledger history remains intact.">Manage roles, access and group ownership. Ledger history remains intact.</p></div></div>
           <div class="admin-toolbar">
             <div class="admin-search"><span>⌕</span><input id="adminMemberSearch" type="search" placeholder="Search member, email or group…" aria-label="Search group members" data-i18n-aria="Search group members" data-i18n-ph="Search member, email or group…" autocomplete="off" data-lpignore="true"></div>
@@ -1162,7 +1170,7 @@ window.addEventListener("error", function (e) {
         </article>
         <!-- v176: Admin Panel Business controls — admin-only, local data only (cloud sync nahi). -->
         <!-- v177: upar full-width navigation button + compact responsive grid (columns mein mazeed cheezein add nahi). -->
-        <article class="admin-panel admin-users-panel" id="bizAdminBizSection" hidden>
+        <article class="admin-panel admin-users-panel" id="bizAdminBizSection" data-admin-page="business" hidden>
           <div class="admin-panel-head"><div><h2 data-i18n="Business — dukaan data">Business — dukaan data</h2><p data-i18n="Sirf is device par maujood business data — cloud sync abhi nahi hai.">Sirf is device par maujood business data — cloud sync abhi nahi hai.</p></div></div>
           <div class="biz-admin-top">
             <button id="bizAdminOpenBizBtn" class="btn btn-primary biz-admin-open" type="button"><span aria-hidden="true">🏢</span> <span data-i18n="Business kholein">Business kholein</span></button>
@@ -1194,7 +1202,7 @@ window.addEventListener("error", function (e) {
           </div>
           <p id="bizAdminMsg" class="msg" role="status"></p>
         </article>
-        <p class="admin-footnote" data-i18n="Analytics haal hi mein load kiye gaye 500 transactions par mabni hain.">Analytics haal hi mein load kiye gaye 500 transactions par mabni hain.</p>
+        <p class="admin-footnote" data-admin-page="dashboard" data-i18n="Analytics haal hi mein load kiye gaye 500 transactions par mabni hain.">Analytics haal hi mein load kiye gaye 500 transactions par mabni hain.</p>
       </div>
     </section>
 
@@ -1315,7 +1323,10 @@ window.addEventListener("error", function (e) {
     <div class="field"><label for="adminCommunityUsername" data-i18n="Group username">Group username</label><input id="adminCommunityUsername" maxlength="30" autocomplete="off" data-lpignore="true"></div>
     <div class="field"><label for="adminCommunityDescription" data-i18n="Description">Description</label><textarea id="adminCommunityDescription" maxlength="240" rows="3"></textarea></div>
     <label class="check"><input id="adminCommunityListed" type="checkbox" data-i18n="Show in public group directory"> Show in public group directory</label>
-    <div class="field"><label for="adminCommunityPassword" data-i18n="New group password">New group password <span class="optional-label" data-i18n="Leave blank to keep current">Leave blank to keep current</span></label><input id="adminCommunityPassword" type="password" minlength="10" autocomplete="new-password"></div>
+    <div class="field"><label data-i18n="Group password">Group password</label><p id="adminCommunityPasswordStatus" class="muted"></p></div>
+    <div class="field"><label for="adminCommunityPassword" data-i18n="New group password">New group password <span class="optional-label" data-i18n="Leave blank to keep current">Leave blank to keep current</span></label><div class="password-row"><input id="adminCommunityPassword" type="password" minlength="10" autocomplete="new-password"><button id="adminCommunityPasswordEye" class="btn btn-soft btn-mini" type="button" aria-label="Show password">👁️</button></div></div>
+    <div class="field"><label for="adminCommunityPasswordConfirm" data-i18n="Confirm new password">Confirm new password</label><div class="password-row"><input id="adminCommunityPasswordConfirm" type="password" minlength="10" autocomplete="new-password"><button id="adminCommunityPasswordConfirmEye" class="btn btn-soft btn-mini" type="button" aria-label="Show password">👁️</button></div></div>
+    <p class="muted" data-i18n="Password kam az kam 10 harf ka ho. Naya password lagte hi purana band ho jayega — jo dost pehle se member hain, un par koi asar nahi hoga. Purana password kahin dikhaya nahi jata.">Password kam az kam 10 harf ka ho. Naya password lagte hi purana band ho jayega — jo dost pehle se member hain, un par koi asar nahi hoga. Purana password kahin dikhaya nahi jata.</p>
     <button id="adminCommunityEditSave" class="btn btn-primary btn-block" type="button" data-i18n="Save group changes">Save group changes</button>
     <p id="adminCommunityEditMsg" class="msg" role="status"></p>
   </section>
@@ -1407,6 +1418,6 @@ window.addEventListener("error", function (e) {
     </section>
   </div>
 
-<script src="app.js?v=222"></script>
+<script src="app.js?v=223"></script>
 </body>
 </html>

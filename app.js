@@ -1228,7 +1228,7 @@
       }
     } catch (e) {}
     if (notifTimer) clearInterval(notifTimer);
-    notifTimer = setInterval(function () { if (session) loadNotifs(); }, 30000);
+    notifTimer = setInterval(function () { if (session) loadNotifs(); }, 120000); // egress fix 30s->2min
   }
   /* ---------- views (bottom nav: Khata | Account) ---------- */
   var currentView = "khata";
@@ -1359,6 +1359,8 @@
         closeCropEditor();
       } else if (level.kind === "members") {
         var mo = $("membersOverlay"); if (mo) mo.hidden = true;
+      } else if (level.kind === "adminPage") {
+        if (typeof showAdminPage === "function") showAdminPage("dashboard", true);
       } else if (level.kind === "adminEdit") {
         var ae = $("adminCommunityEditOverlay"); if (ae) ae.hidden = true;
         adminEditingWorkspace = null;
@@ -3920,6 +3922,7 @@
     }).catch(function(){});
   }
   function loadNotifs() {
+    if (document.hidden) return; // egress fix: background polling band, push phir bhi aayega
     if (guestMode || !session || !session.access_token) return; // v71: guest mode mein kabhi account notifs nahi
     sb("khata_notifications?select=*&user_id=eq." + encodeURIComponent(myId()) + "&order=created_at.desc&limit=50")
       .then(function (res) {
@@ -5201,6 +5204,23 @@
   function renderAdminBtn() { // v153: sirf admin button toggle — network nahi, har renderAll par sasta
     var b = $("navAdminBtn"); if (b) b.hidden = !isAdmin();
   }
+  // v248: admin har module ka apna page — aik lambi column nahi.
+  var adminPageCurrent="dashboard";
+  function showAdminPage(page,skipBack) {
+    adminPageCurrent=page||"dashboard";
+    document.querySelectorAll("[data-admin-page]").forEach(function(el){
+      var show=el.getAttribute("data-admin-page")===adminPageCurrent;
+      if(el.id==="bizAdminBizSection"&&show&&typeof renderAdminBusiness==="function"){try{renderAdminBusiness();}catch(e){}}
+      el.hidden=!show;
+    });
+    document.querySelectorAll("[data-admin-page-btn]").forEach(function(b){
+      var on=b.getAttribute("data-admin-page-btn")===adminPageCurrent;
+      b.classList.toggle("is-active",on);b.setAttribute("aria-current",on?"page":"false");
+    });
+    var back=$("adminPageBackBtn");if(back)back.hidden=adminPageCurrent==="dashboard";
+    if(!skipBack&&adminPageCurrent!=="dashboard")backPush({kind:"adminPage"});
+    try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}
+  }
   function renderAdmin() {
     renderAdminBtn();
     renderAdminBusiness(); // v176: local-only business controls — network se pehle, offline bhi
@@ -5262,11 +5282,11 @@
         '<div class="admin-user-actions"><button class="btn btn-soft btn-mini" data-admin-community-edit="'+esc(w.id)+'" type="button">Edit</button>'+
         '<button class="btn btn-soft btn-mini" data-admin-community-members="'+esc(w.id)+'" type="button">👥 Members</button>'+
         '<button class="btn btn-soft btn-mini" data-admin-community-status="'+esc(w.id)+'" data-next-status="'+(suspended?'active':'suspended')+'" type="button">'+(suspended?'Restore':'Suspend')+'</button>'+
-        '<button class="btn btn-danger btn-mini" data-admin-community-delete="'+esc(w.id)+'" type="button">Delete if empty</button></div>'+
-        '<div class="admin-community-add-member"><input type="email" data-admin-add-email="'+esc(w.id)+'" placeholder="Existing user email">'+
+        '<button class="btn btn-danger btn-mini" data-admin-community-delete="'+esc(w.id)+'" type="button">Delete if empty</button>'+'<button class="btn btn-soft btn-mini" data-admin-community-password="'+esc(w.id)+'" type="button">🔐 '+tr("Password")+'</button></div>'+
+        '<div class="admin-community-add-member"><input type="email" data-admin-add-email="'+esc(w.id)+'" placeholder="Existing user email" list="adminUserEmailList" autocomplete="off">'+
         '<select data-admin-add-role="'+esc(w.id)+'"><option value="staff">Staff</option><option value="accountant">Accountant</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select>'+
         '<button class="btn btn-primary btn-mini" data-admin-add-member="'+esc(w.id)+'" type="button">Add member</button></div></article>';
-    }).join("")+(rows.length>shown.length?'<button class="btn btn-soft btn-block" id="adminCommunityMoreBtn" type="button">Show more — '+(rows.length-shown.length)+' baqi</button>':"");
+    }).join("")+'<datalist id="adminUserEmailList">'+(adminUsers||[]).filter(function(u){return u.email&&!u.blocked;}).map(function(u){return '<option value="'+esc(normalizeAdminEmail(u.email))+'">'+esc(u.name||"")+'</option>';}).join("")+'</datalist>'+(rows.length>shown.length?'<button class="btn btn-soft btn-block" id="adminCommunityMoreBtn" type="button">Show more — '+(rows.length-shown.length)+' baqi</button>':"");
     var commMoreBtn=$("adminCommunityMoreBtn");
     if(commMoreBtn)commMoreBtn.addEventListener("click",function(){adminCommunityShown+=20;renderAdminCommunities();});
     cdAttachIn(box); // v73: per-row role picker bhi custom dropdown
@@ -5306,7 +5326,9 @@
     $("adminCommunityUsername").value=w.community_username||"";
     $("adminCommunityDescription").value=w.community_description||"";
     $("adminCommunityListed").checked=!!w.community_listed;
-    $("adminCommunityPassword").value="";
+    $("adminCommunityPassword").value="";$("adminCommunityPasswordConfirm").value="";
+    $("adminCommunityPassword").type="password";$("adminCommunityPasswordConfirm").type="password";
+    var pwStatus=$("adminCommunityPasswordStatus");if(pwStatus)pwStatus.textContent=w.password_configured?tr("🔐 Password laga hua hai — naya likh kar badal sakte hain."):tr("🔓 Abhi password nahi laga — neeche naya password likh kar laga dein.");
     adminSetCommunityEditMsg("");
     $("adminCommunityEditOverlay").hidden=false;
     backPush({ kind: "adminEdit" }); // v213: back par edit overlay band ho
@@ -5319,6 +5341,7 @@
     var password=$("adminCommunityPassword").value;
     if(name.length<2||name.length>100||!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)){adminSetCommunityEditMsg(tr("Group name ya username sahi nahi."),false);return;}
     if(password&&password.length<10){adminSetCommunityEditMsg(tr("Naya password kam az kam 10 characters ka ho."),false);return;}
+    if(password&&password!==$("adminCommunityPasswordConfirm").value){adminSetCommunityEditMsg(tr("Dono password aik jaise hon."),false);return;}
     var btn=$("adminCommunityEditSave");btn.disabled=true;
     sb("rpc/admin_update_workspace",{method:"POST",body:{
       p_workspace_id:adminEditingWorkspace.id,p_name:name,p_username:username,
@@ -5327,7 +5350,9 @@
       btn.disabled=false;
       if(!res.ok){adminSetCommunityEditMsg((res.body&&res.body.message)||tr("Group update nahi hua."),false);return;}
       $("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;
-      setAdminMsg(tr("Group update ho gaya."),true);loadAdminWorkspaceManagement();
+      setAdminMsg(password?tr("Group password badal gaya — purana password ab nahi chalega."):tr("Group update ho gaya."),true);
+      if(password)confirmRecordSaved(tr("Password badal gaya!"),tr("Purana password band ho gaya hai. Naya password sirf un doston ko dein jin ko join karwana hai."));
+      loadAdminWorkspaceManagement();
     }).catch(function(){btn.disabled=false;adminSetCommunityEditMsg(tr("Connection issue — changes save nahi huay."),false);});
   }
   async function setAdminCommunityStatus(id,status) {
@@ -5353,17 +5378,37 @@
     var f=$("adminMemberCommunityFilter");if(!f)return;
     f.value=id;cdSync(f);
     adminCommunityMemberShown=20;renderAdminCommunityMembers();
-    var panel=$("adminCommunityMemberList");
-    if(panel){var top=panel.getBoundingClientRect().top+(window.scrollY||0)-8;window.scrollTo({top:top,behavior:"smooth"});}
+    showAdminPage("members");
   }
+  // v248: direct add member — email normalize (trim/lowercase, darmiyan
+  // ki spaces khatam), pehle se member/blocked ki saaf khabar, aur
+  // server "not found" de to asal wajah samjhao: RPC sirf usi account ko
+  // manta hai jis ka Easy Khata profile ho ya signup par app=easy-khata
+  // laga ho. Doosri app (shared auth) par bana account, ya sirf signup
+  // kar ke kabhi login na karne wala user, is check mein nahi aata.
+  function normalizeAdminEmail(v){return String(v||"").trim().toLowerCase().replace(/\s+/g,"");}
   function adminAddCommunityMember(id) {
-    var email=$("adminCommunityList").querySelector('[data-admin-add-email="'+id+'"]').value.trim();
+    var input=$("adminCommunityList").querySelector('[data-admin-add-email="'+id+'"]');
+    var email=normalizeAdminEmail(input.value);
+    input.value=email;
     var role=$("adminCommunityList").querySelector('[data-admin-add-role="'+id+'"]').value;
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setAdminMsg(tr("Registered user ka valid email likhein."),false);return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setAdminMsg(tr("Registered user ka valid email likhein."),false);scrollAdminMsgIntoView();return;}
+    var already=(adminWorkspaceMembers||[]).filter(function(m){return m.workspace_id===id&&normalizeAdminEmail(m.user_email)===email&&m.member_status==="active";})[0];
+    if(already){setAdminMsg(tr("Ye user pehle se is group ka member hai."),false);scrollAdminMsgIntoView();return;}
+    var known=(adminUsers||[]).filter(function(u){return normalizeAdminEmail(u.email)===email;})[0];
+    if(known&&known.blocked){setAdminMsg(tr("Ye user blocked hai — pehle unblock karein, phir add karein."),false);scrollAdminMsgIntoView();return;}
     sb("rpc/admin_add_workspace_member",{method:"POST",body:{p_workspace_id:id,p_email:email,p_role:role}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Member add nahi hua. Email account registered hona chahiye."),false);return;}
-      setAdminMsg(tr("User group mein add ho gaya."),true);loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg(tr("Connection issue — member add nahi hua."),false);});
+      if(!res.ok){
+        var msg=(res.body&&res.body.message)||"";
+        if(/was not found/i.test(msg))setAdminMsg(tr("Is email ka Easy Khata account nahi mila. Email ki spelling check karein — aur user ko kahein Easy Khata mein isi email se account bana kar aik dafa login kare, phir add karein. Doosri app par bana account yahan nahi chalta."),false);
+        else setAdminMsg(msg||tr("Member add nahi hua. Email account registered hona chahiye."),false);
+        scrollAdminMsgIntoView();return;
+      }
+      input.value="";
+      setAdminMsg(tr("User group mein add ho gaya."),true);scrollAdminMsgIntoView();
+      confirmRecordSaved(tr("Member add ho gaya!"),email);
+      loadAdminWorkspaceManagement();
+    }).catch(function(){setAdminMsg(tr("Connection issue — member add nahi hua."),false);scrollAdminMsgIntoView();});
   }
   function adminSaveCommunityMember(key) {
     var parts=key.split("|"),id=parts[0],user=parts[1];
@@ -10545,7 +10590,7 @@
   var bizResetArm = false;
   function renderAdminBusiness() {
     var sec = $("bizAdminBizSection"); if (!sec) return;
-    sec.hidden = !isAdmin();
+    sec.hidden = !isAdmin() || (typeof adminPageCurrent!=="undefined" && adminPageCurrent!=="business");
     if (!isAdmin()) return;
     bizLoad();
     var ov = $("bizAdminOverview"); if (ov) {
@@ -12177,6 +12222,15 @@
   "User deactivate ho gaya. Un ka ledger data mehfooz hai.": "User deactivated. Their ledger data is safe.",
   "User delete nahi hua — dobara try karein.": "User was not deleted — please try again.",
   "User group mein add ho gaya.": "User added to the group.",
+  "Ye user pehle se is group ka member hai.": "This user is already a member of this group.",
+  "Ye user blocked hai — pehle unblock karein, phir add karein.": "This user is blocked — unblock them first, then add.",
+  "Is email ka Easy Khata account nahi mila. Email ki spelling check karein — aur user ko kahein Easy Khata mein isi email se account bana kar aik dafa login kare, phir add karein. Doosri app par bana account yahan nahi chalta.": "No Easy Khata account was found for this email. Check the spelling — and ask the user to create an account in Easy Khata with this email and log in once, then add them. An account made in another app does not work here.",
+  "Member add ho gaya!": "Member added!",
+  "🔐 Password laga hua hai — naya likh kar badal sakte hain.": "🔐 A password is set — type a new one to change it.",
+  "🔓 Abhi password nahi laga — neeche naya password likh kar laga dein.": "🔓 No password is set yet — type a new password below to set one.",
+  "Group password badal gaya — purana password ab nahi chalega.": "Group password changed — the old password will no longer work.",
+  "Password badal gaya!": "Password changed!",
+  "Purana password band ho gaya hai. Naya password sirf un doston ko dein jin ko join karwana hai.": "The old password has stopped working. Give the new password only to friends you want to let join.",
   "User nahi bana — dobara try karein.": "User was not created — please try again.",
   "User unblock ho gaya.": "User unblocked.",
   "User update ho gaya.": "User updated.",
@@ -15509,6 +15563,7 @@
   $("adminCommunityList").addEventListener("click",function(e){
     var members=e.target.closest("[data-admin-community-members]");if(members){adminShowCommunityMembers(members.getAttribute("data-admin-community-members"));return;}
     var edit=e.target.closest("[data-admin-community-edit]");if(edit){editAdminCommunity(edit.getAttribute("data-admin-community-edit"));return;}
+    var pw=e.target.closest("[data-admin-community-password]");if(pw){editAdminCommunity(pw.getAttribute("data-admin-community-password"));setTimeout(function(){var f=$("adminCommunityPassword");if(f){f.scrollIntoView({block:"center"});f.focus();}},60);return;}
     var status=e.target.closest("[data-admin-community-status]");if(status){setAdminCommunityStatus(status.getAttribute("data-admin-community-status"),status.getAttribute("data-next-status"));return;}
     var del=e.target.closest("[data-admin-community-delete]");if(del){deleteAdminCommunity(del.getAttribute("data-admin-community-delete"));return;}
     var add=e.target.closest("[data-admin-add-member]");if(add){adminAddCommunityMember(add.getAttribute("data-admin-add-member"));}
@@ -15520,6 +15575,10 @@
   $("adminCommunityEditClose").addEventListener("click",function(){backRemoveKind("adminEdit");$("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;});
   $("adminCommunityEditOverlay").addEventListener("click",function(e){if(e.target===$("adminCommunityEditOverlay")){backRemoveKind("adminEdit");$("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;}});
   $("adminCommunityEditSave").addEventListener("click",saveAdminCommunity);
+  document.querySelectorAll("[data-admin-page-btn]").forEach(function(b){b.addEventListener("click",function(){showAdminPage(b.getAttribute("data-admin-page-btn"));});});
+  $("adminPageBackBtn").addEventListener("click",function(){backRemoveKind("adminPage");showAdminPage("dashboard",true);});
+  wireEye("adminCommunityPasswordEye","adminCommunityPassword");
+  wireEye("adminCommunityPasswordConfirmEye","adminCommunityPasswordConfirm");
 
   $("adminUserList").addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("[data-admin-block]") : null;

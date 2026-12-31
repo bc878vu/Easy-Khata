@@ -2660,3 +2660,10 @@ input,select,textarea,button{max-width:100%}
 .split-person-grid .split-net.neg b{color:#b42318}
 .split-detail-old{font-size:.82rem;color:var(--muted);background:var(--accent-soft,#eef2ff);border-radius:12px;padding:10px 12px}
 @media(max-width:380px){.split-person-grid{grid-template-columns:1fr 1fr}.split-person-grid .split-net{grid-column:1/-1}}
+
+.password-row{display:flex;gap:8px;align-items:center}.password-row input{flex:1;min-width:0}
+
+.admin-page-nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.admin-page-tab{flex:1 1 auto;min-width:100px;padding:12px 10px;border-radius:14px;border:1px solid var(--border,#d7e3dc);background:var(--card,#fff);color:inherit;font-weight:700;cursor:pointer}
+.admin-page-tab.is-active{background:#0b6e4f;color:#fff;border-color:#0b6e4f}
+#adminPageBackBtn{margin-bottom:12px}
