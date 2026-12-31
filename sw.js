@@ -3,13 +3,13 @@
    cache fallback (last-synced balance is visible offline too). Auth, POST and
    DELETE are always network-only — a record written offline is queued in the
    app's outbox (localStorage) and syncs automatically when back online. */
-var CACHE = "easy-khata-v250-0";
+var CACHE = "easy-khata-v251-0";
 var SHELL = [
   "./",
   "index.html",
-  "styles.css?v=176",
+  "styles.css?v=177",
   "config.js?v=4",
-  "app.js?v=223",
+  "app.js?v=226",
   "firebase-messaging-sw.js",
   "manifest.webmanifest",
   "icons/icon.svg",

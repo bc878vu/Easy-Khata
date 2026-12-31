@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v250";
+  var APP_VERSION = "v251";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -506,7 +506,7 @@
       var fullAt = txnFullSyncAt;
       if (!fullAt) { var prev = loadCache(currentWorkspaceId); if (prev && prev.txnFullSyncAt) fullAt = prev.txnFullSyncAt; }
       var payload = {
-        profiles: profiles, txns: txns, contacts: myContacts, notifs: notifs,
+        profiles: profiles, txns: txns.filter(function(t){return !t._crossWorkspace;}), contacts: myContacts, notifs: notifs,
         workspaces: workspaces, hidden: Object.keys(hiddenTxnIds), workspaceId: currentWorkspaceId, savedAt: Date.now(), txnFullSyncAt: fullAt || 0,
         recurring: recurringRules, monthlyReportSeen: monthlyReportSeen
       };
@@ -2285,8 +2285,17 @@
     // Check first: if the profile already exists, leave it alone.
     // (Old code overwrote it on every login with the signup-time name/number —
     // a number changed in settings reverted to the old one on next login.)
-    return sb("khata_profiles?id=eq." + encodeURIComponent(u.id) + "&select=id", {}).then(function (res) {
-      if (res.ok && res.body && res.body.length) return;
+    return sb("khata_profiles?id=eq." + encodeURIComponent(u.id) + "&select=id,phone", {}).then(function (res) {
+      if (res.ok && res.body && res.body.length) {
+        // v251 PERMANENT: profile hai lekin phone khali aur signup metadata
+        // mein number hai to backfill — warna manual-contact auto-link
+        // kabhi match nahi hota tha (Hamza case ki asal wajah).
+        var meta0 = u.user_metadata || {};
+        if (!res.body[0].phone && meta0.phone && normPhone(meta0.phone)) {
+          return sb("khata_profiles?id=eq." + encodeURIComponent(u.id), { method: "PATCH", prefer: "return=minimal", body: { phone: normPhone(meta0.phone) } }).then(function(){}, function(){});
+        }
+        return;
+      }
       var meta = u.user_metadata || {};
       var name = meta.full_name || "";
       var phone = meta.phone || "";
@@ -3546,7 +3555,9 @@
       offlineMode = false;
       offlineReason = ""; // v136
       return loadHiddenIds().then(function () {
+        return loadOwnCrossWorkspaceTxns().then(function () {
         renderAll();
+        promptMyPhoneIfMissing(); // v251: phone na ho to aik dafa prompt
         runPersonalBackfill(); // v238: purane unlinked records auto personal mein
         if (currentView === "admin") renderAdminDashboard();
         setupRealtime();
@@ -3561,6 +3572,7 @@
         maybeAutoRemind(); // v180: baaqi udhaar ki auto yaad-dihani
         saveCache();
         flushOutbox();
+        });
       });
     }).catch(function (err) {
       // Offline: aakhri save hua data dikhayein (agar cache hai).
@@ -4180,61 +4192,212 @@
     var na = normPhone(a), nb = normPhone(b);
     return !!(na && nb && na === nb);
   }
+  // v251 PERMANENT AUTO-LINK (Boss order 31 Dec 2026): manual contact
+  // (phone/email) ke records khud-ba-khud asal account se jur jayein jab
+  // wo shakhs account banaye/login kare — har user ke liye, hamesha,
+  // bina manual kaam ke. Teen hifazati tehain:
+  //  (1) Owner side: app khulte hi mere TAMAM workspaces ke manual
+  //      contacts profiles se match (phone normalized +92/0, ya email);
+  //      unique match ho to records profile id par move + contact linked.
+  //  (2) User side: apna phone profile mein na ho to app khulte hi
+  //      aik dafa prompt (promptMyPhoneIfMissing) — number save hotay hi
+  //      owner ke agle app-open par link ho jata hai.
+  //  (3) Cross-workspace: mere records doosri workspace (Power House)
+  //      mein hon to Personal Space mein bhi dikhte hain
+  //      (loadOwnCrossWorkspaceTxns) — link ke baad data ghayab nahi.
+  // Ambiguous (aik number par 2+ profiles) ho to auto-link NAHI —
+  // ghalat shakhs ko hisaab nahi jana chahiye; manual merge button
+  // (detail page "Account se link karein") fallback hai.
+  function contactLinkTargets(c) {
+    var out = [];
+    profiles.forEach(function (pr) {
+      if (!pr || pr.id === myId() || pr.id === c.id) return;
+      var byPhone = c.phone && contactPhoneMatch(c.phone, pr.phone);
+      var byEmail = c.email && pr.email && String(c.email).trim().toLowerCase() === String(pr.email).trim().toLowerCase();
+      if (byPhone || byEmail) out.push(pr);
+    });
+    return out;
+  }
   function maybeLinkContacts() {
-    // For each of my manual contacts: has a real profile been created on this number?
-    var jobs = [];
-    myContacts.forEach(function (c) {
-      if (!c.phone) return;
-      if (c.linked_profile_id) return; // v154: linked row — profile se jura hai, isay kabhi link/delete nahi karna (phone bhi null hota hai, upar wali line bhi rok deti hai — ye defence hai)
-      var target = null;
-      profiles.forEach(function (p) {
-        if (p.id !== myId() && contactPhoneMatch(c.phone, p.phone)) target = p;
-      });
-      if (!target) return;
-      if (target.id === c.id) return; // v147: contact ki id hi profile ki id hai (Add-friend/rename) — pehle se linked hai, delete nahi karna
-      jobs.push(linkContactToProfile(c, target));
-    });
-    if (!jobs.length) return Promise.resolve(0);
-    return Promise.all(jobs).then(function (results) {
-      var merged = 0;
-      results.forEach(function (r) { if (r) merged++; });
-      if (merged) refreshTxns();
-      return merged;
-    });
+    if (guestMode || !session || !session.access_token) return Promise.resolve(0);
+    // Sirf current workspace nahi — mere saaray workspaces ke contacts.
+    return sb("khata_contacts?select=*&owner_id=eq." + encodeURIComponent(myId()) + "&order=created_at.asc")
+      .then(function (res) {
+        if (!res.ok || !Array.isArray(res.body)) return 0;
+        var jobs = [];
+        res.body.forEach(function (c) {
+          if (c.linked_profile_id) return;
+          if (!c.phone && !c.email) return;
+          var targets = contactLinkTargets(c);
+          if (targets.length !== 1) return; // 0 = account nahi bana; 2+ = ambiguous, manual merge
+          jobs.push(linkContactToProfile(c, targets[0]));
+        });
+        if (!jobs.length) return 0;
+        return Promise.all(jobs).then(function (results) {
+          var merged = results.filter(function (r) { return r; }).length;
+          if (merged) refreshTxns();
+          return merged;
+        });
+      }).catch(function () { return 0; });
   }
   function linkContactToProfile(c, target) {
     var me = myId();
-    // Never delete the manual contact until every matching ledger row has
-    // actually been migrated. PostgREST can return 2xx with zero rows under RLS.
+    // Records move karo — pehle mere banaye hue, phir (split doosre ne
+    // banaya ho to) workspace ke baaki matching rows. Har step par
+    // row-count verify; adhoora move ho to contact delete/link NAHI.
     function moveParty(field) {
-      var filter = field + "=eq." + encodeURIComponent(c.id) + "&created_by=eq." + encodeURIComponent(me);
-      return sb("khata_transactions?select=id&" + filter)
-        .then(function (found) {
+      var base = field + "=eq." + encodeURIComponent(c.id) +
+        (c.workspace_id ? "&workspace_id=eq." + encodeURIComponent(c.workspace_id) : "");
+      function moveWith(filter) {
+        return sb("khata_transactions?select=id,note&" + filter).then(function (found) {
           if (!found.ok) throw new Error("contact-link-read-failed");
           var rows = Array.isArray(found.body) ? found.body : [];
-          if (!rows.length) return true;
+          if (!rows.length) return rows;
+          var body = {}; body[field] = target.id;
           return sb("khata_transactions?" + filter, {
-            method: "PATCH",
-            prefer: "return=representation",
-            body: (function () { var x = {}; x[field] = target.id; return x; })()
+            method: "PATCH", prefer: "return=representation", body: body
           }).then(function (updated) {
             if (!updated.ok || !Array.isArray(updated.body) || updated.body.length !== rows.length) {
               throw new Error("contact-link-update-incomplete");
             }
-            return true;
+            return rows;
           });
         });
+      }
+      return moveWith(base + "&created_by=eq." + encodeURIComponent(me)).then(function (moved) {
+        return moveWith(base).then(function (rest) { return moved.concat(rest); });
+      });
+    }
+    // Split marker ke andar bhi purani contact id nayi profile id se
+    // badlo, warna popup mein dost "Unknown" dikhega.
+    function fixSplitMarkers() {
+      if (!c.workspace_id) return Promise.resolve();
+      return sb("khata_transactions?select=id,note&workspace_id=eq." + encodeURIComponent(c.workspace_id) +
+        "&note=ilike.*" + encodeURIComponent("EK-SPLIT") + "*&limit=500")
+        .then(function (res) {
+          if (!res.ok || !Array.isArray(res.body)) return;
+          var jobs = [];
+          res.body.forEach(function (row) {
+            var t = { note: row.note || "" };
+            normalizeSplitTxn(t);
+            if (!t.split_detail) return;
+            var changed = false;
+            t.split_detail.people = t.split_detail.people.map(function (pr) {
+              if (pr[0] === c.id) { changed = true; return [target.id, pr[1] || target.name || "", pr[2], pr[3], pr[4]]; }
+              return pr;
+            });
+            if (!changed) return;
+            jobs.push(sb("khata_transactions?id=eq." + encodeURIComponent(row.id), {
+              method: "PATCH", prefer: "return=minimal",
+              body: { note: splitNoteWithDetail(t.note, t.split_detail) }
+            }).then(function () {}, function () {}));
+          });
+          return Promise.all(jobs);
+        }).catch(function () {});
     }
     return moveParty("payer_id").then(function () {
       return moveParty("receiver_id");
-    }).then(function () {
+    }).then(fixSplitMarkers).then(function () {
+      // Contact row delete karne ke bajaye linked kar do — Boss ka diya
+      // naam (Hamza CRO FF J) barkarar, dobara link ki koshish bhi nahi.
       return sb("khata_contacts?id=eq." + encodeURIComponent(c.id) +
-        "&owner_id=eq." + encodeURIComponent(me), { method: "DELETE", prefer: "return=representation" });
-    }).then(function (removed) {
-      if (!removed.ok) throw new Error("contact-link-cleanup-failed");
-      myContacts = myContacts.filter(function (x) { return x.id !== c.id; });
+        "&owner_id=eq." + encodeURIComponent(me), {
+        method: "PATCH", prefer: "return=representation",
+        body: { linked_profile_id: target.id }
+      }).then(function (res) {
+        if (res.ok && Array.isArray(res.body) && res.body.length) return true;
+        // linked_profile_id column na ho to purana tareeqa: row hatao.
+        return sb("khata_contacts?id=eq." + encodeURIComponent(c.id) +
+          "&owner_id=eq." + encodeURIComponent(me), { method: "DELETE", prefer: "return=representation" })
+          .then(function (removed) {
+            if (!removed.ok) throw new Error("contact-link-cleanup-failed");
+            return true;
+          });
+      });
+    }).then(function () {
+      myContacts.forEach(function (x) { if (x.id === c.id) x.linked_profile_id = target.id; });
+      confirmRecordSaved(tr("Record link ho gaya!"),
+        (c.name || target.name || "") + tr(" ke purane records un ke account se jur gaye hain."));
       return true;
     }).catch(function () { return false; });
+  }
+  // Manual merge fallback: detail page se admin/owner khud link kare
+  // (ambiguous number ya phone profile mein na ho tab).
+  function manualMergeContact(personId) {
+    var c = contactForPerson(personId);
+    if (!c || c.linked_profile_id) { setTxnMsg(tr("Ye dost pehle se account se linked hai."), true); return; }
+    appPrompt(tr("Us shakhs ka account email ya phone number likhein:"), c.phone || "",
+      { title: tr("Account se link karein") }).then(function (val) {
+      if (val === null) return;
+      val = String(val || "").trim();
+      var matches = profiles.filter(function (pr) {
+        return pr.id !== myId() && (contactPhoneMatch(val, pr.phone) ||
+          (pr.email && pr.email.toLowerCase() === val.toLowerCase()));
+      });
+      if (matches.length !== 1) {
+        setTxnMsg(matches.length ? tr("Is number/email par aik se zyada account hain — sahi email likhein.")
+          : tr("Is email/phone par koi Easy Khata account nahi mila. Pehle un se account banwa kar aik dafa login karwayein."), false);
+        return;
+      }
+      var target = matches[0];
+      appConfirmDouble((c.name || "") + tr(" ke saaray records ") + (target.name || target.email) +
+        tr(" ke account se link kar dein? Balance aur history waisi hi rahegi."),
+        { title: tr("Account se link karein") },
+        tr("Pakka link karein? Ye records ab un ke account mein bhi dikhenge."))
+        .then(function (ok) {
+          if (!ok) return;
+          linkContactToProfile(c, target).then(function (done) {
+            if (done) { loadContacts(); }
+            else setTxnMsg(tr("Link nahi ho saka — internet check kar ke dobara try karein."), false);
+          });
+        });
+    });
+  }
+  // User side self-heal: profile mein phone na ho to aik dafa prompt.
+  var phonePromptShown = false;
+  function promptMyPhoneIfMissing() {
+    if (guestMode || phonePromptShown || !session) return;
+    var me = myProfile();
+    if (!me || (me.phone && normPhone(me.phone))) return;
+    try { if (window.sessionStorage.getItem("ek_phone_prompt_" + myId())) return; } catch (e) {}
+    phonePromptShown = true;
+    try { window.sessionStorage.setItem("ek_phone_prompt_" + myId(), "1"); } catch (e) {}
+    appPrompt(tr("Apna WhatsApp number likhein taake doston ke purane records aap ke account se khud jur jayein:"),
+      "", { title: tr("Phone number add karein"), inputType: "tel", placeholder: "0300 1234567" })
+      .then(function (val) {
+        if (val === null || !String(val).trim()) return;
+        var phone = normPhone(val);
+        if (!phone) { setTxnMsg(tr("Sahi phone number likhein (example: 0300 1234567)."), false); return; }
+        sb("khata_profiles?id=eq." + encodeURIComponent(myId()), {
+          method: "PATCH", prefer: "return=minimal", body: { phone: phone }
+        }).then(function (res) {
+          if (!res.ok) { setTxnMsg(tr("Number save nahi hua — dobara try karein."), false); return; }
+          if (me) me.phone = phone;
+          myPhone = phone;
+          confirmRecordSaved(tr("Number save ho gaya!"),
+            tr("Doston ke purane records jald aap ke account mein nazar aayenge."));
+        }).catch(function () { setTxnMsg(tr("Number save nahi hua — internet check karein."), false); });
+      });
+  }
+  // Cross-workspace: mere records kisi aur workspace mein hon (maslan
+  // Power House ka khana, main Personal Space mein hun) to wo bhi
+  // balance/history mein shamil karo — sirf wo records jin mein main
+  // khud payer/receiver hun (privacy). Cache mein save nahi hote.
+  function loadOwnCrossWorkspaceTxns() {
+    if (guestMode || !session || !currentWorkspaceId) return Promise.resolve();
+    var me = myId();
+    var q = "khata_transactions?select=*&workspace_id=neq." + encodeURIComponent(currentWorkspaceId) +
+      "&or=(payer_id.eq." + encodeURIComponent(me) + ",receiver_id.eq." + encodeURIComponent(me) + ")" +
+      "&order=txn_date.desc&limit=500";
+    return sb(q).then(function (res) {
+      if (!res.ok || !Array.isArray(res.body) || !res.body.length) return;
+      var seen = {};
+      txns.forEach(function (t) { seen[t.id] = true; });
+      res.body.forEach(function (t) {
+        if (!seen[t.id]) { t._crossWorkspace = true; txns.push(t); }
+      });
+      txns = sortTxnsDesc(txns);
+    }).catch(function () {});
   }
   function refreshTxns() {
     if (guestMode) return Promise.resolve(); // v71: guest mode mein kabhi account txns fetch nahi
@@ -7642,6 +7805,8 @@
     renderDetailPay(); // v117: JazzCash/Easypaisa settle box
     var isManual = !!contactForPerson(id); // v154: linked row bhi dost hai (Remove + credit limit dikhao)
     $("detailRemoveBtn").hidden = !isManual;
+    var linkBtn = $("detailLinkBtn");
+    if (linkBtn) { var lc = contactForPerson(id); linkBtn.hidden = !(lc && !lc.linked_profile_id); }
     // v115: credit limit editor — sirf manual contacts (dukaan ke customers) ke liye.
     var creditBox = $("detailCreditBox");
     if (creditBox) {
@@ -10853,6 +11018,10 @@
   // ---- Header / nav ----
   "Aapka rozmarra ka hisaab": "Your daily ledger",
   "Khata": "Ledger",
+  "Account se link karein": "Link with account",
+  "Record link ho gaya!": "Records linked!",
+  "Phone number add karein": "Add phone number",
+  "Number save ho gaya!": "Number saved!",
   "Account": "Account",
   "Login": "Login",
   "Logout": "Logout",
@@ -15341,6 +15510,7 @@
   $("detailPdfBtn").addEventListener("click", function () { if (detailPersonId) exportPersonPdf(detailPersonId); }); // v24.7: per-person PDF Report
   $("detailXlsxBtn").addEventListener("click", function () { if (detailPersonId) exportPersonXlsx(detailPersonId); }); // v24.9: per-person Excel Report
   $("detailRemoveBtn").addEventListener("click", function () { if (detailPersonId) deleteContact(detailPersonId); });
+  if ($("detailLinkBtn")) $("detailLinkBtn").addEventListener("click", function () { if (detailPersonId) manualMergeContact(detailPersonId); });
   $("detailDiyeBtn").addEventListener("click", function () { if (detailPersonId) openAddFor(detailPersonId, "given"); });
   $("detailLiyeBtn").addEventListener("click", function () { if (detailPersonId) openAddFor(detailPersonId, "taken"); });
   $("acctEditBtn").addEventListener("click", function () { var b = $("acctPhoneBox"); b.hidden = !b.hidden; if (!b.hidden) fillProfileForm(); });
