@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v256";
+  var APP_VERSION = "v257";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -8184,9 +8184,11 @@
     pinRenderDots();
     if (pinEntry.length === 4) tryPinUnlock();
   }
+  function pinLockIsOpen() { var o = $("pinLockOverlay"); return !!(o && !o.hidden); } // v257
   function showPinLock() {
     var o = $("pinLockOverlay");
     if (!o) return;
+    if (!o.hidden) return; // v257: pehle se khula ho to dobara render/reset NAHI — likhe digits, fails, msg sab mehfooz (bar bar refresh wala bug)
     pinFails = 0;
     stopPinLockCountdown(); // v86: purana countdown na chale
     var msg = $("pinLockMsg"); if (msg) msg.textContent = "";
@@ -8201,7 +8203,7 @@
     var msg = $("pinLockMsg");
     if (Date.now() < pinLockedUntil) { msg.textContent = tr("Bohot koshishen — thodi der ruk kar dobara try karein."); return; }
     if (!/^\d{4}$/.test(pin)) { msg.textContent = tr("4-digit PIN likhein."); return; }
-    if (pinCheck(pin)) { pinFails = 0; stopPinLockCountdown(); hidePinLock(); return; }
+    if (pinCheck(pin)) { pinFails = 0; stopPinLockCountdown(); hidePinLock(); if (window.__ekPendingUpdateReload) { window.__ekPendingUpdateReload = false; window.location.reload(); } return; } // v257: update reload unlock ke baad
     pinFails++;
     pinEntry = ""; pinRenderDots();
     shakeAppDialog(); // v86: ghalat PIN par halki si shake
@@ -16206,6 +16208,7 @@
   var updateReloaded = false;
   function isFormDirty() {
     try {
+      var pinO = $("pinLockOverlay"); if (pinO && !pinO.hidden) return true; // v257: PIN lock khula ho to auto-update/self-heal reload kabhi nahi
       if (($("txnAmount").value || "").trim() !== "") return true;
       if (($("txnNote").value || "").trim() !== "") return true;
       if (editingId) return true;
@@ -16219,6 +16222,7 @@
     }
   }
   function checkForAppUpdate() {
+    var pinO3 = document.getElementById("pinLockOverlay"); if (pinO3 && !pinO3.hidden) return Promise.resolve(false); // v257: PIN khula ho to update check/activate bhi nahi
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
     return navigator.serviceWorker.getRegistration().then(function (reg) {
       if (!reg) return false;
@@ -16232,7 +16236,7 @@
       // No reload on first install — only when moving from an old version to a new one.
       if (!hadControllerAtLoad) return;
       if (updateReloaded) return;
-      if (isFormDirty()) return; // if the form is filled, the new version comes on the next open
+      if (isFormDirty()) { var pinO2 = $("pinLockOverlay"); if (pinO2 && !pinO2.hidden) window.__ekPendingUpdateReload = true; return; } // v257: PIN par reload unlock tak roko
       updateReloaded = true;
       window.location.reload();
     });
