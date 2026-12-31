@@ -35,7 +35,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=176">
+<link rel="stylesheet" href="styles.css?v=177">
 </head>
 <body>
 
@@ -1400,14 +1400,29 @@ window.addEventListener("error", function (e) {
         <button id="membersModalClose" class="modal-close" type="button" aria-label="Close" data-i18n-aria="Close">×</button>
       </header>
       <div class="community-invite-box" id="communityInviteBox">
-        <h3 data-i18n="✉️ Invite by email">✉️ Invite by email</h3>
-        <p class="muted" data-i18n="Join link ya email invite share karein — naya member password verify karke join karega.">Join link ya email invite share karein — naya member password verify karke join karega.</p>
-        <button id="workspaceCopyCommunityLinkBtn" class="btn btn-soft btn-block" type="button" data-i18n="🔗 Copy group join link">🔗 Copy group join link</button>
-        <div class="community-invite-divider"><span data-i18n="ya">ya</span></div>
-        <div class="community-invite-row">
-          <input id="workspaceInviteEmail" type="email" autocomplete="email" placeholder="Member email address" data-i18n-ph="Member email address">
-          <select id="workspaceInviteRole" aria-label="Invite role" data-i18n-aria="Invite role"><option value="staff" data-i18n="Staff">Staff</option><option value="accountant" data-i18n="Accountant">Accountant</option><option value="viewer" data-i18n="Viewer">Viewer</option><option value="admin" data-i18n="Admin">Admin</option></select>
-          <button id="workspaceInviteSubmit" class="btn btn-primary" type="button" data-i18n="Copy invite link">Copy invite link</button>
+        <h3 data-i18n="🔗 Member invite link — password lazmi">🔗 Member invite link — password lazmi</h3>
+        <p class="muted" data-i18n="Ye link koi bhi member bhej sakta hai. Link kholne wale ko group password likhna hoga, phir join request owner/admin ke paas jayegi.">Ye link koi bhi member bhej sakta hai. Link kholne wale ko group password likhna hoga, phir join request owner/admin ke paas jayegi.</p>
+        <div class="invite-link-actions">
+          <button id="workspaceCopyCommunityLinkBtn" class="btn btn-soft" type="button" data-i18n="🔗 Member link copy">🔗 Member link copy</button>
+          <button id="workspaceShareCommunityLinkBtn" class="btn btn-soft" type="button" data-i18n="💬 WhatsApp par bhejein">💬 WhatsApp par bhejein</button>
+        </div>
+        <div id="adminInviteSection">
+          <div class="community-invite-divider"><span data-i18n="sirf admin">sirf admin</span></div>
+          <h3 data-i18n="👑 Admin invite link — password nahi">👑 Admin invite link — password nahi</h3>
+          <p class="muted" data-i18n="Sirf owner/admin ye link bana sakta hai. Link sirf usi email ke liye hai jo neeche likhein ge, 7 din valid hai aur aik dafa use hoga. User login/signup karke bina group password seedha member ban jayega.">Sirf owner/admin ye link bana sakta hai. Link sirf usi email ke liye hai jo neeche likhein ge, 7 din valid hai aur aik dafa use hoga. User login/signup karke bina group password seedha member ban jayega.</p>
+          <div class="community-invite-row">
+            <input id="workspaceInviteEmail" type="email" autocomplete="email" placeholder="Member email address" data-i18n-ph="Member email address">
+            <select id="workspaceInviteRole" aria-label="Invite role" data-i18n-aria="Invite role"><option value="staff" data-i18n="Staff">Staff</option><option value="accountant" data-i18n="Accountant">Accountant</option><option value="viewer" data-i18n="Viewer">Viewer</option><option value="admin" data-i18n="Admin">Admin</option></select>
+            <button id="workspaceInviteSubmit" class="btn btn-primary" type="button" data-i18n="👑 Admin link banayein">👑 Admin link banayein</button>
+          </div>
+          <div id="adminInviteResult" class="admin-invite-result" hidden>
+            <input id="adminInviteLinkText" type="text" readonly aria-label="Admin invite link">
+            <p id="adminInviteExpiry" class="muted"></p>
+            <div class="invite-link-actions">
+              <button id="adminInviteCopyBtn" class="btn btn-soft" type="button" data-i18n="Copy karein">Copy karein</button>
+              <button id="adminInviteWhatsAppBtn" class="btn btn-soft" type="button" data-i18n="💬 WhatsApp par bhejein">💬 WhatsApp par bhejein</button>
+            </div>
+          </div>
         </div>
       </div>
       <h3 id="communityRequestsTitle" data-i18n="Pending join requests">Pending join requests <span id="communityRequestsCount" class="cm-count"></span></h3>
@@ -1418,6 +1433,6 @@ window.addEventListener("error", function (e) {
     </section>
   </div>
 
-<script src="app.js?v=223"></script>
+<script src="app.js?v=224"></script>
 </body>
 </html>

@@ -2667,3 +2667,11 @@ input,select,textarea,button{max-width:100%}
 .admin-page-tab{flex:1 1 auto;min-width:100px;padding:12px 10px;border-radius:14px;border:1px solid var(--border,#d7e3dc);background:var(--card,#fff);color:inherit;font-weight:700;cursor:pointer}
 .admin-page-tab.is-active{background:#0b6e4f;color:#fff;border-color:#0b6e4f}
 #adminPageBackBtn{margin-bottom:12px}
+
+/* v249 invite links */
+.invite-link-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.invite-link-actions .btn{flex:1;min-width:140px;font-size:12px;padding:9px}
+.admin-invite-result{margin-top:9px}
+.admin-invite-result input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);padding:9px;font:inherit;font-size:11px}
+.admin-community-invite{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.admin-community-invite .btn{flex:1;min-width:150px}
