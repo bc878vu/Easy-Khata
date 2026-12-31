@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v246";
+  var APP_VERSION = "v247";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -291,7 +291,7 @@
   // Har user ke apne hidden ids (khata_txn_hidden table) — sirf us ki apni
   // history se record hat-ta hai, doosre dost ko koi fark nahi parta.
   var hiddenTxnIds = {}; // {txnId: true}
-  function visibleTxns() { return txns.filter(function (t) { return !hiddenTxnIds[t.id]; }); }
+  function visibleTxns() { normalizeSplitTxns(txns); return txns.filter(function (t) { return !hiddenTxnIds[t.id]; }); }
   // Balance ledger is independent from history visibility: hiding a row only
   // removes it from the history UI, never from balances or friend totals.
   function balanceTxns() { return txns; }
@@ -767,6 +767,242 @@
     });
   }
 
+
+  /* ---------- v247: split meal detail — har user ke liye clickable ----------
+     Boss order 31 Dec 2026: aik khana kai doston mein baanta jaye to
+     history ki har entry clickable ho — har user ke paas (sirf banane
+     wale ke paas nahi). Click par card popup: saare dost, kitne dost,
+     kull raqam, kis ne kitne diye, har aik ka hissa, balance par asar.
+     DATA: khata_transactions mein split_detail column nahi hai aur DDL
+     access bhi nahi, is liye naye split ki poori detail record ke note
+     ke aakhir mein aik marker [[EK-SPLIT:...]] mein mehfooz hoti hai —
+     load par parse ho kar t.split_detail ban jati hai aur note saaf
+     dikhta hai (history/PDF/Excel/notification kahin marker nahi
+     dikhta). Isi liye har participant ko wahi poori detail milti hai.
+     Purane records (marker nahi): aik hi waqt/note/category mein bane
+     cluster se dost + net derive hota hai; pakka pattern (sab ne
+     creator ko dene thay, barabar hisse) ho to kull/hissa bhi pakka
+     reconstruct hota hai, warna paid/share "—" aur saaf note ke purane
+     record mein ye detail save nahi thi — galat number kabhi nahi.
+     PRIVACY: popup sirf tab khulta hai jab kholne wala khud is record
+     / split ka hissa ho. */
+  var SPLIT_MARKER_RE = /\s*\[\[EK-SPLIT:([A-Za-z0-9+/=_-]+)\]\]\s*$/;
+  function splitDetailEncode(detail) {
+    try {
+      var json = JSON.stringify(detail);
+      return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_");
+    } catch (e) { return ""; }
+  }
+  function splitDetailDecode(code) {
+    try {
+      var b64 = String(code || "").replace(/-/g, "+").replace(/_/g, "/");
+      var d = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if (!d || !Array.isArray(d.people) || d.people.length < 2) return null;
+      return d;
+    } catch (e) { return null; }
+  }
+  function normalizeSplitTxn(t) {
+    if (!t || t._splitNorm) return t;
+    t._splitNorm = true;
+    var note = String(t.note || "");
+    var m = note.match(SPLIT_MARKER_RE);
+    if (m) {
+      var d = splitDetailDecode(m[1]);
+      if (d) t.split_detail = d;
+      t.note = note.replace(SPLIT_MARKER_RE, "").trim();
+    }
+    return t;
+  }
+  function normalizeSplitTxns(list) {
+    (list || []).forEach(function (t) { normalizeSplitTxn(t); });
+    return list;
+  }
+  // calc = splitMealNets result; ids/names = selected dost (order wahi).
+  function buildSplitDetail(creatorId, creatorName, ids, names, calc) {
+    var people = [[creatorId, String(creatorName || "").slice(0, 40), Math.round(calc.myPaidMinor / 100), Math.round(calc.myShareMinor / 100)]];
+    ids.forEach(function (id, idx) {
+      var net = calc.nets[idx] || { paidMinor: 0, shareMinor: 0 };
+      people.push([id, String((names && names[idx]) || "").slice(0, 40), Math.round(net.paidMinor / 100), Math.round(net.shareMinor / 100)]);
+    });
+    return { v: 1, g: newUuid(), total: Math.round(calc.totalMinor / 100), people: people };
+  }
+  function splitNoteWithDetail(note, detail) {
+    var code = splitDetailEncode(detail);
+    if (!code) return note;
+    return (String(note || "").trim() + " [[EK-SPLIT:" + code + "]]").trim();
+  }
+  // Detail object -> saaf people list [{id,name,paid,share,net}]
+  function splitPeople(detail) {
+    return (detail.people || []).map(function (row) {
+      var paid = row[2] == null ? null : Number(row[2]);
+      var share = row[3] == null ? null : Number(row[3]);
+      var net = (paid == null || share == null) ? (row[4] == null ? null : Number(row[4])) : share - paid;
+      return { id: row[0], name: row[1] || "", paid: paid, share: share, net: net };
+    });
+  }
+  // Purane record ka cluster: same creator/date/note/category, 120s ke
+  // andar, creator har record ki aik taraf, har dost sirf aik dafa.
+  function splitClusterRecords(t) {
+    var creator = t.created_by;
+    if (!creator) return [t];
+    var tMs = Date.parse(String(t.created_at || ""));
+    var seen = {}, out = [];
+    txns.forEach(function (x) {
+      normalizeSplitTxn(x);
+      if (!x || x.created_by !== creator) return;
+      if (String(x.workspace_id || "") !== String(t.workspace_id || "")) return;
+      if (String(x.txn_date || "") !== String(t.txn_date || "")) return;
+      if (String(x.note || "") !== String(t.note || "")) return;
+      if (String(x.category || "") !== String(t.category || "")) return;
+      if (x.payer_id !== creator && x.receiver_id !== creator) return;
+      var other = x.payer_id === creator ? x.receiver_id : x.payer_id;
+      if (!other || other === creator || seen[other]) return;
+      var xMs = Date.parse(String(x.created_at || ""));
+      if (isFinite(tMs) && isFinite(xMs) && Math.abs(xMs - tMs) > 120000) return;
+      seen[other] = true;
+      out.push(x);
+    });
+    return out.length ? out : [t];
+  }
+  // Click hue record ki poori split detail (ya null = aam record).
+  function splitDetailForTxn(t) {
+    normalizeSplitTxn(t);
+    if (t.split_detail) {
+      var gid = t.split_detail.g;
+      var recs = txns.filter(function (x) { normalizeSplitTxn(x); return x.split_detail && x.split_detail.g === gid; });
+      return { detail: t.split_detail, records: recs.length ? recs : [t], derived: false, exact: true };
+    }
+    var cluster = splitClusterRecords(t);
+    if (cluster.length < 2) return null;
+    var creator = t.created_by;
+    var people = [[creator, "", null, null, 0]];
+    var creatorNet = 0;
+    cluster.forEach(function (x) {
+      var other = x.payer_id === creator ? x.receiver_id : x.payer_id;
+      var amt = Math.round(Number(x.amount) || 0);
+      var net = x.payer_id === creator ? amt : -amt; // net>0: dost ko dene hain
+      creatorNet -= net;
+      people.push([other, "", null, null, net]);
+    });
+    people[0][4] = creatorNet;
+    // Pakka pattern: sab payer=creator, barabar hisse (aakhri par
+    // remainder) — tab kull/hissa/paid pakka reconstruct hota hai.
+    var exact = false, total = null;
+    var amounts = cluster.map(function (x) { return Math.round(Number(x.amount) || 0); }).sort(function (a, b) { return a - b; });
+    var n = cluster.length, s0 = amounts[0], last = amounts[n - 1];
+    if (cluster.every(function (x) { return x.payer_id === creator; }) && s0 > 0 &&
+        amounts.slice(0, n - 1).every(function (a) { return a === s0; }) &&
+        last >= s0 && last <= s0 + n) {
+      exact = true;
+      total = s0 * (n + 1) + (last - s0);
+      people[0][2] = total; people[0][3] = s0;
+      // Har dost ka hissa us ke apne record jitna (paid 0 tha).
+      for (var i = 1; i < people.length; i++) { people[i][2] = 0; people[i][3] = people[i][4]; }
+    }
+    return { detail: { v: 1, g: "", total: total, people: people }, records: cluster, derived: true, exact: exact };
+  }
+  function isSplitTxn(t) {
+    normalizeSplitTxn(t);
+    if (t.split_detail) return true;
+    return splitClusterRecords(t).length >= 2;
+  }
+  function splitBadgeMarkup(t) {
+    if (!isSplitTxn(t)) return "";
+    return ' <span class="split-badge">👥 ' + esc(tr("Split · tafseel dekhein")) + '</span>';
+  }
+  var splitDetailOpenId = null;
+  function closeSplitDetail() {
+    var ov = $("splitDetailOverlay");
+    if (ov) ov.hidden = true;
+    splitDetailOpenId = null;
+    backRemoveKind("splitDetail");
+    if (!document.querySelector(".app-dialog-overlay:not([hidden])")) document.body.classList.remove("dialog-open");
+  }
+  function openSplitDetail(txnId) {
+    var t = null;
+    txns.forEach(function (x) { if (x.id === txnId) t = x; });
+    if (!t) return;
+    normalizeSplitTxn(t);
+    var me = myId();
+    var info = splitDetailForTxn(t);
+    var people, total = null, derived = false, exact = true;
+    if (info) {
+      people = splitPeople(info.detail);
+      total = info.detail.total;
+      derived = info.derived; exact = info.exact;
+    } else {
+      // Aam (2 bandon wala) record — phir bhi card popup khulta hai.
+      var amt = Math.round(Number(t.amount) || 0);
+      people = [
+        { id: t.payer_id, name: "", paid: amt, share: null, net: -amt },
+        { id: t.receiver_id, name: "", paid: 0, share: null, net: amt }
+      ];
+      total = amt;
+    }
+    // Privacy: sirf hissa lene wala hi detail dekh sakta hai.
+    var involved = people.some(function (p) { return p.id === me; }) ||
+      t.payer_id === me || t.receiver_id === me || t.created_by === me;
+    if (!involved) return;
+    var ov = $("splitDetailOverlay");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "splitDetailOverlay";
+      ov.className = "app-dialog-overlay split-detail-overlay";
+      ov.innerHTML = '<section class="app-dialog card split-detail-card" role="dialog" aria-modal="true" aria-labelledby="splitDetailTitle">' +
+        '<button id="splitDetailClose" class="icon-btn split-detail-close" type="button" aria-label="Close">✕</button>' +
+        '<div id="splitDetailBody"></div></section>';
+      document.body.appendChild(ov);
+      ov.addEventListener("click", function (e) { if (e.target === ov) closeSplitDetail(); });
+      $("splitDetailClose").addEventListener("click", closeSplitDetail);
+    }
+    var friends = people.length - 1;
+    var rows = people.map(function (p) {
+      var name = profileName(p.id);
+      if (!name || name === tr("Naam nahi mila")) name = p.name || name;
+      var netText, netCls;
+      if (p.net == null) { netText = "—"; netCls = ""; }
+      else if (p.net > 0) { netText = fmtRs(p.net) + " " + tr("dene hain"); netCls = "neg"; }
+      else if (p.net < 0) { netText = fmtRs(-p.net) + " " + tr("lene hain"); netCls = "pos"; }
+      else { netText = tr("Barabar ✓"); netCls = "zero"; }
+      return '<div class="split-person' + (p.id === me ? " is-me" : "") + '">' +
+        '<div class="split-person-head"><strong>' + esc(name) + '</strong>' +
+        (p.id === me ? '<span class="split-me-badge">' + esc(tr("Aap")) + '</span>' : '') + '</div>' +
+        '<div class="split-person-grid">' +
+        '<span>' + esc(tr("Diye")) + '<b>' + (p.paid == null ? "—" : esc(fmtRs(p.paid))) + '</b></span>' +
+        '<span>' + esc(tr("Hissa")) + '<b>' + (p.share == null ? "—" : esc(fmtRs(p.share))) + '</b></span>' +
+        '<span class="split-net ' + netCls + '">' + esc(tr("Balance par asar")) + '<b>' + esc(netText) + '</b></span>' +
+        '</div></div>';
+    }).join("");
+    var timeStr = fmtTime(t.created_at);
+    $("splitDetailBody").innerHTML =
+      '<div class="split-detail-mark" aria-hidden="true">👥</div>' +
+      '<h2 id="splitDetailTitle">' + esc(info ? tr("Khane ki tafseel") : tr("Record ki tafseel")) + '</h2>' +
+      '<p class="split-detail-note">' + esc(t.note || tr("Food")) + (t.category ? ' · ' + esc(tr(cleanCategory(t.category))) : '') + '</p>' +
+      '<p class="split-detail-when">' + esc(fmtDateLong(t.txn_date)) + (timeStr ? " · " + esc(timeStr) : "") + '</p>' +
+      '<div class="split-detail-summary">' +
+      '<span>' + esc(tr("Kull raqam")) + '<b>' + (total == null ? "—" : esc(fmtRs(total))) + '</b></span>' +
+      '<span>' + esc(tr("Kull log")) + '<b>' + people.length + '</b></span>' +
+      '<span>' + esc(tr("Doston ki tadaad")) + '<b>' + friends + '</b></span>' +
+      '</div>' + rows +
+      (derived && !exact ? '<p class="split-detail-old">' + esc(tr("Ye purana record hai — us waqt kull raqam aur kis ne kitne diye, ye detail save nahi hoti thi. Upar sirf pakki maloomat hai: dost aur har aik ke balance par asar. Naye split records mein poori detail milegi.")) + '</p>' : '') +
+      '<button id="splitDetailOk" class="btn btn-primary btn-block" type="button">' + esc(tr("Theek hai")) + '</button>';
+    $("splitDetailOk").addEventListener("click", closeSplitDetail);
+    ov.hidden = false;
+    document.body.classList.add("dialog-open");
+    if (splitDetailOpenId !== txnId) backPush({ kind: "splitDetail" });
+    splitDetailOpenId = txnId;
+  }
+  // History row click: Edit/Delete/photo/missing-name buttons apna kaam
+  // karein, baaki poori row par tap = tafseel popup (har user ke liye).
+  function splitRowClick(e) {
+    if (!e.target.closest) return false;
+    if (e.target.closest("[data-edit],[data-del],[data-missing-name],.txn-photo-thumb,button,a,input,select,textarea")) return false;
+    var row = e.target.closest("[data-split-open]");
+    if (!row) return false;
+    openSplitDetail(row.getAttribute("data-split-open"));
+    return true;
+  }
+
   /* ---------- settled-history lock ----------
      Jo hisaab settle ho jaye, woh history mein save rehta hai — edit/delete nahi ho sakta.
      Rule: settlement record (note "Settled up" se shuru) hamesha locked.
@@ -1105,6 +1341,8 @@
         closeWizard(false);
       } else if (level.kind === "wizardCard") {
         wizardIndex = level.index; renderWizardCard();
+      } else if (level.kind === "splitDetail") {
+        closeSplitDetail();
       } else if (level.kind === "sheet") {
         closeShareSheet();
       } else if (level.kind === "community") {
@@ -1142,6 +1380,7 @@
       var tm = null;
       TOOL_MODALS.forEach(function (x) { var m = $(x); if (m && !m.hidden) tm = x; });
       if (tm) { closeToolModals(); return true; }
+      d = $("splitDetailOverlay"); if (d && !d.hidden) { closeSplitDetail(); return true; }
       d = $("shareSheetOverlay"); if (d && !d.hidden) { closeShareSheet(); return true; }
       d = $("communityOverlay"); if (d && !d.hidden) { closeCommunityModal(); return true; }
       d = $("membersOverlay"); if (d && !d.hidden) { d.hidden = true; backRemoveKind("members"); return true; }
@@ -2989,6 +3228,7 @@
         txns[j].receiver_id = body.receiver_id;
         txns[j].amount = body.amount;
         txns[j].note = body.note;
+        txns[j]._splitNorm = false; normalizeSplitTxn(txns[j]); // v247: marker dobara parse
         txns[j].txn_date = body.txn_date;
         txns[j].category = body.category || null; // v113
         txns[j].due_date = body.due_date || null; // v113
@@ -3392,6 +3632,7 @@
     // v212: aik pass mein peopleMap aik dafa compute ho (neeche _pmActive).
     _pmActive = true; _pmCache = null;
     try {
+    normalizeSplitTxns(txns); // v247: split marker parse, note saaf
     lockedCache = computeLockedIds(); // settled-history lock map, fresh on every data change
     renderSummary();
     renderMonthStats();
@@ -3539,6 +3780,7 @@
     } catch (e) { return fmtDate(ts); }
   }
   function notifBodyFor(t, recipientId) {
+    normalizeSplitTxn(t); // v247
     var actor = myName();
     var other = t.payer_id === recipientId ? profileName(t.receiver_id) : profileName(t.payer_id);
     var a = fmtRs(t.amount);
@@ -3557,6 +3799,7 @@
   // t: banaya hua net record; paidMinor/shareMinor/totalMinor: paisa.
   // payer === recipient matlab dost ne hissa se zyada diye — mujhe dene hain.
   function splitNotifBodyFor(t, recipientId, paidMinor, shareMinor, totalMinor) {
+    normalizeSplitTxn(t); // v247: notification mein marker kabhi na jaye
     var note = t.note || "Food";
     var date = fmtDate(t.txn_date);
     var total = fmtRs(moneyFromMinor(totalMinor));
@@ -7339,10 +7582,10 @@
         // normal view mein aam user hai — isAdmin() branch hata di gayi.
         btns = '<span class="t-btns"><button class="btn-danger" type="button" data-del="' + esc(t.id) + '">Delete</button></span>';
       }
-      html += '<div class="drow' + (isNewTxn(t) ? ' drow-new' : '') + '" data-txn-id="' + esc(t.id) + '">' +
+      html += '<div class="drow split-clickable' + (isNewTxn(t) ? ' drow-new' : '') + '" data-txn-id="' + esc(t.id) + '" data-split-open="' + esc(t.id) + '" role="button" tabindex="0" aria-label="' + esc(tr("Tafseel dekhein")) + '">' +
         '<div class="d-time"><span class="d-ico ' + (iGave ? "up" : "down") + '">' + (iGave ? "↑" : "↓") + '</span>' +
         '<div><div class="d-date">' + esc(fmtDateLong(t.txn_date)) + (timeStr ? " · " + esc(timeStr) : "") + '</div>' +
-        '<div class="d-note">' + esc(t.note || tr("Food")) + txnExtraMarkup(t, false) + '</div>' +
+        '<div class="d-note">' + esc(t.note || tr("Food")) + txnExtraMarkup(t, false) + splitBadgeMarkup(t) + '</div>' +
         '<div class="d-bal ' + balCls + '">' + esc(balText) + '</div>' + btns + '</div></div>' +
         '<div class="d-amt ' + (iGave ? "diye" : "") + '">' + (iGave ? '<span class="d-amt-val">' + esc(fmtRs(a)) + '</span>' + (t.photo ? '<span class="d-photo">' + txnPhotoMarkup(t) + '</span>' : '') : "") + '</div>' +
         '<div class="d-amt ' + (!iGave ? "liye" : "") + '">' + (!iGave ? '<span class="d-amt-val">' + esc(fmtRs(a)) + '</span>' + (t.photo ? '<span class="d-photo">' + txnPhotoMarkup(t) + '</span>' : '') : "") + '</div>' +
@@ -8824,8 +9067,8 @@
         // normal view mein aam user hai — isAdmin() branch hata di gayi.
         btns = '<span class="t-btns"><button class="btn-danger" type="button" data-del="' + esc(t.id) + '">Delete</button></span>';
       }
-      html += '<div class="txn"><div class="t-main">' + partyNameMarkup(t.payer_id) + ' → ' + partyNameMarkup(t.receiver_id) + '</div>' +
-        '<div class="t-sub">' + esc(t.note || "Food") + ' · ' + esc(fmtDate(t.txn_date)) + txnExtraMarkup(t) + '</div>' +
+      html += '<div class="txn split-clickable" data-split-open="' + esc(t.id) + '" role="button" tabindex="0" aria-label="' + esc(tr("Tafseel dekhein")) + '"><div class="t-main">' + partyNameMarkup(t.payer_id) + ' → ' + partyNameMarkup(t.receiver_id) + '</div>' +
+        '<div class="t-sub">' + esc(t.note || "Food") + ' · ' + esc(fmtDate(t.txn_date)) + txnExtraMarkup(t) + splitBadgeMarkup(t) + '</div>' +
         '<div class="t-foot"><span class="t-amt ' + amtCls + '">' + sign + esc(fmtRs(a)) + '</span>' + btns + '</div></div>';
     });
     $("txnList").innerHTML = html;
@@ -8907,8 +9150,8 @@
     if (!rows.length) { el.innerHTML = head + tr('<p class="muted">Is din koi record nahi.</p>'); return; }
     var body = rows.map(function (t) {
       var given = t.payer_id === me;
-      return '<div class="diary-row"><div class="diary-row-main">' + partyNameMarkup(t.payer_id) + " \u2192 " + partyNameMarkup(t.receiver_id) + '</div>' +
-        '<div class="diary-row-sub">' + esc(t.note || "Food") + txnExtraMarkup(t) + '</div>' +
+      return '<div class="diary-row split-clickable" data-split-open="' + esc(t.id) + '" role="button" tabindex="0" aria-label="' + esc(tr("Tafseel dekhein")) + '"><div class="diary-row-main">' + partyNameMarkup(t.payer_id) + " \u2192 " + partyNameMarkup(t.receiver_id) + '</div>' +
+        '<div class="diary-row-sub">' + esc(t.note || "Food") + txnExtraMarkup(t) + splitBadgeMarkup(t) + '</div>' +
         '<strong class="diary-row-amt ' + (given ? "neg" : "pos") + '">' + (given ? "\u2212 " : "+ ") + esc(fmtRs(t.amount)) + "</strong></div>";
     }).join("");
     el.innerHTML = head + body;
@@ -10540,6 +10783,20 @@
   "Naya dost": "New friend",
   "Dost chunein (baantne ke liye)": "Choose friends (to split)",
   "Aik khana, kai dost — barabar baant lein": "One meal, many friends — split equally",
+  "Split · tafseel dekhein": "Split · view details", // v247
+  "Tafseel dekhein": "View details",
+  "Khane ki tafseel": "Meal split details",
+  "Record ki tafseel": "Record details",
+  "Kull raqam": "Total amount",
+  "Kull log": "Total people",
+  "Doston ki tadaad": "Friends",
+  "Hissa": "Share",
+  "Balance par asar": "Balance effect",
+  "dene hain": "to give",
+  "lene hain": "to take",
+  "Barabar ✓": "Settled ✓",
+  "Aap": "You",
+  "Ye purana record hai — us waqt kull raqam aur kis ne kitne diye, ye detail save nahi hoti thi. Upar sirf pakki maloomat hai: dost aur har aik ke balance par asar. Naye split records mein poori detail milegi.": "This is an old record — back then the total amount and who paid how much were not saved. Above is only confirmed information: the friends and each person's balance effect. New split records will show full details.",
   "Apna balance": "My balance",
   "All Records": "All Records",
   "All records — newest first.": "All records — newest first.",
@@ -14408,6 +14665,7 @@
     var calc = splitMealNets(moneyToMinor(amount), splitPaidMinors()); // v225: amount = aap ne diye
     if (calc.error) { setTxnMsg(tr("Raqam 0 se zyada likhein."), false); return; }
     var totalMinor = calc.totalMinor;
+    var splitDetail = buildSplitDetail(me, myName(), ids, ids.map(function (x) { return profileName(x); }), calc); // v247
     var saved = 0, splitTxnIds = []; // v232
     ids.forEach(function (id, idx) {
       var net = calc.nets[idx].netMinor;
@@ -14417,6 +14675,7 @@
       txns.unshift({
         id: splitRecId, payer_id: net > 0 ? me : id, receiver_id: net > 0 ? id : me, amount: amt,
         note: note, txn_date: date, category: category || null, // v113
+        split_detail: splitDetail, // v247: poori split tafseel har user ke liye
         created_by: me, created_at: new Date().toISOString()
       });
       saved++;
@@ -14442,6 +14701,8 @@
     var calc = splitMealNets(moneyToMinor(amount), splitPaidMinors()); // v225: amount = aap ne diye
     if (calc.error) { setTxnMsg(tr("Raqam 0 se zyada likhein."), false); return; }
     var totalMinor = calc.totalMinor;
+    var splitDetail = buildSplitDetail(me, myName(), ids, ids.map(function (x) { return profileName(x); }), calc); // v247
+    var splitNote = splitNoteWithDetail(note, splitDetail); // v247: detail note marker mein — har participant ko milegi
     var jobs = [];
     ids.forEach(function (id, idx) {
       var net = calc.nets[idx];
@@ -14450,7 +14711,7 @@
       jobs.push({ id: id, netMinor: net.netMinor, paidMinor: net.paidMinor, shareMinor: net.shareMinor,
         recBody: { id: newUuid(), workspace_id: currentWorkspaceId,
           payer_id: net.netMinor > 0 ? me : id, receiver_id: net.netMinor > 0 ? id : me, amount: amt,
-          note: note, txn_date: date, category: category || null, created_by: me } }); // v113
+          note: splitNote, txn_date: date, category: category || null, created_by: me } }); // v113 + v247 split detail
     });
     if (btn) btn.disabled = true;
     if (!jobs.length) {
@@ -14625,11 +14886,17 @@
       return;
     }
     var me = myId();
+    // v247: split record edit ho to us ki split tafseel zaya na ho —
+    // note dobara marker ke saath save ho (guest mein split_detail field).
+    var editingSplitDetail = null;
+    if (editingId) {
+      txns.forEach(function (x) { if (x.id === editingId) { normalizeSplitTxn(x); editingSplitDetail = x.split_detail || null; } });
+    }
     var body = {
       payer_id: dir === "given" ? me : person,
       receiver_id: dir === "given" ? person : me,
       amount: amount,
-      note: note,
+      note: editingSplitDetail && !guestMode ? splitNoteWithDetail(note, editingSplitDetail) : note,
       txn_date: date,
       category: category, due_date: dueDate, photo: photo, // v113
       created_by: me,
@@ -15185,14 +15452,27 @@
     var ed = e.target.closest ? e.target.closest("[data-edit]") : null;
     if (ed) { startEditTxn(ed.getAttribute("data-edit")); return; }
     var b = e.target.closest ? e.target.closest("[data-del]") : null;
-    if (b) deleteTxn(b.getAttribute("data-del"));
+    if (b) { deleteTxn(b.getAttribute("data-del")); return; }
+    splitRowClick(e); // v247: row tap = split/record tafseel popup
   });
   $("hiddenTxnList").addEventListener("click", function (e) { var b = e.target.closest ? e.target.closest("[data-restore-hidden]") : null; if (b) restoreHiddenTxn(b.getAttribute("data-restore-hidden")); });
   $("detailTxns").addEventListener("click", function (e) {
     var ed = e.target.closest ? e.target.closest("[data-edit]") : null;
     if (ed) { startEditTxn(ed.getAttribute("data-edit")); return; }
     var b = e.target.closest ? e.target.closest("[data-del]") : null;
-    if (b) deleteTxn(b.getAttribute("data-del"));
+    if (b) { deleteTxn(b.getAttribute("data-del")); return; }
+    splitRowClick(e); // v247: row tap = split/record tafseel popup (har user)
+  });
+  // v247: diary rows bhi clickable + keyboard (Enter/Space) har jagah.
+  document.addEventListener("click", function (e) {
+    var row = e.target.closest ? e.target.closest(".diary-row[data-split-open]") : null;
+    if (row) splitRowClick(e);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { var ov = $("splitDetailOverlay"); if (ov && !ov.hidden) closeSplitDetail(); return; }
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var row = e.target && e.target.closest ? e.target.closest("[data-split-open]") : null;
+    if (row && e.target === row) { e.preventDefault(); openSplitDetail(row.getAttribute("data-split-open")); }
   });
   $("adminUserTxns").addEventListener("click", function (e) {
     var edit = e.target.closest ? e.target.closest("[data-admin-txn-edit]") : null;

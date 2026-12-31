@@ -2634,3 +2634,29 @@ input,select,textarea,button{max-width:100%}
   .personal-download-btn{font-size:.8rem}
   .personal-row-amt{font-size:.92rem}
 }
+
+/* v247: split meal detail — clickable history rows + card popup */
+.split-clickable{cursor:pointer}
+.split-clickable:focus-visible{outline:2px solid var(--accent,#2563eb);outline-offset:2px}
+.split-badge{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--accent-soft,#e0e7ff);color:var(--accent,#2563eb);font-size:.72rem;font-weight:700;vertical-align:1px;white-space:nowrap}
+.split-detail-overlay{z-index:1200}
+.split-detail-card{position:relative;max-width:440px;width:calc(100vw - 28px);max-height:88vh;overflow-y:auto;text-align:left;padding:20px 16px 16px}
+.split-detail-close{position:absolute;top:8px;right:8px}
+.split-detail-mark{font-size:1.9rem;text-align:center}
+.split-detail-card h2{text-align:center;margin:4px 0 2px}
+.split-detail-note{text-align:center;font-weight:700;margin:2px 0}
+.split-detail-when{text-align:center;color:var(--muted);margin:0 0 12px;font-size:.86rem}
+.split-detail-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.split-detail-summary span{background:var(--accent-soft,#eef2ff);border-radius:12px;padding:9px 6px;text-align:center;font-size:.76rem;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.split-detail-summary b{font-size:1rem;color:var(--text)}
+.split-person{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.split-person.is-me{border-color:var(--accent,#2563eb);background:var(--accent-soft,#eef2ff)}
+.split-person-head{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.split-me-badge{background:var(--accent,#2563eb);color:#fff;border-radius:999px;padding:1px 8px;font-size:.7rem;font-weight:700}
+.split-person-grid{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+.split-person-grid span{font-size:.74rem;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.split-person-grid b{font-size:.92rem;color:var(--text)}
+.split-person-grid .split-net.pos b{color:var(--green-dark,#1E5B44)}
+.split-person-grid .split-net.neg b{color:#b42318}
+.split-detail-old{font-size:.82rem;color:var(--muted);background:var(--accent-soft,#eef2ff);border-radius:12px;padding:10px 12px}
+@media(max-width:380px){.split-person-grid{grid-template-columns:1fr 1fr}.split-person-grid .split-net{grid-column:1/-1}}
