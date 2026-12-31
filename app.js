@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v251";
+  var APP_VERSION = "v252";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -4226,7 +4226,17 @@
         if (!res.ok || !Array.isArray(res.body)) return 0;
         var jobs = [];
         res.body.forEach(function (c) {
-          if (c.linked_profile_id) return;
+          if (c.linked_profile_id) {
+            // v252: pehle se linked manual contact (phone wali row) —
+            // manual list se hamesha ke liye bahar, permanent user mein.
+            // Add-friend/rename rows (phone null) ko nahi chherna.
+            if (c.phone) {
+              var lt = null;
+              profiles.forEach(function (pr) { if (pr.id === c.linked_profile_id) lt = pr; });
+              if (lt) jobs.push(linkContactToProfile(c, lt));
+            }
+            return;
+          }
           if (!c.phone && !c.email) return;
           var targets = contactLinkTargets(c);
           if (targets.length !== 1) return; // 0 = account nahi bana; 2+ = ambiguous, manual merge
@@ -4298,24 +4308,19 @@
     return moveParty("payer_id").then(function () {
       return moveParty("receiver_id");
     }).then(fixSplitMarkers).then(function () {
-      // Contact row delete karne ke bajaye linked kar do — Boss ka diya
-      // naam (Hamza CRO FF J) barkarar, dobara link ki koshish bhi nahi.
+      // v252 PERMANENT CONVERSION (Boss clarification): manual contact
+      // row DELETE — shakhs manual friends list se bahar, sirf asal
+      // registered/permanent user ki entry rahegi (profile naam/photo),
+      // records/balance/history pehle hi profile id par move ho chuke.
+      // Duplicate manual+permanent entry kabhi nahi.
       return sb("khata_contacts?id=eq." + encodeURIComponent(c.id) +
-        "&owner_id=eq." + encodeURIComponent(me), {
-        method: "PATCH", prefer: "return=representation",
-        body: { linked_profile_id: target.id }
-      }).then(function (res) {
-        if (res.ok && Array.isArray(res.body) && res.body.length) return true;
-        // linked_profile_id column na ho to purana tareeqa: row hatao.
-        return sb("khata_contacts?id=eq." + encodeURIComponent(c.id) +
-          "&owner_id=eq." + encodeURIComponent(me), { method: "DELETE", prefer: "return=representation" })
-          .then(function (removed) {
-            if (!removed.ok) throw new Error("contact-link-cleanup-failed");
-            return true;
-          });
-      });
+        "&owner_id=eq." + encodeURIComponent(me), { method: "DELETE", prefer: "return=representation" })
+        .then(function (removed) {
+          if (!removed.ok) throw new Error("contact-link-cleanup-failed");
+          return true;
+        });
     }).then(function () {
-      myContacts.forEach(function (x) { if (x.id === c.id) x.linked_profile_id = target.id; });
+      myContacts = myContacts.filter(function (x) { return x.id !== c.id; }); renderAll();
       confirmRecordSaved(tr("Record link ho gaya!"),
         (c.name || target.name || "") + tr(" ke purane records un ke account se jur gaye hain."));
       return true;
