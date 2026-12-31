@@ -2910,3 +2910,23 @@ input,select,textarea,button{max-width:100%}
  .admin-page-tab{padding:7px 8px}
  .admin-kpi{padding:9px}
 }
+
+/* v256 Admin Business overlap fix (Boss screenshot 31 Dec 20:34):
+   Business settings heading ke upar Default low-stock/SKU labels overlap
+   ho rahe thay — admin labels .biz-form ke bahar hain, is liye un ke span
+   ko block spacing nahi milti thi aur cols gap sirf 2px tha. Ab har
+   section/label/input apni saaf jagah par, koi overlap nahi. */
+#bizAdminBizSection .biz-admin-cols{gap:16px}
+#bizAdminBizSection .biz-admin-cols>div{min-width:0}
+#bizAdminBizSection .biz-admin-sub{margin:14px 0 9px;line-height:1.35;clear:both}
+#bizAdminBizSection .biz-form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+#bizAdminBizSection .biz-form-row label{display:flex;flex-direction:column;gap:5px;min-width:0;margin:0;font-size:.85rem;font-weight:650;line-height:1.3}
+#bizAdminBizSection .biz-form-row label span{display:block;margin:0}
+#bizAdminBizSection .biz-form-row input{width:100%;box-sizing:border-box}
+#bizAdminSettingsSaveBtn{margin-top:10px}
+#bizAdminBizSection .biz-quick{margin-top:2px;clear:both}
+#bizAdminBizSection #bizAdminCatList{margin-top:2px}
+@media(max-width:360px){
+ #bizAdminBizSection .biz-form-row{grid-template-columns:1fr 1fr;gap:8px}
+ #bizAdminBizSection .biz-form-row label{font-size:.8rem}
+}
