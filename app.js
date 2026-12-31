@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v249";
+  var APP_VERSION = "v250";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -2923,6 +2923,7 @@
     var myRole=active?active.current_role:"";
     var canManage=["owner","admin"].indexOf(myRole)>=0;
     var inviteBox=$("communityInviteBox");if(inviteBox)inviteBox.hidden=false; // v249: member link har member bhej sakta hai
+    restoreInviteEmailDraft(); // v250: likha hua email wapas box mein
     var adminInvite=$("adminInviteSection");if(adminInvite)adminInvite.hidden=!(canManage||isAdmin()); // admin link sirf owner/admin/platform-admin
     var reqTitle=$("communityRequestsTitle");if(reqTitle)reqTitle.hidden=!canManage;
     var reqList=$("communityRequestsList");if(reqList)reqList.hidden=!canManage;
@@ -3043,6 +3044,36 @@
     memberRoleFilter="";var rf=$("workspaceMemberRoleFilter");if(rf)rf.value=""; // v95: filter reset
     manageWorkspaceMembers();
   }
+  // v250: invite email draft — jab tak app on hai email box mein likha
+  // rahe (popup band/kholna, page badalna, copy karna — kahin clear nahi).
+  // sessionStorage: app band karke dobara kholne par fresh; Boss khud
+  // delete kare to draft bhi saaf. In-memory copy rerender se mehfooz.
+  var INVITE_EMAIL_DRAFT_KEY="easykhata_invite_email_draft";
+  var inviteEmailDraft=null;
+  try{inviteEmailDraft=JSON.parse(window.sessionStorage.getItem(INVITE_EMAIL_DRAFT_KEY)||"null");}catch(e){inviteEmailDraft=null;}
+  function saveInviteEmailDraft(email,role){
+    inviteEmailDraft={email:String(email||""),role:String(role||"staff")};
+    try{window.sessionStorage.setItem(INVITE_EMAIL_DRAFT_KEY,JSON.stringify(inviteEmailDraft));}catch(e){}
+  }
+  function restoreInviteEmailDraft(){
+    var input=$("workspaceInviteEmail");if(!input)return;
+    if(inviteEmailDraft&&typeof inviteEmailDraft.email==="string")input.value=inviteEmailDraft.email;
+    var role=$("workspaceInviteRole");
+    if(role&&inviteEmailDraft&&inviteEmailDraft.role)role.value=inviteEmailDraft.role;
+  }
+  // v250: Admin Groups page ke email box bhi session bhar yaad rahein
+  // (har group ka alag draft) — rerender par value wapas aa jati hai.
+  var ADMIN_INVITE_DRAFT_KEY="easykhata_admin_invite_email_drafts";
+  var adminInviteDrafts={};
+  try{adminInviteDrafts=JSON.parse(window.sessionStorage.getItem(ADMIN_INVITE_DRAFT_KEY)||"{}")||{};}catch(e){adminInviteDrafts={};}
+  function saveAdminInviteDraft(id,email){
+    if(!id)return;
+    adminInviteDrafts[id]=String(email||"");
+    try{window.sessionStorage.setItem(ADMIN_INVITE_DRAFT_KEY,JSON.stringify(adminInviteDrafts));}catch(e){}
+  }
+  // v250: copy kamyab ho to "Copied" popup + awaz (confirmRecordSaved =
+  // maujooda popup+sound system, dono zubanon mein).
+  function copiedPopup(detail){confirmRecordSaved(tr("Copied"),detail||"");}
   function memberInviteLink(){
     var active=workspaces.filter(function(w){return w.id===currentWorkspaceId;})[0];
     if(!active||active.type!=="business"||!active.community_username)return "";
@@ -3056,7 +3087,7 @@
   function copyCommunityJoinLink(){
     var link=memberInviteLink();
     if(!link){setTxnMsg(tr("Group username set nahi hai. Owner se setup complete karwayein."),false);return;}
-    copyText(link).then(function(){setTxnMsg(tr("Member link copy ho gaya. Link kholne wale ko group password likhna hoga, phir join request jayegi."),true);confirmRecordSaved(tr("Member link copy ho gaya!"),tr("Password lazmi hoga."));})
+    copyText(link).then(function(){setTxnMsg(tr("Member link copy ho gaya. Link kholne wale ko group password likhna hoga, phir join request jayegi."),true);copiedPopup(tr("Member link copy ho gaya!")+" "+tr("Password lazmi hoga."));})
       .catch(function(){setTxnMsg(tr("Member link: ")+link,true);});
   }
   function shareCommunityJoinLink(){
@@ -3075,7 +3106,7 @@
   function submitWorkspaceInvite(){
     if(!currentWorkspaceId||workspaceInviteBusy)return;
     var email=String($("workspaceInviteEmail").value||"").trim().toLowerCase().replace(/\s+/g,""),role=$("workspaceInviteRole").value;
-    $("workspaceInviteEmail").value=email;
+    $("workspaceInviteEmail").value=email;saveInviteEmailDraft(email,role); // v250: copy ke baad bhi email box mein rahe
     if(!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email)){setTxnMsg(tr("Valid email address likhein."),false);return;}
     workspaceInviteBusy=true;$("workspaceInviteSubmit").disabled=true;
     sb("rpc/khata_create_workspace_invite",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_email:email,p_role:role}}).then(function(res){
@@ -3086,9 +3117,8 @@
       if(!token){setTxnMsg(tr("Admin invite link nahi bana. Dobara try karein."),false);return;}
       var link=window.location.origin+window.location.pathname+"?invite="+encodeURIComponent(token);
       showAdminInviteResult(link,email);
-      copyText(link).then(function(){setTxnMsg(tr("Admin invite link copy ho gaya — bina group password, sirf ")+email+tr(" ke liye, 7 din valid."),true);})
-        .catch(function(){setTxnMsg(tr("Admin invite link tayyar hai — neeche se copy karein."),true);});
-      confirmRecordSaved(tr("Admin invite link tayyar!"),email+tr(" · bina group password · 7 din valid"));
+      copyText(link).then(function(){setTxnMsg(tr("Admin invite link copy ho gaya — bina group password, sirf ")+email+tr(" ke liye, 7 din valid."),true);copiedPopup(email+tr(" · bina group password · 7 din valid"));})
+        .catch(function(){setTxnMsg(tr("Admin invite link tayyar hai — neeche se copy karein."),true);confirmRecordSaved(tr("Admin invite link tayyar!"),email+tr(" · bina group password · 7 din valid"));});
     }).catch(function(){workspaceInviteBusy=false;$("workspaceInviteSubmit").disabled=false;setTxnMsg(tr("Admin invite link nahi bana."),false);});
   }
   var inviteAccepting=false;
@@ -5308,7 +5338,7 @@
         '<button class="btn btn-soft btn-mini" data-admin-community-members="'+esc(w.id)+'" type="button">👥 Members</button>'+
         '<button class="btn btn-soft btn-mini" data-admin-community-status="'+esc(w.id)+'" data-next-status="'+(suspended?'active':'suspended')+'" type="button">'+(suspended?'Restore':'Suspend')+'</button>'+
         '<button class="btn btn-danger btn-mini" data-admin-community-delete="'+esc(w.id)+'" type="button">Delete if empty</button>'+'<button class="btn btn-soft btn-mini" data-admin-community-password="'+esc(w.id)+'" type="button">🔐 '+tr("Password")+'</button></div>'+
-        '<div class="admin-community-add-member"><input type="email" data-admin-add-email="'+esc(w.id)+'" placeholder="Existing user email" list="adminUserEmailList" autocomplete="off">'+
+        '<div class="admin-community-add-member"><input type="email" data-admin-add-email="'+esc(w.id)+'" value="'+esc(adminInviteDrafts[w.id]||"")+'" placeholder="Existing user email" list="adminUserEmailList" autocomplete="off">'+
         '<select data-admin-add-role="'+esc(w.id)+'"><option value="staff">Staff</option><option value="accountant">Accountant</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select>'+
         '<button class="btn btn-primary btn-mini" data-admin-add-member="'+esc(w.id)+'" type="button">Add member</button></div>'+
         '<div class="admin-community-invite"><button class="btn btn-soft btn-mini" data-admin-member-link="'+esc(w.id)+'" type="button">🔗 '+tr("Member link (password lazmi)")+'</button>'+
@@ -5431,7 +5461,7 @@
         else setAdminMsg(msg||tr("Member add nahi hua. Email account registered hona chahiye."),false);
         scrollAdminMsgIntoView();return;
       }
-      input.value="";
+      saveAdminInviteDraft(id,email); // v250: email box mein likha rahe jab tak app on hai
       setAdminMsg(tr("User group mein add ho gaya."),true);scrollAdminMsgIntoView();
       confirmRecordSaved(tr("Member add ho gaya!"),email);
       loadAdminWorkspaceManagement();
@@ -5442,13 +5472,13 @@
     var w=adminWorkspaces.filter(function(x){return x.id===id;})[0];
     if(!w||!w.community_username){setAdminMsg(tr("Group username set nahi hai."),false);return;}
     var link=window.location.origin+window.location.pathname+"?community="+encodeURIComponent(w.community_username)+"&via=member";
-    copyText(link).then(function(){setAdminMsg(tr("Member link copy ho gaya — link kholne wale ko group password likhna hoga."),true);confirmRecordSaved(tr("Member link copy ho gaya!"),tr("Password lazmi hoga."));})
+    copyText(link).then(function(){setAdminMsg(tr("Member link copy ho gaya — link kholne wale ko group password likhna hoga."),true);copiedPopup(tr("Member link copy ho gaya!")+" "+tr("Password lazmi hoga."));})
       .catch(function(){setAdminMsg(tr("Member link: ")+link,true);});
   }
   function adminCreateInviteLink(id){
     var input=$("adminCommunityList").querySelector('[data-admin-add-email="'+id+'"]');
     var email=normalizeAdminEmail(input?input.value:"");
-    if(input)input.value=email;
+    if(input)input.value=email;saveAdminInviteDraft(id,email); // v250: copy ke baad bhi email rahe
     var roleEl=$("adminCommunityList").querySelector('[data-admin-add-role="'+id+'"]');
     var role=roleEl?roleEl.value:"staff";
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setAdminMsg(tr("Admin link ke liye pehle user ka email upar wale box mein likhein."),false);scrollAdminMsgIntoView();if(input)input.focus();return;}
@@ -5458,9 +5488,8 @@
       if(token&&typeof token==="object")token=token.khata_create_workspace_invite;
       if(!token){setAdminMsg(tr("Admin invite link nahi bana. Dobara try karein."),false);return;}
       var link=window.location.origin+window.location.pathname+"?invite="+encodeURIComponent(token);
-      copyText(link).then(function(){setAdminMsg(tr("Admin invite link copy ho gaya — bina group password, sirf ")+email+tr(" ke liye, 7 din valid, aik dafa use hoga."),true);})
-        .catch(function(){setAdminMsg(tr("Admin invite link: ")+link,true);});
-      confirmRecordSaved(tr("Admin invite link tayyar!"),email+tr(" · bina group password · 7 din valid"));
+      copyText(link).then(function(){setAdminMsg(tr("Admin invite link copy ho gaya — bina group password, sirf ")+email+tr(" ke liye, 7 din valid, aik dafa use hoga."),true);copiedPopup(email+tr(" · bina group password · 7 din valid"));})
+        .catch(function(){setAdminMsg(tr("Admin invite link: ")+link,true);confirmRecordSaved(tr("Admin invite link tayyar!"),email+tr(" · bina group password · 7 din valid"));});
       scrollAdminMsgIntoView();
     }).catch(function(){setAdminMsg(tr("Connection issue — admin invite link nahi bana."),false);});
   }
@@ -12370,6 +12399,7 @@
   "Sirf owner/admin ye link bana sakta hai. Link sirf usi email ke liye hai jo neeche likhein ge, 7 din valid hai aur aik dafa use hoga. User login/signup karke bina group password seedha member ban jayega.": "Only the owner/admin can create this link. It works only for the email you enter below, is valid for 7 days and can be used once. After login/signup the user becomes a member directly, without the group password.",
   "👑 Admin link banayein": "👑 Create admin link",
   "Copy karein": "Copy",
+  "Copied": "Copied",
   "Member link (password lazmi)": "Member link (password required)",
   "Admin link (password nahi)": "Admin link (no password)",
   "Member link copy ho gaya. Link kholne wale ko group password likhna hoga, phir join request jayegi.": "Member link copied. Whoever opens it must enter the group password, then the join request will be sent.",
@@ -15907,7 +15937,13 @@
   $("workspaceInviteSubmit").addEventListener("click",submitWorkspaceInvite);
   $("workspaceCopyCommunityLinkBtn").addEventListener("click",copyCommunityJoinLink);
   $("workspaceShareCommunityLinkBtn").addEventListener("click",shareCommunityJoinLink);
-  $("adminInviteCopyBtn").addEventListener("click",function(){if(lastAdminInviteLink)copyText(lastAdminInviteLink).then(function(){setTxnMsg(tr("Admin invite link copy ho gaya."),true);});});
+  $("adminInviteCopyBtn").addEventListener("click",function(){if(lastAdminInviteLink)copyText(lastAdminInviteLink).then(function(){setTxnMsg(tr("Admin invite link copy ho gaya."),true);copiedPopup(lastAdminInviteEmail?lastAdminInviteEmail+tr(" · bina group password · 7 din valid"):tr("Admin invite link copy ho gaya."));}).catch(function(){setTxnMsg(tr("Admin invite link tayyar hai — neeche se copy karein."),true);});});
+  // v250: email likhte hi draft save — popup band/kholna ya rerender ho,
+  // email box mein likha rahe jab tak app on hai.
+  $("workspaceInviteEmail").addEventListener("input",function(){saveInviteEmailDraft(this.value,$("workspaceInviteRole").value);});
+  $("workspaceInviteRole").addEventListener("change",function(){saveInviteEmailDraft($("workspaceInviteEmail").value,this.value);});
+  restoreInviteEmailDraft();
+  $("adminCommunityList").addEventListener("input",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("data-admin-add-email"))saveAdminInviteDraft(t.getAttribute("data-admin-add-email"),t.value);});
   $("adminInviteWhatsAppBtn").addEventListener("click",function(){if(lastAdminInviteLink)shareInviteText(tr("Assalam-o-Alaikum! Easy Khata par hamare group mein join karein. Ye admin invite hai — group password ki zaroorat nahi, bas isi email se login/signup karein:"),lastAdminInviteLink);});
   $("workspaceMembersBtn").addEventListener("click", manageWorkspaceMembers);
   $("pickContactBtn").addEventListener("click", pickContact);
