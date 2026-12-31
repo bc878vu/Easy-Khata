@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v252";
+  var APP_VERSION = "v253";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -5429,6 +5429,10 @@
   }
   // v248: admin har module ka apna page — aik lambi column nahi.
   var adminPageCurrent="dashboard";
+  function updateAdminTabCounts(){
+    var counts={users:(adminUsers||[]).length,groups:(typeof adminWorkspaces!=="undefined"?adminWorkspaces:[]).filter(function(w){return w.type==="business";}).length,members:(typeof adminWorkspaceMembers!=="undefined"?adminWorkspaceMembers:[]).length};
+    document.querySelectorAll("[data-admin-count]").forEach(function(el){var n=counts[el.getAttribute("data-admin-count")];el.textContent=n||"";el.hidden=!n;});
+  }
   function showAdminPage(page,skipBack) {
     adminPageCurrent=page||"dashboard";
     document.querySelectorAll("[data-admin-page]").forEach(function(el){
@@ -5455,7 +5459,7 @@
       .then(function (res) {
         if (!res.ok) { setAdminMsg(tr("Users load nahi hue (")+res.status+tr(") — dobara try karein."), false); return; }
         adminUsers = Array.isArray(res.body) ? res.body : [];
-        renderAdminDashboard();
+        renderAdminDashboard();updateAdminTabCounts();
         loadAdminWorkspaceManagement();
         setAdminMsg(tr("Dashboard update ho gaya · ")+new Date().toLocaleTimeString(), true);
       }).catch(function () { setAdminMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
@@ -5475,7 +5479,7 @@
       adminWorkspaceMembers=Array.isArray(results[1].body)?results[1].body:[];
       var memberFilter=$("adminMemberCommunityFilter"),previousCommunity=memberFilter?memberFilter.value:"";
       if(memberFilter){memberFilter.innerHTML='<option value="">All groups</option>'+adminWorkspaces.filter(function(w){return w.type==="business";}).map(function(w){return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>';}).join("");if(adminWorkspaces.some(function(w){return w.id===previousCommunity;}))memberFilter.value=previousCommunity;cdSync(memberFilter);}
-      renderAdminCommunities();renderAdminCommunityMembers();
+      renderAdminCommunities();renderAdminCommunityMembers();updateAdminTabCounts();
       return true;
     }).catch(function(){
       $("adminCommunityList").innerHTML=tr('<p class="empty">Groups load nahi ho sakin. Refresh karein.</p>');

@@ -2675,3 +2675,72 @@ input,select,textarea,button{max-width:100%}
 .admin-invite-result input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);padding:9px;font:inherit;font-size:11px}
 .admin-community-invite{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
 .admin-community-invite .btn{flex:1;min-width:150px}
+
+/* v253 Admin panel enhance — full responsive/dynamic/compact */
+#adminView{padding-bottom:96px}
+.admin-shell{gap:10px;width:100%;min-width:0}
+.admin-hero{padding:14px 16px;border-radius:18px;align-items:center}
+.admin-hero h1{font-size:clamp(1.25rem,5vw,2rem)}
+.admin-hero p{font-size:.82rem;line-height:1.35}
+.admin-hero-actions{gap:7px}
+.admin-hero-actions .btn{min-height:42px;padding:9px 13px;border-radius:12px}
+#adminMsg{margin:0;font-size:.78rem}
+.admin-page-nav{position:sticky;top:64px;z-index:40;display:flex;flex-wrap:nowrap;gap:7px;margin:2px 0;padding:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.admin-page-nav::-webkit-scrollbar{display:none}
+.admin-page-tab{flex:1 0 auto;min-width:max-content;min-height:42px;padding:9px 13px;border-radius:12px;font-size:.84rem;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s ease,background .15s ease,color .15s ease}
+.admin-page-tab:active{transform:scale(.97)}
+.admin-tab-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.7rem;font-weight:850}
+.admin-page-tab.is-active .admin-tab-count{background:rgba(255,255,255,.22);color:#fff}
+#adminPageBackBtn{margin:0;justify-self:start;min-height:38px}
+.admin-kpis{gap:9px}
+.admin-kpi{padding:12px;border-radius:15px}
+.admin-kpi>strong{margin:6px 0 1px}
+.admin-panel{padding:14px;border-radius:16px;min-width:0}
+.admin-panel-head{margin-bottom:10px;gap:9px}
+.admin-grid{gap:10px}
+.admin-chart{min-height:160px}
+.admin-bar-track{height:105px}
+.admin-toolbar{gap:8px;margin:8px 0}
+.admin-toolbar select,.admin-toolbar input{min-height:44px;border-radius:12px}
+.admin-user-card{padding:11px;border-radius:14px}
+#adminUserList,#adminCommunityList,#adminCommunityMemberList{max-height:min(58vh,520px);padding:7px;border-radius:14px}
+.admin-community-summary{gap:8px;margin:9px 0 11px}
+.admin-community-stat{padding:10px 12px;border-radius:13px}
+.admin-community-stat strong{font-size:1.08rem}
+.admin-add-box{padding:12px;border-radius:14px}
+.admin-shell .btn{min-height:42px}
+.admin-shell .empty{padding:18px 12px;text-align:center;color:var(--muted)}
+@keyframes adminPageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.admin-shell [data-admin-page]:not([hidden]){animation:adminPageIn .18s ease both}
+@media(max-width:760px){
+ .admin-hero{flex-direction:column;align-items:stretch;padding:14px}
+ .admin-hero-actions{display:grid;grid-template-columns:1fr 1fr}
+ .admin-hero-actions .btn{width:100%}
+ .admin-hero-actions .btn:last-child{grid-column:1/-1}
+ .admin-page-nav{top:58px;margin-inline:-2px}
+ .admin-page-tab{flex:0 0 auto}
+ .admin-toolbar{grid-template-columns:1fr 1fr}
+ .admin-search{grid-column:1/-1}
+ .admin-community-toolbar{grid-template-columns:minmax(0,1fr) 132px}
+ .admin-community-toolbar .admin-search{grid-column:auto}
+}
+@media(max-width:430px){
+ .admin-kpis{grid-template-columns:1fr 1fr;gap:8px}
+ .admin-panel{padding:12px}
+ .admin-panel-head{align-items:flex-start}
+ .admin-users-heading .btn{padding-inline:10px}
+ .admin-toolbar{grid-template-columns:1fr 1fr}
+ .admin-toolbar .admin-search{grid-column:1/-1}
+ .admin-community-toolbar{grid-template-columns:1fr}
+ .admin-community-toolbar .admin-search{grid-column:auto}
+ .admin-add-grid{grid-template-columns:1fr}
+ .admin-user-actions .btn{flex:1}
+}
+@media(max-width:360px){
+ .admin-hero{padding:12px}.admin-hero-actions{grid-template-columns:1fr}
+ .admin-hero-actions .btn:last-child{grid-column:auto}
+ .admin-kpi{padding:10px}.admin-kpi-icon{width:30px;height:30px}
+ .admin-toolbar{grid-template-columns:1fr}.admin-search{grid-column:auto}
+ .admin-community-summary{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){.admin-shell [data-admin-page]:not([hidden]){animation:none}.admin-page-tab{transition:none}}

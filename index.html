@@ -35,7 +35,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=177">
+<link rel="stylesheet" href="styles.css?v=178">
 </head>
 <body>
 
@@ -1098,9 +1098,9 @@ window.addEventListener("error", function (e) {
         <p id="adminMsg" class="msg" role="status"></p>
         <nav class="admin-page-nav" aria-label="Admin pages">
           <button type="button" class="admin-page-tab is-active" data-admin-page-btn="dashboard">🏠 <span data-i18n="Dashboard">Dashboard</span></button>
-          <button type="button" class="admin-page-tab" data-admin-page-btn="users">👥 <span data-i18n="Users">Users</span></button>
-          <button type="button" class="admin-page-tab" data-admin-page-btn="groups">🏘️ <span data-i18n="Groups">Groups</span></button>
-          <button type="button" class="admin-page-tab" data-admin-page-btn="members">🧑‍🤝‍🧑 <span data-i18n="Members">Members</span></button>
+          <button type="button" class="admin-page-tab" data-admin-page-btn="users">👥 <span data-i18n="Users">Users</span><span class="admin-tab-count" data-admin-count="users" hidden></span></button>
+          <button type="button" class="admin-page-tab" data-admin-page-btn="groups">🏘️ <span data-i18n="Groups">Groups</span><span class="admin-tab-count" data-admin-count="groups" hidden></span></button>
+          <button type="button" class="admin-page-tab" data-admin-page-btn="members">🧑‍🤝‍🧑 <span data-i18n="Members">Members</span><span class="admin-tab-count" data-admin-count="members" hidden></span></button>
           <button type="button" class="admin-page-tab" data-admin-page-btn="business">🏢 <span data-i18n="Business">Business</span></button>
         </nav>
         <button id="adminPageBackBtn" class="btn btn-soft btn-mini" type="button" hidden data-i18n="← Admin Dashboard">← Admin Dashboard</button>
@@ -1434,6 +1434,6 @@ window.addEventListener("error", function (e) {
     </section>
   </div>
 
-<script src="app.js?v=227"></script>
+<script src="app.js?v=228"></script>
 </body>
 </html>
