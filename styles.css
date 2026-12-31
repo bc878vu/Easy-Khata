@@ -2851,3 +2851,62 @@ input,select,textarea,button{max-width:100%}
  .admin-user-card,.admin-community-card,.admin-community-member-card,.admin-hero-actions .btn{transition:none}
  .admin-hero-actions .btn:active,.admin-kpi[role="button"]:active{transform:none}
 }
+
+/* v255 Admin full compact — neechay empty space khatam (Boss 31 Dec).
+   Wajah: body bottom-nav clearance (70px) + .wrap padding (20px) +
+   #adminView padding-bottom (104px) teenon jud kar ~194px khaali jagah
+   bana rahe thay. Ab sirf body wali clearance rehti hai; content natural
+   height par khatam hota hai, panels content ke barabar fit, lists sirf
+   lambi hon to andar scroll. Design-only layer, koi function change nahi. */
+#adminView{--adm-gap:8px;padding-bottom:0;min-height:0}
+.wrap:has(#adminView:not([hidden])){padding-bottom:6px}
+.admin-shell{gap:var(--adm-gap);align-content:start}
+.admin-shell [data-admin-page]{min-height:0}
+.admin-hero{padding:13px 15px;border-radius:18px}
+.admin-hero h1{margin:2px 0 4px}
+.admin-hero p{margin:0}
+.admin-page-nav{padding:5px;gap:5px}
+.admin-page-tab{min-height:42px;padding:8px 11px}
+#adminPageBackBtn{min-height:36px}
+.admin-kpis{gap:8px}
+.admin-kpi{padding:11px}
+.admin-grid{gap:8px}
+.admin-panel{padding:12px}
+.admin-panel-head{margin-bottom:8px;padding-bottom:8px}
+.admin-panel-head p{margin:0}
+.admin-chart-panel .admin-chart{min-height:132px}
+.admin-bar-track{height:92px}
+.admin-toolbar{margin:6px 0;padding:7px;gap:7px}
+.admin-toolbar input,.admin-toolbar select{min-height:42px}
+#adminUserList,#adminCommunityList,#adminCommunityMemberList{height:auto;min-height:0;max-height:min(62dvh,560px);padding:6px}
+.admin-user-card,.admin-community-card,.admin-community-member-card{padding:10px;gap:8px}
+.admin-community-summary{gap:7px;margin:7px 0 9px}
+.admin-community-stat{padding:9px 11px}
+.admin-add-box{padding:11px}
+.admin-shell .empty{padding:14px 12px}
+.admin-footnote{margin:0;padding:0 8px 2px}
+.biz-admin-sub{margin:11px 0 7px}
+.biz-admin-top{margin:2px 0 9px}
+.biz-admin-cols{gap:2px}
+@media(max-width:760px){
+ .admin-hero{padding:13px}
+ .admin-panel{padding:11px}
+}
+@media(max-width:430px){
+ .wrap:has(#adminView:not([hidden])){padding:10px 10px 4px}
+ .admin-shell{gap:8px}
+ .admin-hero{padding:12px}
+ .admin-hero-actions{gap:6px}
+ .admin-hero-actions .btn{min-height:40px;padding:8px 10px}
+ .admin-page-tab{min-height:40px;padding:7px 10px}
+ .admin-kpi{padding:10px}
+ .admin-panel{padding:11px}
+ .admin-user-card,.admin-community-card,.admin-community-member-card{padding:10px}
+ #adminUserList,#adminCommunityList,#adminCommunityMemberList{max-height:min(60dvh,520px)}
+}
+@media(max-width:360px){
+ .admin-hero{padding:11px}
+ .admin-panel{padding:10px}
+ .admin-page-tab{padding:7px 8px}
+ .admin-kpi{padding:9px}
+}
