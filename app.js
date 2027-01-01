@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v259";
+  var APP_VERSION = "v260";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -2836,7 +2836,7 @@
       var switchedCache = loadCache(id);
       if (switchedCache) { applyCacheToState(switchedCache); renderWorkspaceBar(); renderAll(); renderNotifBadge(); }
       else { profiles=[];txns=[];myContacts=[];hiddenTxnIds={}; }
-      teardownRealtime();loadAll();
+      teardownRealtime();loadAll();confirmRecordSaved(tr("Group ban gaya!"),name+" · @"+username);
     }).catch(function(){$("workspaceSelect").disabled=false;renderWorkspaceBar();setTxnMsg(tr("Group change nahi ho saka. Internet check karke dobara koshish karein."),false);});
   }
   function createBusinessWorkspace(){ openCommunityModal("create"); }
@@ -2918,8 +2918,8 @@
     $("communitySetupSubmit").disabled=true;
     sb("rpc/khata_set_community_password",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_password:password,p_listed:true}}).then(function(res){
       $("communitySetupSubmit").disabled=false;
-      if(!res.ok){showCommunityMessage(tr("Password save nahi hua. Sirf group owner change kar sakta hai."),false);return;}
-      $("communitySetupPassword").value="";closeCommunityModal();loadAll();
+      if(!res.ok){showCommunityMessage(tr("Password save nahi hua.")+(serverReason(res)?" "+serverReason(res):""),false);return;}
+      $("communitySetupPassword").value="";closeCommunityModal();loadAll();confirmRecordSaved(tr("Group password save ho gaya!"),"");
     }).catch(function(){$("communitySetupSubmit").disabled=false;showCommunityMessage(tr("Password save nahi hua."),false);});
   }
   function manageWorkspaceMembers(){
@@ -2973,7 +2973,7 @@
         var actions=document.createElement("div");actions.className="community-request-actions";
         [["Approve",true],["Reject",false]].forEach(function(pair){
           var b=document.createElement("button");b.type="button";b.className="btn "+(pair[1]?"btn-primary":"btn-neutral");b.textContent=pair[0];
-          b.addEventListener("click",function(){b.disabled=true;sb("rpc/khata_review_community_join_request",{method:"POST",body:{p_request_id:r.request_id,p_approve:pair[1]}}).then(function(out){if(!out.ok){b.disabled=false;setTxnMsg(tr("Request update nahi hui."),false);return;}loadCommunityJoinRequests();loadWorkspaceMemberCards();});});
+          b.addEventListener("click",async function(){if(!pair[1]&&!(await appConfirmDouble(tr("Join request reject karein?"))))return;b.disabled=true;sb("rpc/khata_review_community_join_request",{method:"POST",body:{p_request_id:r.request_id,p_approve:pair[1]}}).then(function(out){if(!out.ok){b.disabled=false;crudFail(tr("Request update nahi hui."),serverReason(out));return;}confirmRecordSaved(pair[1]?tr("Request approve ho gayi!"):tr("Request reject ho gayi!"),r.user_name||r.user_email||"");loadCommunityJoinRequests();loadWorkspaceMemberCards();}).catch(function(e){b.disabled=false;crudFail(tr("Request update nahi hui."),String(e&&e.message||e));});});
           actions.appendChild(b);
         });
         card.appendChild(top);card.appendChild(actions);box.appendChild(card);
@@ -3031,9 +3031,9 @@
         ["admin","accountant","staff","viewer"].forEach(function(r){var op=document.createElement("option");op.value=r;op.textContent=r.charAt(0).toUpperCase()+r.slice(1);roleSelect.appendChild(op);});
         roleSelect.value=m.role;
         var saveRole=document.createElement("button");saveRole.type="button";saveRole.className="btn btn-neutral";saveRole.textContent="Save role";
-        saveRole.addEventListener("click",function(){saveRole.disabled=true;sb("rpc/khata_set_workspace_member_role",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_role:roleSelect.value}}).then(function(out){saveRole.disabled=false;if(out.ok){setTxnMsg(tr("Member role update ho gaya."),true);loadWorkspaceMemberCards();}else setTxnMsg(tr("Role update nahi hua — owner/admin permission check karein."),false);});});
+        saveRole.addEventListener("click",function(){saveRole.disabled=true;sb("rpc/khata_set_workspace_member_role",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_role:roleSelect.value}}).then(function(out){saveRole.disabled=false;if(out.ok){confirmRecordSaved(tr("Member role update ho gaya!"),roleSelect.value);loadWorkspaceMemberCards();}else crudFail(tr("Role update nahi hua."),serverReason(out));}).catch(function(e){saveRole.disabled=false;crudFail(tr("Role update nahi hua."),String(e&&e.message||e));});});
         var remove=document.createElement("button");remove.type="button";remove.className="btn btn-neutral";remove.textContent="Remove";
-        remove.addEventListener("click",async function(){if(!(await appConfirmDouble(tr("Is member ka group access band karein? Purana hisaab mehfooz rahega."))))return;sb("rpc/khata_remove_workspace_member",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id}}).then(function(out){if(out.ok)loadWorkspaceMemberCards();else setTxnMsg(tr("Member remove nahi hua."),false);});});
+        remove.addEventListener("click",async function(){if(!(await appConfirmDouble(tr("Is member ka group access band karein? Purana hisaab mehfooz rahega."))))return;remove.disabled=true;sb("rpc/khata_remove_workspace_member",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id}}).then(function(out){remove.disabled=false;if(out.ok){confirmRecordSaved(tr("Member remove ho gaya!"),p.name||p.email||"");loadWorkspaceMemberCards();}else crudFail(tr("Member remove nahi hua."),serverReason(out));}).catch(function(e){remove.disabled=false;crudFail(tr("Member remove nahi hua."),String(e&&e.message||e));});});
         // v96: Suspend/Restore — group admin (owner/admin) ke liye;
         // server: khata_set_workspace_member_status (admin owner/admin ko
         // chhu nahi sakta; last owner + platform-blocked mehfooz hain).
@@ -3042,7 +3042,7 @@
         suspBtn.addEventListener("click",async function(){
           if(!suspended&&!(await appConfirmDouble(tr("Is member ko temporarily suspend karein? Un ka group access ruk jayega, purana hisaab mehfooz rahega."))))return;
           suspBtn.disabled=true;
-          sb("rpc/khata_set_workspace_member_status",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_status:suspended?"active":"suspended"}}).then(function(out){suspBtn.disabled=false;if(out.ok){setTxnMsg(suspended?tr("Member restore ho gaya."):tr("Member suspend ho gaya."),true);loadWorkspaceMemberCards();}else setTxnMsg(tr("Member update nahi hua — owner/admin permission check karein."),false);});
+          sb("rpc/khata_set_workspace_member_status",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_user_id:m.user_id,p_status:suspended?"active":"suspended"}}).then(function(out){suspBtn.disabled=false;if(out.ok){confirmRecordSaved(suspended?tr("Member restore ho gaya!"):tr("Member suspend ho gaya!"),p.name||p.email||"");loadWorkspaceMemberCards();}else crudFail(tr("Member update nahi hua."),serverReason(out));}).catch(function(e){suspBtn.disabled=false;crudFail(tr("Member update nahi hua."),String(e&&e.message||e));});
         });
         actions.appendChild(roleSelect);cdAttach(roleSelect);actions.appendChild(saveRole);actions.appendChild(remove);actions.appendChild(suspBtn);card.appendChild(actions);
       }
@@ -3098,7 +3098,7 @@
     var link=memberInviteLink();
     if(!link){setTxnMsg(tr("Group username set nahi hai. Owner se setup complete karwayein."),false);return;}
     copyText(link).then(function(){setTxnMsg(tr("Member link copy ho gaya. Link kholne wale ko group password likhna hoga, phir join request jayegi."),true);copiedPopup(tr("Member link copy ho gaya!")+" "+tr("Password lazmi hoga."));})
-      .catch(function(){setTxnMsg(tr("Member link: ")+link,true);});
+      .catch(function(){appDialog(tr("Member link: ")+link,{mode:"notice",title:tr("Link copy karein")});});
   }
   function shareCommunityJoinLink(){
     var link=memberInviteLink();
@@ -3121,15 +3121,15 @@
     workspaceInviteBusy=true;$("workspaceInviteSubmit").disabled=true;
     sb("rpc/khata_create_workspace_invite",{method:"POST",body:{p_workspace_id:currentWorkspaceId,p_email:email,p_role:role}}).then(function(res){
       workspaceInviteBusy=false;$("workspaceInviteSubmit").disabled=false;
-      if(!res.ok||!res.body){setTxnMsg(tr("Admin invite link nahi bana. Sirf group owner/admin ye link bana sakta hai."),false);return;}
+      if(!res.ok||!res.body){crudFail(tr("Admin invite link nahi bana. Sirf group owner/admin ye link bana sakta hai."),serverReason(res));return;}
       var token=typeof res.body==="string"?res.body:(Array.isArray(res.body)?res.body[0]:res.body);
       if(token&&typeof token==="object")token=token.khata_create_workspace_invite;
-      if(!token){setTxnMsg(tr("Admin invite link nahi bana. Dobara try karein."),false);return;}
+      if(!token){crudFail(tr("Admin invite link nahi bana. Dobara try karein."),"");return;}
       var link=window.location.origin+window.location.pathname+"?invite="+encodeURIComponent(token);
       showAdminInviteResult(link,email);
       copyText(link).then(function(){setTxnMsg(tr("Admin invite link copy ho gaya — bina group password, sirf ")+email+tr(" ke liye, 7 din valid."),true);copiedPopup(email+tr(" · bina group password · 7 din valid"));})
         .catch(function(){setTxnMsg(tr("Admin invite link tayyar hai — neeche se copy karein."),true);confirmRecordSaved(tr("Admin invite link tayyar!"),email+tr(" · bina group password · 7 din valid"));});
-    }).catch(function(){workspaceInviteBusy=false;$("workspaceInviteSubmit").disabled=false;setTxnMsg(tr("Admin invite link nahi bana."),false);});
+     }).catch(function(e){workspaceInviteBusy=false;$("workspaceInviteSubmit").disabled=false;crudFail(tr("Admin invite link nahi bana."),String(e&&e.message||e));});
   }
   var inviteAccepting=false;
   function acceptInviteFromUrl(){
@@ -3138,13 +3138,13 @@
     if(!token)return Promise.resolve(false);inviteAccepting=true;
     return sb("rpc/khata_accept_workspace_invite",{method:"POST",body:{p_token:token}}).then(function(res){
       inviteAccepting=false;
-      if(!res.ok){setTxnMsg(tr("Admin invite accept nahi hua. Wohi email se login karein jis par invite bheja gaya tha — link 7 din valid aur aik dafa use hota hai."),false);return false;}
+      if(!res.ok){crudFail(tr("Admin invite accept nahi hua. Wohi email se login karein jis par invite bheja gaya tha — link 7 din valid aur aik dafa use hota hai."),serverReason(res));return false;}
       try{window.history.replaceState(null,"",window.location.pathname);}catch(e){}
       var id=typeof res.body==="string"?res.body:(Array.isArray(res.body)?res.body[0]:res.body);if(id&&typeof id==="object")id=id.khata_accept_workspace_invite;
       if(!id)return false;
       confirmRecordSaved(tr("Group join ho gaya!"),tr("Admin invite se bina group password member ban gaye hain."));
       return sb("rpc/khata_set_active_workspace",{method:"POST",body:{p_workspace_id:id}}).then(function(sw){if(sw.ok)currentWorkspaceId=id;return sw.ok;});
-    }).catch(function(){inviteAccepting=false;return false;});
+     }).catch(function(e){inviteAccepting=false;crudFail(tr("Admin invite accept nahi hua."),String(e&&e.message||e));return false;});
   }
 
   // Outbox sync: pending ops ko order mein server par bhejein.
@@ -3251,7 +3251,7 @@
         // v24.8: 5xx jo "Settled" lock NAHI — aarzi server kharabi hai, data
         // loss nahi: op queued rakho, flush roko, baad mein retry hoga.
         // Sirf permanent rejects drop hote hain (Settled lock, 4xx bad data).
-        if (res.status >= 500 && errMsg.indexOf("Settled") === -1) {
+        if ((res.status >= 500 || res.status === 408 || res.status === 429) && errMsg.indexOf("Settled") === -1) { // v260: 408/429 bhi transient — drop nahi
           syncing = false;
           renderOffline();
           setTxnMsg("Internet aate hi pending records khud update ho jayenge.", false);
@@ -3965,6 +3965,14 @@
     playSaveSound();
     showSaveSuccessPopup(title, detail);
   }
+  // v260 CRUD audit: har failure POPUP mein asal server wajah ke saath —
+  // inline/off-screen msg par kabhi bharosa nahi (delete-user wala bug).
+  function serverReason(res) {
+    return (res && res.body && (res.body.message || res.body.detail || res.body.error)) || (res && res.status ? "HTTP " + res.status : "");
+  }
+  function crudFail(title, reason) {
+    appDialog(title + (reason ? "\n\n" + reason : ""), { mode: "notice", title: tr("Kaam nahi hua") });
+  }
   function renderSaveSoundRow() {
     var sv = $("drawerSoundValue"); if (sv) sv.textContent = saveSoundEnabled() ? tr("On") : tr("Band");
     var rv = $("drawerRemindValue"); if (rv) rv.textContent = autoRemindEnabled() ? tr("On") : tr("Band");
@@ -4547,8 +4555,11 @@
     if (!rule) return;
     rule.is_active = !rule.is_active;
     renderRecurringList();
-    saveRecurringRule(rule);
-    setRecurringMsg(rule.is_active ? tr("Recurring dobara on ho gaya.") : tr("Recurring pause ho gaya — agla record nahi banega."), true);
+    saveRecurringRule(rule).then(function (ok) {
+      if (!ok) { rule.is_active = !rule.is_active; renderRecurringList(); crudFail(tr("Recurring update nahi hua."), ""); return; }
+      setRecurringMsg(rule.is_active ? tr("Recurring dobara on ho gaya.") : tr("Recurring pause ho gaya — agla record nahi banega."), true);
+      confirmRecordSaved(rule.is_active ? tr("Recurring on ho gaya!") : tr("Recurring pause ho gaya!"), fmtRs(rule.amount));
+    });
   }
   function deleteRecurringRule(id) {
     var rule = null;
@@ -4561,9 +4572,10 @@
       if (guestMode) { saveGuestStore(); setRecurringMsg("Recurring hata diya gaya.", true); return; }
       sb("khata_recurring?id=eq." + encodeURIComponent(id), { method: "DELETE" })
         .then(function (res) {
-          if (res.ok) { saveCache(); setRecurringMsg("Recurring hata diya gaya.", true); return; }
+          if (res.ok) { saveCache(); setRecurringMsg("Recurring hata diya gaya.", true); confirmRecordSaved(tr("Recurring delete ho gaya!"), fmtRs(rule.amount)); return; }
           if (isTransientResponse(res)) { queueOp({ key: newUuid(), op: "delete", table: "khata_recurring", id: id, ts: Date.now() }); saveCache(); setRecurringMsg("Recurring hata diya gaya. Internet aate hi update ho jayega.", true); return; }
-          setRecurringMsg(tr("Recurring hataya nahi gaya — dobara try karein."), false);
+          recurringRules.push(rule); renderRecurringList();
+          crudFail(tr("Recurring hataya nahi gaya."), serverReason(res));
         }).catch(function () {
           queueOp({ key: newUuid(), op: "delete", table: "khata_recurring", id: id, ts: Date.now() });
           saveCache();
@@ -4618,13 +4630,14 @@
         setContactMsg(tr("Dost save nahi hua (")+res.status+")" + saveErrDetail(res) + tr(" — dobara try karein."), false); return;
       }
       var created = res.body && res.body[0];
-      if (created) { created.manual = true; myContacts.push(created); }
+      if (!created) { crudFail(tr("Dost save nahi hua."), serverReason(res)); return; }
+      created.manual = true; myContacts.push(created); saveCache();
       $("newContactName").value = "";
       $("newContactPhone").value = "";
-      setContactMsg(tr("Dost add ho gaya!"), true);
+      setContactMsg(tr("Dost add ho gaya!"), true); confirmRecordSaved(tr("Dost add ho gaya!"), name);
       renderSummary();
       refreshPeopleUI();
-      if (created) { $("txnPerson").value = created.id; cdSync($("txnPerson")); } // v73: label sync
+      $("txnPerson").value = created.id; cdSync($("txnPerson")); // v73: label sync
     }).catch(function () {
       if (btn) btn.disabled = false;
       var createdOffline = offlineContactInsert(contactBody);
@@ -4687,11 +4700,13 @@
       var deleteRow = function () {
         sb("khata_contacts?id=eq." + encodeURIComponent(c.id), { method: "DELETE" })
           .then(function (res) {
-            if (!res.ok) { setPeopleMsg(tr("Contact delete nahi hua."), false); return; }
+            if (!res.ok) {
+              if (isTransientResponse(res)) { deleteTxnsOffline(); deleteRowOffline(); return; }
+              crudFail(tr("Contact delete nahi hua."), serverReason(res)); return;
+            }
             myContacts = myContacts.filter(function (x) { return x.id !== c.id; });
-            renderSummary();
-            refreshPeopleUI();
-            setPeopleMsg(tr("Contact remove ho gaya."), true);
+            saveCache(); renderSummary(); refreshPeopleUI();
+            setPeopleMsg(tr("Contact remove ho gaya."), true); confirmRecordSaved(tr("Contact delete ho gaya!"), c.name || "");
           }).catch(function () {
             deleteTxnsOffline();
             deleteRowOffline();
@@ -5512,8 +5527,9 @@
       renderAdminCommunities();renderAdminCommunityMembers();updateAdminTabCounts();
       return true;
     }).catch(function(){
-      $("adminCommunityList").innerHTML=tr('<p class="empty">Groups load nahi ho sakin. Refresh karein.</p>');
-      $("adminCommunityMemberList").innerHTML=tr('<p class="empty">Members load nahi ho sake.</p>');
+      // v260: refetch fail par purani list mat mitao — kamyab op ke baad
+      // khaali list data-loss lagti thi. Sirf khabar do.
+      setAdminMsg(tr("Groups/members refresh nahi hue — purani list hi dikh rahi hai."),false);
       return false;
     });
   }
@@ -5610,7 +5626,7 @@
       if(!res.ok){adminSetCommunityEditMsg((res.body&&res.body.message)||tr("Group update nahi hua."),false);return;}
       $("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;
       setAdminMsg(password?tr("Group password badal gaya — purana password ab nahi chalega."):tr("Group update ho gaya."),true);
-      if(password)confirmRecordSaved(tr("Password badal gaya!"),tr("Purana password band ho gaya hai. Naya password sirf un doston ko dein jin ko join karwana hai."));
+      confirmRecordSaved(password?tr("Password badal gaya!"):tr("Group update ho gaya!"),name+" · @"+username);
       loadAdminWorkspaceManagement();
     }).catch(function(){btn.disabled=false;adminSetCommunityEditMsg(tr("Connection issue — changes save nahi huay."),false);});
   }
@@ -5619,17 +5635,21 @@
     if(status==="suspended"){if(!(await appConfirmDouble(tr("Group suspend karein? Ledger history delete nahi hogi."))))return;}
     else if(!(await appConfirm(tr("Group restore karein? Ledger history delete nahi hogi."))))return;
     sb("rpc/admin_set_workspace_status",{method:"POST",body:{p_workspace_id:id,p_status:status}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Group status update nahi hua."),false);return;}
-      setAdminMsg(tr("Group status update ho gaya."),true);loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg(tr("Connection issue — status update nahi hua."),false);});
+      if(!res.ok){crudFail(tr("Group status update nahi hua."),serverReason(res));return;}
+      w.status=status;renderAdminCommunities();updateAdminTabCounts();
+      setAdminMsg(tr("Group status update ho gaya."),true);confirmRecordSaved(tr("Group status update ho gaya!"),w.name);loadAdminWorkspaceManagement();
+    }).catch(function(e){crudFail(tr("Group status update nahi hua."),String(e&&e.message||e));});
   }
   async function deleteAdminCommunity(id) {
     var w=adminWorkspaces.filter(function(x){return x.id===id;})[0];if(!w)return;
     if(!(await appConfirmDouble("'"+w.name+tr("' permanently delete sirf tab hoga jab is mein transactions aur contacts na hon aur sirf ek active member ho. Financial data wala group delete nahi hoga. Continue?"))))return;
     sb("rpc/admin_delete_workspace",{method:"POST",body:{p_workspace_id:id}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Group delete nahi hua. Data wale group ko suspend karein."),false);return;}
-      setAdminMsg(tr("Empty group delete ho gaya."),true);loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg(tr("Connection issue — group delete nahi hua."),false);});
+      if(!res.ok){crudFail(tr("Group delete nahi hua. Data wale group ko suspend karein."),serverReason(res));return;}
+      adminWorkspaces=adminWorkspaces.filter(function(x){return x.id!==id;});
+      adminWorkspaceMembers=adminWorkspaceMembers.filter(function(m){return m.workspace_id!==id;});
+      renderAdminCommunities();renderAdminCommunityMembers();updateAdminTabCounts();
+      setAdminMsg(tr("Empty group delete ho gaya."),true);confirmRecordSaved(tr("Group delete ho gaya!"),w.name);loadAdminWorkspaceManagement();
+    }).catch(function(e){crudFail(tr("Group delete nahi hua."),String(e&&e.message||e));});
   }
   // v96: group card se seedha us group ke members — filter set +
   // list render + member panel tak scroll (admin panel se user manage).
@@ -5695,18 +5715,22 @@
       scrollAdminMsgIntoView();
     }).catch(function(){setAdminMsg(tr("Connection issue — admin invite link nahi bana."),false);});
   }
-  function adminSaveCommunityMember(key) {
+  async function adminSaveCommunityMember(key) {
     var parts=key.split("|"),id=parts[0],user=parts[1];
     var role=$("adminCommunityMemberList").querySelector('[data-admin-member-role="'+key+'"]').value;
     var status=$("adminCommunityMemberList").querySelector('[data-admin-member-status="'+key+'"]').value;
+    var cur=adminWorkspaceMembers.filter(function(m){return m.workspace_id===id&&m.user_id===user;})[0];
+    if((status==="removed"||status==="suspended"||(cur&&cur.role==="owner"&&role!=="owner"))&&cur&&(cur.member_status!==status||cur.role!==role)){
+      if(!(await appConfirmDouble(tr("Member ka access band / role kam karein? Purana hisaab mehfooz rahega.")))){renderAdminCommunityMembers();return;}
+    }
     sb("rpc/admin_update_workspace_member",{method:"POST",body:{p_workspace_id:id,p_user_id:user,p_role:role,p_status:status}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Member update nahi hua. Last owner ko transfer kiye baghair remove nahi kar sakte."),false);scrollAdminMsgIntoView();return;}
+      if(!res.ok){renderAdminCommunityMembers();crudFail(tr("Member update nahi hua. Last owner ko transfer kiye baghair remove nahi kar sakte."),serverReason(res));return;}
       // v134: badge foran update karo — server reload ka intezar na karo,
       // warna phone par Save kaam karta hua nazar nahi aata tha.
       adminWorkspaceMembers.forEach(function(m){if(m.workspace_id===id&&m.user_id===user){m.role=role;m.member_status=status;}});
-      renderAdminCommunityMembers();
-      setAdminMsg(tr("Group member update ho gaya."),true);scrollAdminMsgIntoView();loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg(tr("Connection issue — member update nahi hua."),false);scrollAdminMsgIntoView();});
+      renderAdminCommunityMembers();updateAdminTabCounts();
+      setAdminMsg(tr("Group member update ho gaya."),true);confirmRecordSaved(tr("Member update ho gaya!"),role+" · "+status);loadAdminWorkspaceManagement();
+    }).catch(function(e){renderAdminCommunityMembers();crudFail(tr("Member update nahi hua."),String(e&&e.message||e));});
   }
   // v135: multiple owners — "Make owner" ab naya owner ADD karta hai,
   // baaki owners owner hi rehte hain (SQL 20261117173000 live). Is liye
@@ -5715,9 +5739,11 @@
     var parts=key.split("|");
     if(!(await appConfirm(tr("Is member ko group owner banayein? Baaki owners owner hi rahenge — ek group mein kayi owner ho sakte hain."))))return;
     sb("rpc/admin_transfer_workspace_owner",{method:"POST",body:{p_workspace_id:parts[0],p_new_owner:parts[1]}}).then(function(res){
-      if(!res.ok){setAdminMsg((res.body&&res.body.message)||tr("Owner add nahi hua."),false);scrollAdminMsgIntoView();return;}
-      setAdminMsg(tr("Naya owner add ho gaya."),true);scrollAdminMsgIntoView();loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg(tr("Connection issue — owner add nahi hua."),false);scrollAdminMsgIntoView();});
+      if(!res.ok){crudFail(tr("Owner add nahi hua."),serverReason(res));return;}
+      adminWorkspaceMembers.forEach(function(m){if(m.workspace_id===parts[0]&&m.user_id===parts[1])m.role="owner";});
+      renderAdminCommunityMembers();
+      setAdminMsg(tr("Naya owner add ho gaya."),true);confirmRecordSaved(tr("Naya owner add ho gaya!"),"");loadAdminWorkspaceManagement();
+    }).catch(function(e){crudFail(tr("Owner add nahi hua."),String(e&&e.message||e));});
   }
 
   async function deleteUser(id) {
@@ -5785,7 +5811,7 @@
   function createAdminUser() {
     if (!isAdmin()) return;
     var name = $("adminAddName").value.trim();
-    var email = $("adminAddEmail").value.trim();
+    var email = $("adminAddEmail").value.trim().toLowerCase();
     var phone = $("adminAddPhone").value.trim();
     var pass = $("adminAddPass").value;
     if (!name) { setAdminAddMsg(tr("Naam likhein."), false); return; }
@@ -5803,7 +5829,7 @@
           else if (msg.indexOf("password too short") !== -1) setAdminAddMsg(tr("Password kam se kam 8 harf ka ho."), false);
           else if (msg.indexOf("valid email") !== -1) setAdminAddMsg(tr("Sahi email likhein."), false);
           else if (msg.indexOf("name required") !== -1) setAdminAddMsg(tr("Naam likhein."), false);
-          else setAdminAddMsg(tr("User nahi bana — dobara try karein."), false);
+          else setAdminAddMsg(tr("User nahi bana") + (msg ? " — " + msg : tr(" — dobara try karein.")), false);
           return;
         }
         $("adminAddName").value = "";
@@ -5811,7 +5837,7 @@
         $("adminAddPhone").value = "";
         $("adminAddPass").value = "";
         $("adminAddUserBox").hidden = true;
-        setAdminAddMsg("User ban gaya! " + name + tr(" ab login kar sakta hai."), true);
+        confirmRecordSaved(tr("User ban gaya!"), name + " · " + email);
         renderAdmin();
       }).catch(function () { if (btn) btn.disabled = false; setAdminAddMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
@@ -5854,11 +5880,11 @@
     amount = roundRs(Number(amount)); // v209: admin edit bhi poora rupee
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0 || amount > 10000000 || !note.trim() || note.trim().length > 500) { setAdminUserMsg(tr("Raqam poore rupay mein (zyada se zyada Rs 10,000,000), note 500 harf tak, aur date sahi likhein."), false); return; }
     sb("rpc/admin_update_txn", { method: "POST", body: { p_txn_id: id, p_amount: amount, p_note: note.trim(), p_txn_date: date } }).then(function (res) {
-      if (!res.ok) { setAdminUserMsg(tr("Admin update nahi ho saki. Dobara koshish karein."), false); return; }
+      if (!res.ok) { crudFail(tr("Admin update nahi ho saki."), serverReason(res)); return; }
       t.amount = amount; t.note = note.trim(); t.txn_date = date;
-      renderAll(); openAdminUser(adminCurrentUser.id); loadAll();
-      setAdminUserMsg(tr("Record update ho gaya."), true);
-    }).catch(function (e) { setAdminUserMsg(tr("Record update nahi ho saka. Dobara try karein."), false); });
+      saveCache(); renderAll(); openAdminUser(adminCurrentUser.id); loadAll();
+      setAdminUserMsg(tr("Record update ho gaya."), true); confirmRecordSaved(tr("Record update ho gaya!"), fmtRs(amount));
+    }).catch(function (e) { crudFail(tr("Record update nahi ho saka."), String(e && e.message || e)); });
   }
   async function adminDeleteTxn(id) {
     if (!isAdmin()) return;
@@ -5866,12 +5892,12 @@
     if (isTxnLocked(t)) { setAdminUserMsg(LOCK_MSG, false); return; }
     if (!(await appConfirmDouble(tr("Ye record dono users ki history se hamesha ke liye delete ho jayega. Isay wapas nahi la sakenge. Kya aap jari rakhna chahte hain?")))) return;
     sb("rpc/admin_delete_txn", { method: "POST", body: { p_txn_id: id } }).then(function (res) {
-      if (!res.ok) { setAdminUserMsg(tr("Delete nahi ho saka. Dobara koshish karein."), false); return; }
+      if (!res.ok) { crudFail(tr("Delete nahi ho saka."), serverReason(res)); return; }
       txns = txns.filter(function (x) { return x.id !== id; });
       saveCache(); // v86: cache base bhi foran saaf — delta merge row wapas na laye
       renderAll(); openAdminUser(adminCurrentUser.id); loadAll();
-      setAdminUserMsg(tr("Record hamesha ke liye delete ho gaya."), true);
-    }).catch(function (e) { setAdminUserMsg(tr("Record delete nahi ho saka. Dobara try karein."), false); });
+      setAdminUserMsg(tr("Record hamesha ke liye delete ho gaya."), true); confirmRecordSaved(tr("Record delete ho gaya!"), fmtRs(t.amount));
+    }).catch(function (e) { crudFail(tr("Record delete nahi ho saka."), String(e && e.message || e)); });
   }
   function openAdminUser(id) {
     if (!isAdmin()) return;
@@ -5930,12 +5956,13 @@
     sb("rpc/admin_update_user", { method: "POST", body: { p_target: adminCurrentUser.id, p_name: name, p_phone: phone } })
       .then(function (res) {
         if (btn) btn.disabled = false;
-        if (!res.ok) { setAdminEditMsg(tr("Update nahi hua — dobara try karein."), false); return; }
+        if (!res.ok) { setAdminEditMsg(tr("Update nahi hua") + (serverReason(res) ? " — " + serverReason(res) : ""), false); return; }
         adminCurrentUser.name = name;
         adminCurrentUser.phone = phone || null;
         $("adminUserTitle").textContent = name;
         $("adminUserPhone").textContent = phone || "—";
         setAdminEditMsg(tr("User update ho gaya."), true);
+        renderAdminUserList(); confirmRecordSaved(tr("User update ho gaya!"), name);
         loadAll();
       }).catch(function () { if (btn) btn.disabled = false; setAdminEditMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
@@ -5950,10 +5977,10 @@
     sb("rpc/admin_set_user_password", { method: "POST", body: { p_target: adminCurrentUser.id, p_password: p1 } })
       .then(function (res) {
         if (btn) btn.disabled = false;
-        if (!res.ok) { setAdminPassMsg(tr("Password nahi badla — dobara try karein."), false); return; }
+        if (!res.ok) { setAdminPassMsg(tr("Password nahi badla") + (serverReason(res) ? " — " + serverReason(res) : ""), false); return; }
         $("adminNewPass1").value = "";
         $("adminNewPass2").value = "";
-        setAdminPassMsg(tr("Password badal gaya — user naye password se login kar sakta hai."), true);
+        setAdminPassMsg(tr("Password badal gaya — user naye password se login kar sakta hai."), true); confirmRecordSaved(tr("Password badal gaya!"), adminCurrentUser.email || "");
       }).catch(function () { if (btn) btn.disabled = false; setAdminPassMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
   async function toggleAdminBlock() {
@@ -5965,12 +5992,13 @@
     else if (!(await appConfirm("'" + (u.name || u.email) + tr("' — UNBLOCK karein?")))) return;
     sb("rpc/admin_set_user_blocked", { method: "POST", body: { p_target: u.id, p_blocked: blocking } })
       .then(function (res) {
-        if (!res.ok) { setAdminUserMsg(tr("Block update nahi hua — dobara try karein."), false); return; }
+        if (!res.ok) { crudFail(tr("Block update nahi hua."), serverReason(res)); return; }
         u.blocked = blocking;
         $("adminBlockBtn").textContent = blocking ? "Unblock" : "Block";
         $("adminUserBadges").innerHTML = (u.id === myId() ? '<span class="badge-admin">Admin (you)</span> ' : '') +
           (blocking ? '<span class="badge-blocked">Blocked</span>' : '<span class="badge-admin">Active</span>');
         setAdminUserMsg(blocking ? tr("User block ho gaya — ab login nahi kar sakega.") : tr("User unblock ho gaya."), true);
+        confirmRecordSaved(blocking ? tr("User block ho gaya!") : tr("User unblock ho gaya!"), u.name || u.email || "");
         renderAdminUserList(); // v93: list bhi taaza — warna card par purana status rehta
         loadAll();
       }).catch(function () { setAdminUserMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
@@ -5988,7 +6016,7 @@
     else if (!(await appConfirm("'" + (u.name || u.email) + tr("' — UNBLOCK karein?")))) return;
     sb("rpc/admin_set_user_blocked", { method: "POST", body: { p_target: u.id, p_blocked: blocking } })
       .then(function (res) {
-        if (!res.ok) { setAdminMsg(tr("Block update nahi hua — dobara try karein."), false); return; }
+        if (!res.ok) { crudFail(tr("Block update nahi hua."), serverReason(res)); return; }
         u.blocked = blocking;
         renderAdminUserList();
         if (adminCurrentUser && adminCurrentUser.id === id) {
@@ -5998,6 +6026,7 @@
             (blocking ? '<span class="badge-blocked">Blocked</span>' : '<span class="badge-admin">Active</span>');
         }
         setAdminMsg(blocking ? tr("User block ho gaya — ab login nahi kar sakega.") : tr("User unblock ho gaya."), true);
+        confirmRecordSaved(blocking ? tr("User block ho gaya!") : tr("User unblock ho gaya!"), u.name || u.email || "");
       }).catch(function () { setAdminMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
 
@@ -12993,6 +13022,7 @@
       if (!ok) { setGoalMsg(tr("Goal save nahi ho saka. Dobara try karein.")); return; }
       renderSavingsGoal();
       setGoalMsg(tr("Bachat goal save ho gaya: ") + name + " — " + fmtRs(goal.target));
+      confirmRecordSaved(tr("Bachat goal save ho gaya!"), name + " — " + fmtRs(goal.target));
     });
   }
   function addSavings() {
@@ -13008,6 +13038,7 @@
       $("goalAddInput").value = "";
       renderSavingsGoal();
       setGoalMsg("Rs " + amount.toLocaleString("en-PK") + tr(" bachat add ho gayi — total ") + fmtRs(goalSavedTotal(updated)) + " / " + fmtRs(updated.target));
+      confirmRecordSaved(tr("Bachat add ho gayi!"), fmtRs(amount));
     });
   }
   function setDetailPayMsg(msg) { var el = $("detailPayMsg"); if (el) el.textContent = msg || ""; }
@@ -15161,7 +15192,7 @@
     function next() {
       if (i >= jobs.length) {
         if (failed && failed >= jobs.length && splitLinkId) unlinkPersonalFromTxn(splitLinkId); // v232: saare fail = personal bhi wapas
-        if (failed) setTxnMsg(done + tr(" records save ho gaye, ") + failed + tr(" fail — dobara check karein."), false);
+        if (failed) { setTxnMsg(done + tr(" records save ho gaye, ") + failed + tr(" fail — dobara check karein."), false); crudFail(done + tr(" records save ho gaye, ") + failed + tr(" fail hue."), ""); }
         else if (offlineSaved) setTxnMsg(jobs.length + tr(" records phone mein save ho gaye. Internet aate hi update ho jayenge!"), true);
         return;
       }
@@ -15177,6 +15208,10 @@
             var body = splitNotifBodyFor(created, job.id, job.paidMinor, job.shareMinor, totalMinor);
             triggerPush(job.id, myName() + " ne record add kiya", body, created.id, "record");
           }
+        } else if (isTransientResponse(res)) {
+          // v260: transient (408/429/5xx) par rollback+data-loss nahi — queue karo.
+          queueOp({ key: newUuid(), op: "insert", table: "khata_transactions", id: recBody.id, body: recBody, ts: Date.now() });
+          saveCache(); done++; offlineSaved = true;
         } else {
           failed++;
           // v212: rollback — is dost ka optimistic record wapas lo.
@@ -15384,7 +15419,7 @@
           if (!res.ok) {
             if(isTransientResponse(res)){markConnectionIssue();offlineTxnUpdate(editId,body);setTxnMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + tr(". Tabdeeli phone mein save ho gayi; thodi der mein khud update ho jayegi."),true);return;}
             if (gtEdit && oldBody) { applyTxnUpdateLocal(editId, oldBody); updatePersonalFromTxn(Object.assign({ id: editId }, oldBody)); } // v212 rollback + v232
-            setTxnMsg(tr("Tabdeeli save nahi hui") + saveErrDetail(res) + tr(" — dobara try karein."), false); return;
+            setTxnMsg(tr("Tabdeeli save nahi hui") + saveErrDetail(res) + tr(" — dobara try karein."), false); crudFail(tr("Tabdeeli save nahi hui."), serverReason(res)); return;
           }
           if (!gtEdit) loadAll(); // v212: record local state mein tha hi nahi (doosre device se) — taaza data lao
         }).catch(function () {
@@ -15430,7 +15465,7 @@
           unlinkPersonalFromTxn(recId); // v232
           saveCache();
           renderAll();
-          setTxnMsg(tr("Record save nahi hua") + saveErrDetail(res) + tr(" — dobara try karein."), false); return;
+          setTxnMsg(tr("Record save nahi hua") + saveErrDetail(res) + tr(" — dobara try karein."), false); crudFail(tr("Record save nahi hua."), serverReason(res)); return;
         }
         var created = res.body && res.body[0];
         if (created) {
@@ -15455,7 +15490,7 @@
       .then(function (res) {
         if (!res.ok && res.status !== 409) {
           if(isTransientResponse(res)){markConnectionIssue();offlineTxnHide(id);setTxnMsg(tr("Server se rabta nahi ho saka") + saveErrDetail(res) + tr(". Record hide kar diya gaya; thodi der mein khud update ho jayega."),true);try{confirmRecordSaved(tr("Record delete ho gaya!"),deleteDetail||"");}catch(e){}return true;}
-          setTxnMsg(tr("Record hataya nahi gaya") + saveErrDetail(res) + tr(" — dobara try karein."), false); return false;
+          setTxnMsg(tr("Record hataya nahi gaya") + saveErrDetail(res) + tr(" — dobara try karein."), false); crudFail(tr("Record hataya nahi gaya."), serverReason(res)); return false;
         }
         hiddenTxnIds[id] = true;
         saveCache();
@@ -16071,7 +16106,8 @@
       var removed = personalDeleteEntry(data, delId, new Date().toISOString());
       if (!removed) return;
       if (personalEditId === delId) cancelPersonalEdit(false); // v243: edit hoti entry delete ho to form saaf
-      savePersonalStore(data); renderPersonal(); setPersonalMsg(tr("Entry delete ho gayi."));
+      if (!savePersonalStore(data)) { crudFail(tr("Entry delete nahi hui — phone storage full ho sakti hai."), ""); renderPersonal(); return; }
+      renderPersonal(); setPersonalMsg(tr("Entry delete ho gayi."));
       syncPersonalFromCloud(); // v227 tombstone database par bhi sync
       // v245 (Boss order): delete par bhi popup + awaz lazmi. Undo toast
       // popup ke baad aata hai taake popup usay block na kare — undo
