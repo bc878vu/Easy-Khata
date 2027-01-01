@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v257";
+  var APP_VERSION = "v258";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -296,6 +296,7 @@
   // removes it from the history UI, never from balances or friend totals.
   function balanceTxns() { return txns; }
   var adminUsers = []; // admin_list_users RPC rows {id, name, email, phone, created_at, blocked, records}
+  var adminDeletedIds = {}; // v258: deleted (deactivated) user ids — server marker, list se hamesha bahar
   var adminWorkspaces = [];
   var adminWorkspaceMembers = [];
   var lastMemberRows = []; // v80: members modal ki aakhri fetch (search local filter ke liye)
@@ -5448,6 +5449,29 @@
     if(!skipBack&&adminPageCurrent!=="dashboard")backPush({kind:"adminPage"});
     try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}
   }
+  // v258: deleted-user marker server par hai (auth app_metadata,
+  // /api/admin-deleted-users). List load par ids lao taake deleted user
+  // refetch/reload ke baad bhi wapas na aaye; Blocked user par marker
+  // nahi hota, wo Blocked hi dikhta hai aur unblock ho sakta hai.
+  function adminDeletedApi(body) {
+    return fetch(APP_URL + "/api/admin-deleted-users", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + authToken(), "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (data) {
+        return { ok: r.ok, status: r.status, body: data };
+      });
+    });
+  }
+  function fetchAdminDeletedIds() {
+    return adminDeletedApi({ action: "list" }).then(function (res) {
+      if (!res.ok || !res.body || !Array.isArray(res.body.deletedIds)) return null;
+      var map = {};
+      res.body.deletedIds.forEach(function (id) { map[id] = true; });
+      return map;
+    }).catch(function () { return null; });
+  }
   function renderAdmin() {
     renderAdminBtn();
     renderAdminBusiness(); // v176: local-only business controls — network se pehle, offline bhi
@@ -5455,10 +5479,16 @@
     var av = $("adminView"), auv = $("adminUserView");
     if (av && av.hidden && auv && auv.hidden) return;
     setAdminMsg(tr("Dashboard data load ho raha hai…"),true);
-    sb("rpc/admin_list_users", { method: "POST", body: {} })
-      .then(function (res) {
+    // v258: deleted users ka server marker bhi saath lao — warna
+    // admin_list_users unhein Blocked bana kar wapas le aata hai.
+    Promise.all([
+      sb("rpc/admin_list_users", { method: "POST", body: {} }),
+      fetchAdminDeletedIds()
+    ]).then(function (results) {
+        var res = results[0];
         if (!res.ok) { setAdminMsg(tr("Users load nahi hue (")+res.status+tr(") — dobara try karein."), false); return; }
-        adminUsers = Array.isArray(res.body) ? res.body : [];
+        if (results[1]) adminDeletedIds = results[1];
+        adminUsers = (Array.isArray(res.body) ? res.body : []).filter(function (u) { return !adminDeletedIds[u.id]; });
         renderAdminDashboard();updateAdminTabCounts();
         loadAdminWorkspaceManagement();
         setAdminMsg(tr("Dashboard update ho gaya · ")+new Date().toLocaleTimeString(), true);
@@ -5699,13 +5729,36 @@
     if (!(await appConfirmDouble("'" + (p.name || p.email) + tr("' — account deactivate karein?\n\nUn ka login band ho jayega aur group ka access ruk jayega. Purane hisaab mehfooz rahenge.")))) return;
     sb("rpc/admin_delete_user", { method: "POST", body: { target_id: id } })
       .then(function (res) {
-        if (!res.ok) { setAdminMsg(tr("User delete nahi hua — dobara try karein."), false); return; }
-        setAdminMsg(tr("User deactivate ho gaya. Un ka ledger data mehfooz hai."), true);
+        if (!res.ok) {
+          var reason = (res.body && res.body.message) || "";
+          setAdminMsg(tr("User delete nahi hua") + (reason ? " — " + reason : tr(" — dobara try karein.")), false);
+          scrollAdminMsgIntoView();
+          return null;
+        }
+        // v258: server par deleted marker lagao — warna refetch par user
+        // Blocked ban kar wapas aa jata tha (Boss ka 1 Jan wala bug).
+        return adminDeletedApi({ action: "mark", targetId: id }).catch(function () { return null; });
+      }).then(function (markRes) {
+        if (markRes === null) return; // delete RPC fail — upar msg lag chuka
+        var marked = !!(markRes && markRes.ok);
+        // Foran list se hatao — count bhi isi waqt kam ho.
+        adminDeletedIds[id] = true;
+        adminUsers = adminUsers.filter(function (x) { return x.id !== id; });
         if (adminCurrentUser && adminCurrentUser.id === id) {
           adminCurrentUser = null;
           navNoPush = true; try { showView("admin"); } finally { navNoPush = false; } // v213: deactivated user ki detail par back se wapas na jao
         }
+        renderAdminDashboard(); updateAdminTabCounts();
+        if (marked) {
+          setAdminMsg(tr("User delete ho gaya. Un ka ledger data mehfooz hai."), true);
+          confirmRecordSaved(tr("User delete ho gaya!"), (p.name || p.email || "") + tr(" · purana hisaab mehfooz hai"));
+        } else {
+          var detail = (markRes && markRes.body && (markRes.body.detail || markRes.body.error)) || "";
+          setAdminMsg(tr("User deactivate ho gaya, lekin server marker nahi laga") + (detail ? " (" + detail + ")" : "") + tr(" — dobara Delete dabayein taake list se hamesha ke liye hat jaye."), false);
+        }
+        scrollAdminMsgIntoView();
         loadAll();
+        renderAdmin(); // refetch par bhi deleted wapas na aaye — server marker filter karega
       }).catch(function () { setAdminMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
   function setAdminAddMsg(text, ok) {
