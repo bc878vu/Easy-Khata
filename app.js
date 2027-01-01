@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v258";
+  var APP_VERSION = "v259";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -5725,41 +5725,54 @@
     adminUsers.forEach(function (x) { if (x.id === id) p = x; });
     if (!p) p = findPerson(id);
     if (!p || id === myId()) return;
-    // v24.8: admin kaam online-only — confirm se pehle saaf refusal.
     if (!(await appConfirmDouble("'" + (p.name || p.email) + tr("' — account deactivate karein?\n\nUn ka login band ho jayega aur group ka access ruk jayega. Purane hisaab mehfooz rahenge.")))) return;
-    sb("rpc/admin_delete_user", { method: "POST", body: { target_id: id } })
-      .then(function (res) {
-        if (!res.ok) {
-          var reason = (res.body && res.body.message) || "";
-          setAdminMsg(tr("User delete nahi hua") + (reason ? " — " + reason : tr(" — dobara try karein.")), false);
-          scrollAdminMsgIntoView();
-          return null;
-        }
-        // v258: server par deleted marker lagao — warna refetch par user
-        // Blocked ban kar wapas aa jata tha (Boss ka 1 Jan wala bug).
-        return adminDeletedApi({ action: "mark", targetId: id }).catch(function () { return null; });
-      }).then(function (markRes) {
-        if (markRes === null) return; // delete RPC fail — upar msg lag chuka
-        var marked = !!(markRes && markRes.ok);
-        // Foran list se hatao — count bhi isi waqt kam ho.
-        adminDeletedIds[id] = true;
-        adminUsers = adminUsers.filter(function (x) { return x.id !== id; });
-        if (adminCurrentUser && adminCurrentUser.id === id) {
-          adminCurrentUser = null;
-          navNoPush = true; try { showView("admin"); } finally { navNoPush = false; } // v213: deactivated user ki detail par back se wapas na jao
-        }
-        renderAdminDashboard(); updateAdminTabCounts();
-        if (marked) {
-          setAdminMsg(tr("User delete ho gaya. Un ka ledger data mehfooz hai."), true);
-          confirmRecordSaved(tr("User delete ho gaya!"), (p.name || p.email || "") + tr(" · purana hisaab mehfooz hai"));
+    // v259: pehle server API se pura delete (marker + ban + membership
+    // suspend, service-role) — sirf RPC par bharosa nahi, Boss ke phone par
+    // delete chup chaap fail ho raha tha aur wajah bhi nazar nahi aati thi.
+    // API fail ho to purana RPC + marker rasta; dono fail hon to POPUP mein
+    // asal server wajah — kabhi silent nahi.
+    var apiErr = "", rpcErr = "";
+    var done = false;
+    try {
+      var delRes = await adminDeletedApi({ action: "delete", targetId: id });
+      if (delRes && delRes.ok) done = true;
+      else apiErr = (delRes && delRes.body && (delRes.body.detail || delRes.body.error)) || ("HTTP " + (delRes && delRes.status));
+    } catch (e) { apiErr = String(e && e.message || e); }
+    if (!done) {
+      try {
+        var res = await sb("rpc/admin_delete_user", { method: "POST", body: { target_id: id } });
+        if (res.ok) {
+          var markRes = null;
+          for (var attempt = 0; attempt < 2 && !(markRes && markRes.ok); attempt++) {
+            try { markRes = await adminDeletedApi({ action: "mark", targetId: id }); }
+            catch (e2) { markRes = { ok: false, body: { detail: String(e2 && e2.message || e2) } }; }
+          }
+          if (markRes && markRes.ok) done = true;
+          else rpcErr = "marker: " + ((markRes && markRes.body && (markRes.body.detail || markRes.body.error)) || "failed");
         } else {
-          var detail = (markRes && markRes.body && (markRes.body.detail || markRes.body.error)) || "";
-          setAdminMsg(tr("User deactivate ho gaya, lekin server marker nahi laga") + (detail ? " (" + detail + ")" : "") + tr(" — dobara Delete dabayein taake list se hamesha ke liye hat jaye."), false);
+          rpcErr = (res.body && res.body.message) || ("HTTP " + res.status);
         }
-        scrollAdminMsgIntoView();
-        loadAll();
-        renderAdmin(); // refetch par bhi deleted wapas na aaye — server marker filter karega
-      }).catch(function () { setAdminMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
+      } catch (e3) { rpcErr = String(e3 && e3.message || e3); }
+    }
+    if (!done) {
+      var why = [apiErr ? "API: " + apiErr : "", rpcErr ? "RPC: " + rpcErr : ""].filter(Boolean).join(" · ");
+      setAdminMsg(tr("User delete nahi hua") + (why ? " — " + why : ""), false);
+      scrollAdminMsgIntoView();
+      appDialog(tr("User delete nahi hua.") + (why ? "\n\n" + why : "") + "\n\n" + tr("Ye wajah screenshot karke bhej dein."), { mode: "notice", title: tr("Delete fail") });
+      return;
+    }
+    adminDeletedIds[id] = true;
+    adminUsers = adminUsers.filter(function (x) { return x.id !== id; });
+    if (adminCurrentUser && adminCurrentUser.id === id) {
+      adminCurrentUser = null;
+      navNoPush = true; try { showView("admin"); } finally { navNoPush = false; }
+    }
+    renderAdminDashboard(); updateAdminTabCounts();
+    setAdminMsg(tr("User delete ho gaya. Un ka ledger data mehfooz hai."), true);
+    confirmRecordSaved(tr("User delete ho gaya!"), (p.name || p.email || "") + tr(" · purana hisaab mehfooz hai"));
+    scrollAdminMsgIntoView();
+    loadAll();
+    renderAdmin();
   }
   function setAdminAddMsg(text, ok) {
     var el = $("adminAddMsg");
