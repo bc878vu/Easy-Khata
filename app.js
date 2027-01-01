@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v261";
+  var APP_VERSION = "v262";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -5624,10 +5624,13 @@
     }}).then(function(res){
       btn.disabled=false;
       if(!res.ok){adminSetCommunityEditMsg((res.body&&res.body.message)||tr("Group update nahi hua."),false);return;}
+      var ew=adminEditingWorkspace;
+      if(ew){ew.name=name;ew.community_username=username;ew.community_description=description;ew.community_listed=$("adminCommunityListed").checked;if(password)ew.password_configured=true;}
       $("adminCommunityEditOverlay").hidden=true;adminEditingWorkspace=null;
+      renderAdminCommunities();
       setAdminMsg(password?tr("Group password badal gaya — purana password ab nahi chalega."):tr("Group update ho gaya."),true);
       confirmRecordSaved(password?tr("Password badal gaya!"):tr("Group update ho gaya!"),name+" · @"+username);
-      loadAdminWorkspaceManagement();
+      /* v262 local state sahi, refetch nahi */
     }).catch(function(){btn.disabled=false;adminSetCommunityEditMsg(tr("Connection issue — changes save nahi huay."),false);});
   }
   async function setAdminCommunityStatus(id,status) {
@@ -5637,7 +5640,7 @@
     sb("rpc/admin_set_workspace_status",{method:"POST",body:{p_workspace_id:id,p_status:status}}).then(function(res){
       if(!res.ok){crudFail(tr("Group status update nahi hua."),serverReason(res));return;}
       w.status=status;renderAdminCommunities();updateAdminTabCounts();
-      setAdminMsg(tr("Group status update ho gaya."),true);confirmRecordSaved(tr("Group status update ho gaya!"),w.name);loadAdminWorkspaceManagement();
+      setAdminMsg(tr("Group status update ho gaya."),true);confirmRecordSaved(tr("Group status update ho gaya!"),w.name);/* v262 local state sahi, refetch nahi */
     }).catch(function(e){crudFail(tr("Group status update nahi hua."),String(e&&e.message||e));});
   }
   async function deleteAdminCommunity(id) {
@@ -5648,7 +5651,7 @@
       adminWorkspaces=adminWorkspaces.filter(function(x){return x.id!==id;});
       adminWorkspaceMembers=adminWorkspaceMembers.filter(function(m){return m.workspace_id!==id;});
       renderAdminCommunities();renderAdminCommunityMembers();updateAdminTabCounts();
-      setAdminMsg(tr("Empty group delete ho gaya."),true);confirmRecordSaved(tr("Group delete ho gaya!"),w.name);loadAdminWorkspaceManagement();
+      setAdminMsg(tr("Empty group delete ho gaya."),true);confirmRecordSaved(tr("Group delete ho gaya!"),w.name);/* v262 local state sahi, refetch nahi */
     }).catch(function(e){crudFail(tr("Group delete nahi hua."),String(e&&e.message||e));});
   }
   // v96: group card se seedha us group ke members — filter set +
@@ -5676,8 +5679,14 @@
     if(already){setAdminMsg(tr("Ye user pehle se is group ka member hai."),false);scrollAdminMsgIntoView();return;}
     var known=(adminUsers||[]).filter(function(u){return normalizeAdminEmail(u.email)===email;})[0];
     if(known&&known.blocked){setAdminMsg(tr("Ye user blocked hai — pehle unblock karein, phir add karein."),false);scrollAdminMsgIntoView();return;}
+    // v262 optimistic member row (known user) — fail par rollback.
+    var optimisticMember=null, wsRow=adminWorkspaces.filter(function(w){return w.id===id;})[0];
+    if(known){optimisticMember={workspace_id:id,workspace_name:wsRow?wsRow.name:"",user_id:known.id,user_name:known.name,user_email:email,user_phone:known.phone,role:role,member_status:"active",joined_at:new Date().toISOString(),blocked:false};
+      adminWorkspaceMembers.push(optimisticMember);if(wsRow)wsRow.member_count=Number(wsRow.member_count||0)+1;
+      renderAdminCommunities();renderAdminCommunityMembers();updateAdminTabCounts();}
+    function rollbackMember(){if(!optimisticMember)return;adminWorkspaceMembers=adminWorkspaceMembers.filter(function(m){return m!==optimisticMember;});if(wsRow)wsRow.member_count=Math.max(0,Number(wsRow.member_count||1)-1);renderAdminCommunities();renderAdminCommunityMembers();updateAdminTabCounts();}
     sb("rpc/admin_add_workspace_member",{method:"POST",body:{p_workspace_id:id,p_email:email,p_role:role}}).then(function(res){
-      if(!res.ok){
+      if(!res.ok){rollbackMember();
         var msg=(res.body&&res.body.message)||"";
         if(/was not found/i.test(msg))setAdminMsg(tr("Is email ka Easy Khata account nahi mila. Email ki spelling check karein — aur user ko kahein Easy Khata mein isi email se account bana kar aik dafa login kare, phir add karein. Doosri app par bana account yahan nahi chalta."),false);
         else setAdminMsg(msg||tr("Member add nahi hua. Email account registered hona chahiye."),false);
@@ -5686,8 +5695,8 @@
       saveAdminInviteDraft(id,email); // v250: email box mein likha rahe jab tak app on hai
       setAdminMsg(tr("User group mein add ho gaya."),true);scrollAdminMsgIntoView();
       confirmRecordSaved(tr("Member add ho gaya!"),email);
-      loadAdminWorkspaceManagement();
-    }).catch(function(){setAdminMsg(tr("Connection issue — member add nahi hua."),false);scrollAdminMsgIntoView();});
+      if(!optimisticMember)loadAdminWorkspaceManagement(); // unknown user: asal row server se
+    }).catch(function(){rollbackMember();setAdminMsg(tr("Connection issue — member add nahi hua."),false);scrollAdminMsgIntoView();});
   }
   // v249: Admin Groups page se dono invite links.
   function adminCopyMemberLink(id){
@@ -5729,7 +5738,7 @@
       // warna phone par Save kaam karta hua nazar nahi aata tha.
       adminWorkspaceMembers.forEach(function(m){if(m.workspace_id===id&&m.user_id===user){m.role=role;m.member_status=status;}});
       renderAdminCommunityMembers();updateAdminTabCounts();
-      setAdminMsg(tr("Group member update ho gaya."),true);confirmRecordSaved(tr("Member update ho gaya!"),role+" · "+status);loadAdminWorkspaceManagement();
+      setAdminMsg(tr("Group member update ho gaya."),true);confirmRecordSaved(tr("Member update ho gaya!"),role+" · "+status);/* v262 local state sahi, refetch nahi */
     }).catch(function(e){renderAdminCommunityMembers();crudFail(tr("Member update nahi hua."),String(e&&e.message||e));});
   }
   // v135: multiple owners — "Make owner" ab naya owner ADD karta hai,
@@ -5742,24 +5751,36 @@
       if(!res.ok){crudFail(tr("Owner add nahi hua."),serverReason(res));return;}
       adminWorkspaceMembers.forEach(function(m){if(m.workspace_id===parts[0]&&m.user_id===parts[1])m.role="owner";});
       renderAdminCommunityMembers();
-      setAdminMsg(tr("Naya owner add ho gaya."),true);confirmRecordSaved(tr("Naya owner add ho gaya!"),"");loadAdminWorkspaceManagement();
+      setAdminMsg(tr("Naya owner add ho gaya."),true);confirmRecordSaved(tr("Naya owner add ho gaya!"),"");/* v262 local state sahi, refetch nahi */
     }).catch(function(e){crudFail(tr("Owner add nahi hua."),String(e&&e.message||e));});
   }
 
   async function deleteUser(id) {
-    var p = null;
-    adminUsers.forEach(function (x) { if (x.id === id) p = x; });
+    var p = null, pIndex = -1;
+    adminUsers.forEach(function (x, i) { if (x.id === id) { p = x; pIndex = i; } });
     if (!p) p = findPerson(id);
     if (!p || id === myId()) return;
+    if (p.pending) { setAdminMsg(tr("User abhi save ho raha hai — aik lamha ruk kar try karein."), false); return; }
     if (!(await appConfirmDouble("'" + (p.name || p.email) + tr("' — account deactivate karein?\n\nUn ka login band ho jayega aur group ka access ruk jayega. Purane hisaab mehfooz rahenge.")))) return;
-    // v259: pehle server API se pura delete (marker + ban + membership
-    // suspend, service-role) — sirf RPC par bharosa nahi, Boss ke phone par
-    // delete chup chaap fail ho raha tha aur wajah bhi nazar nahi aati thi.
-    // API fail ho to purana RPC + marker rasta; dono fail hon to POPUP mein
-    // asal server wajah — kabhi silent nahi.
-    var apiErr = "", rpcErr = "";
-    var done = false;
-    var transferredCount = 0; // v261: sole-owner workspaces Boss ko transfer
+    // v262 OPTIMISTIC: double confirm ke foran baad user list se gayab +
+    // count kam + popup/sound. Server kaam background mein; fail ho to
+    // user wapas list mein + popup mein asal wajah. Pehle UI ~10 sequential
+    // server calls + loadAll/renderAdmin refetch ka intezar karti thi.
+    var memberSnapshot = adminWorkspaceMembers.filter(function (m) { return m.user_id === id; })
+      .map(function (m) { return { m: m, status: m.member_status }; });
+    adminDeletedIds[id] = true;
+    adminUsers = adminUsers.filter(function (x) { return x.id !== id; });
+    adminWorkspaceMembers.forEach(function (m) { if (m.user_id === id && m.member_status === "active") m.member_status = "suspended"; });
+    var wasCurrent = adminCurrentUser && adminCurrentUser.id === id;
+    if (wasCurrent) {
+      adminCurrentUser = null;
+      navNoPush = true; try { showView("admin"); } finally { navNoPush = false; }
+    }
+    renderAdminDashboard(); renderAdminCommunityMembers(); updateAdminTabCounts();
+    setAdminMsg(tr("User delete ho gaya. Un ka ledger data mehfooz hai."), true);
+    confirmRecordSaved(tr("User delete ho gaya!"), (p.name || p.email || "") + tr(" · purana hisaab mehfooz hai"));
+    // Background server delete (API pehle, fallback RPC + marker).
+    var apiErr = "", rpcErr = "", done = false, transferredCount = 0;
     try {
       var delRes = await adminDeletedApi({ action: "delete", targetId: id });
       if (delRes && delRes.ok) { done = true; transferredCount = Number(delRes.body && delRes.body.transferredCount) || 0; }
@@ -5776,30 +5797,24 @@
           }
           if (markRes && markRes.ok) done = true;
           else rpcErr = "marker: " + ((markRes && markRes.body && (markRes.body.detail || markRes.body.error)) || "failed");
-        } else {
-          rpcErr = (res.body && res.body.message) || ("HTTP " + res.status);
-        }
+        } else rpcErr = (res.body && res.body.message) || ("HTTP " + res.status);
       } catch (e3) { rpcErr = String(e3 && e3.message || e3); }
     }
     if (!done) {
+      // Rollback: user wapas wahi jagah, memberships bhi wapas.
+      delete adminDeletedIds[id];
+      if (!adminUsers.some(function (x) { return x.id === id; })) {
+        adminUsers.splice(Math.max(0, Math.min(pIndex, adminUsers.length)), 0, p);
+      }
+      memberSnapshot.forEach(function (snap) { snap.m.member_status = snap.status; });
+      renderAdminDashboard(); renderAdminCommunityMembers(); updateAdminTabCounts();
       var why = [apiErr ? "API: " + apiErr : "", rpcErr ? "RPC: " + rpcErr : ""].filter(Boolean).join(" · ");
       setAdminMsg(tr("User delete nahi hua") + (why ? " — " + why : ""), false);
-      scrollAdminMsgIntoView();
-      appDialog(tr("User delete nahi hua.") + (why ? "\n\n" + why : "") + "\n\n" + tr("Ye wajah screenshot karke bhej dein."), { mode: "notice", title: tr("Delete fail") });
+      appDialog(tr("User delete nahi hua — user list mein wapas aa gaya hai.") + (why ? "\n\n" + why : "") + "\n\n" + tr("Ye wajah screenshot karke bhej dein."), { mode: "notice", title: tr("Delete fail") });
       return;
     }
-    adminDeletedIds[id] = true;
-    adminUsers = adminUsers.filter(function (x) { return x.id !== id; });
-    if (adminCurrentUser && adminCurrentUser.id === id) {
-      adminCurrentUser = null;
-      navNoPush = true; try { showView("admin"); } finally { navNoPush = false; }
-    }
-    renderAdminDashboard(); updateAdminTabCounts();
-    setAdminMsg(tr("User delete ho gaya. Un ka ledger data mehfooz hai."), true);
-    confirmRecordSaved(tr("User delete ho gaya!"), (p.name || p.email || "") + tr(" · purana hisaab mehfooz hai") + (transferredCount > 0 ? tr(" · workspace ownership aap ko transfer ho gayi") : ""));
-    scrollAdminMsgIntoView();
-    loadAll();
-    renderAdmin();
+    if (transferredCount > 0) setAdminMsg(tr("User delete ho gaya · workspace ownership aap ko transfer ho gayi. Ledger mehfooz hai."), true);
+    // v262: koi loadAll/renderAdmin refetch nahi — local state pehle hi sahi hai.
   }
   function setAdminAddMsg(text, ok) {
     var el = $("adminAddMsg");
@@ -5820,10 +5835,16 @@
     if (!pass || pass.length < 8) { setAdminAddMsg(tr("Password kam se kam 8 harf ka ho."), false); return; }
     var btn = $("adminAddSaveBtn");
     btn.disabled = true;
+    // v262 optimistic: naya user foran list mein (pending), server background.
+    var tempUser = { id: "pending-" + Date.now(), name: name, email: email, phone: phone || null,
+      created_at: new Date().toISOString(), blocked: false, records: 0, pending: true };
+    adminUsers.push(tempUser); renderAdminDashboard(); updateAdminTabCounts();
     sb("rpc/admin_create_user", { method: "POST", body: { p_name: name, p_email: email, p_phone: phone, p_password: pass } })
       .then(function (res) {
         if (btn) btn.disabled = false;
         if (!res.ok) {
+          adminUsers = adminUsers.filter(function (x) { return x.id !== tempUser.id; });
+          renderAdminDashboard(); updateAdminTabCounts();
           var msg = (res.body && res.body.message) || "";
           if (msg.indexOf("email already registered") !== -1) setAdminAddMsg(tr("Ye email pehle se registered hai."), false);
           else if (msg.indexOf("not admin") !== -1) setAdminAddMsg(tr("Sirf admin user bana sakta hai."), false);
@@ -5838,9 +5859,15 @@
         $("adminAddPhone").value = "";
         $("adminAddPass").value = "";
         $("adminAddUserBox").hidden = true;
+        tempUser.pending = false;
         confirmRecordSaved(tr("User ban gaya!"), name + " · " + email);
-        renderAdmin();
-      }).catch(function () { if (btn) btn.disabled = false; setAdminAddMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
+        // v262: refetch nahi — row pehle se list mein hai. Asal id agli
+        // admin load par aa jayegi; tab tak pending guard actions rokta hai.
+        tempUser.pending = true;
+      }).catch(function () { if (btn) btn.disabled = false;
+        adminUsers = adminUsers.filter(function (x) { return x.id !== tempUser.id; });
+        renderAdminDashboard(); updateAdminTabCounts();
+        setAdminAddMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
   function setAdminUserMsg(text, ok) {
     var el = $("adminUserMsg");
@@ -5883,7 +5910,7 @@
     sb("rpc/admin_update_txn", { method: "POST", body: { p_txn_id: id, p_amount: amount, p_note: note.trim(), p_txn_date: date } }).then(function (res) {
       if (!res.ok) { crudFail(tr("Admin update nahi ho saki."), serverReason(res)); return; }
       t.amount = amount; t.note = note.trim(); t.txn_date = date;
-      saveCache(); renderAll(); openAdminUser(adminCurrentUser.id); loadAll();
+      saveCache(); renderAll(); openAdminUser(adminCurrentUser.id);
       setAdminUserMsg(tr("Record update ho gaya."), true); confirmRecordSaved(tr("Record update ho gaya!"), fmtRs(amount));
     }).catch(function (e) { crudFail(tr("Record update nahi ho saka."), String(e && e.message || e)); });
   }
@@ -5896,7 +5923,7 @@
       if (!res.ok) { crudFail(tr("Delete nahi ho saka."), serverReason(res)); return; }
       txns = txns.filter(function (x) { return x.id !== id; });
       saveCache(); // v86: cache base bhi foran saaf — delta merge row wapas na laye
-      renderAll(); openAdminUser(adminCurrentUser.id); loadAll();
+      renderAll(); openAdminUser(adminCurrentUser.id);
       setAdminUserMsg(tr("Record hamesha ke liye delete ho gaya."), true); confirmRecordSaved(tr("Record delete ho gaya!"), fmtRs(t.amount));
     }).catch(function (e) { crudFail(tr("Record delete nahi ho saka."), String(e && e.message || e)); });
   }
@@ -5954,18 +5981,22 @@
     if (!name) { setAdminEditMsg(tr("Naam khaali nahi ho sakta."), false); return; }
     var btn = $("adminEditSaveBtn");
     btn.disabled = true;
+    var prevName = adminCurrentUser.name, prevPhone = adminCurrentUser.phone;
+    adminCurrentUser.name = name; adminCurrentUser.phone = phone || null;
+    $("adminUserTitle").textContent = name; $("adminUserPhone").textContent = phone || "—";
+    renderAdminUserList();
     sb("rpc/admin_update_user", { method: "POST", body: { p_target: adminCurrentUser.id, p_name: name, p_phone: phone } })
       .then(function (res) {
         if (btn) btn.disabled = false;
-        if (!res.ok) { setAdminEditMsg(tr("Update nahi hua") + (serverReason(res) ? " — " + serverReason(res) : ""), false); return; }
-        adminCurrentUser.name = name;
-        adminCurrentUser.phone = phone || null;
-        $("adminUserTitle").textContent = name;
-        $("adminUserPhone").textContent = phone || "—";
+        if (!res.ok) { adminCurrentUser.name = prevName; adminCurrentUser.phone = prevPhone;
+          $("adminUserTitle").textContent = prevName || ""; $("adminUserPhone").textContent = prevPhone || "—"; renderAdminUserList();
+          setAdminEditMsg(tr("Update nahi hua") + (serverReason(res) ? " — " + serverReason(res) : ""), false); return; }
         setAdminEditMsg(tr("User update ho gaya."), true);
-        renderAdminUserList(); confirmRecordSaved(tr("User update ho gaya!"), name);
-        loadAll();
-      }).catch(function () { if (btn) btn.disabled = false; setAdminEditMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
+        confirmRecordSaved(tr("User update ho gaya!"), name);
+      }).catch(function () { if (btn) btn.disabled = false;
+        adminCurrentUser.name = prevName; adminCurrentUser.phone = prevPhone;
+        $("adminUserTitle").textContent = prevName || ""; $("adminUserPhone").textContent = prevPhone || "—"; renderAdminUserList();
+        setAdminEditMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
   function saveAdminPass() {
     if (!isAdmin() || !adminCurrentUser) return;
@@ -5991,18 +6022,22 @@
     var blocking = !u.blocked;
     if (blocking) { if (!(await appConfirmDouble("'" + (u.name || u.email) + tr("' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega).")))) return; }
     else if (!(await appConfirm("'" + (u.name || u.email) + tr("' — UNBLOCK karein?")))) return;
+    // v262 optimistic block/unblock — fail par rollback.
+    u.blocked = blocking;
+    $("adminBlockBtn").textContent = blocking ? "Unblock" : "Block";
+    $("adminUserBadges").innerHTML = (u.id === myId() ? '<span class="badge-admin">Admin (you)</span> ' : '') +
+      (blocking ? '<span class="badge-blocked">Blocked</span>' : '<span class="badge-admin">Active</span>');
+    renderAdminDashboard(); updateAdminTabCounts();
+    confirmRecordSaved(blocking ? tr("User block ho gaya!") : tr("User unblock ho gaya!"), u.name || u.email || "");
     sb("rpc/admin_set_user_blocked", { method: "POST", body: { p_target: u.id, p_blocked: blocking } })
       .then(function (res) {
-        if (!res.ok) { crudFail(tr("Block update nahi hua."), serverReason(res)); return; }
-        u.blocked = blocking;
-        $("adminBlockBtn").textContent = blocking ? "Unblock" : "Block";
-        $("adminUserBadges").innerHTML = (u.id === myId() ? '<span class="badge-admin">Admin (you)</span> ' : '') +
-          (blocking ? '<span class="badge-blocked">Blocked</span>' : '<span class="badge-admin">Active</span>');
+        if (!res.ok) { u.blocked = !blocking; $("adminBlockBtn").textContent = blocking ? "Block" : "Unblock";
+          $("adminUserBadges").innerHTML = (blocking ? '<span class="badge-admin">Active</span>' : '<span class="badge-blocked">Blocked</span>');
+          renderAdminDashboard(); updateAdminTabCounts();
+          crudFail(tr("Block update nahi hua — status wapas kar diya."), serverReason(res)); return; }
         setAdminUserMsg(blocking ? tr("User block ho gaya — ab login nahi kar sakega.") : tr("User unblock ho gaya."), true);
-        confirmRecordSaved(blocking ? tr("User block ho gaya!") : tr("User unblock ho gaya!"), u.name || u.email || "");
-        renderAdminUserList(); // v93: list bhi taaza — warna card par purana status rehta
-        loadAll();
-      }).catch(function () { setAdminUserMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
+      }).catch(function () { u.blocked = !blocking; renderAdminDashboard(); updateAdminTabCounts();
+        setAdminUserMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
 
   // v93: list se seedha Block/Unblock — detail khole baghair. Wahi RPC +
@@ -6015,10 +6050,13 @@
     var blocking = !u.blocked;
     if (blocking) { if (!(await appConfirmDouble("'" + (u.name || u.email) + tr("' — BLOCK karein?\n\nWo dobara login nahi kar sakega (un ka data mehfooz rahega).")))) return; }
     else if (!(await appConfirm("'" + (u.name || u.email) + tr("' — UNBLOCK karein?")))) return;
+    // v262 optimistic (list se) — fail par rollback.
+    u.blocked = blocking; renderAdminDashboard(); updateAdminTabCounts();
+    confirmRecordSaved(blocking ? tr("User block ho gaya!") : tr("User unblock ho gaya!"), u.name || u.email || "");
     sb("rpc/admin_set_user_blocked", { method: "POST", body: { p_target: u.id, p_blocked: blocking } })
       .then(function (res) {
-        if (!res.ok) { crudFail(tr("Block update nahi hua."), serverReason(res)); return; }
-        u.blocked = blocking;
+        if (!res.ok) { u.blocked = !blocking; renderAdminDashboard(); updateAdminTabCounts();
+          crudFail(tr("Block update nahi hua — status wapas kar diya."), serverReason(res)); return; }
         renderAdminUserList();
         if (adminCurrentUser && adminCurrentUser.id === id) {
           adminCurrentUser.blocked = blocking;
@@ -6027,8 +6065,8 @@
             (blocking ? '<span class="badge-blocked">Blocked</span>' : '<span class="badge-admin">Active</span>');
         }
         setAdminMsg(blocking ? tr("User block ho gaya — ab login nahi kar sakega.") : tr("User unblock ho gaya."), true);
-        confirmRecordSaved(blocking ? tr("User block ho gaya!") : tr("User unblock ho gaya!"), u.name || u.email || "");
-      }).catch(function () { setAdminMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
+      }).catch(function () { u.blocked = !blocking; renderAdminDashboard(); updateAdminTabCounts();
+        setAdminMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
 
   function setAdminSetMsg(text, ok) {
@@ -6065,8 +6103,7 @@
         $("adminSetAmount").value = "";
         $("adminSetNote").value = "";
         setAdminSetMsg(tr("Raqam set ho gayi!"), true);
-        openAdminUser(u.id);
-        loadAll();
+        saveCache(); renderAll(); openAdminUser(u.id);
       }).catch(function () { if (btn) btn.disabled = false; setAdminSetMsg(tr("Internet connection nahi mil raha. Dobara koshish karein."), false); });
   }
 

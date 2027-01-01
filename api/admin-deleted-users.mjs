@@ -52,23 +52,35 @@ export default async function handler(req, res) {
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!token) return json(res, 401, { error: "missing_token" });
 
-  let caller = null;
-  try {
-    const r = await fetch(SUPABASE_URL + "/auth/v1/user", {
-      headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + token },
-    });
-    if (!r.ok) return json(res, 401, { error: "bad_token" });
-    caller = await r.json();
-  } catch (e) {
-    return json(res, 502, { error: "auth_check_failed" });
-  }
-  if (!caller || String(caller.email || "").toLowerCase() !== ADMIN_EMAIL) {
-    return json(res, 403, { error: "not_admin" });
-  }
-
   let body = {};
   try { body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {}); } catch (e) { body = {}; }
   const action = String(body.action || "");
+  const targetId = String(body.targetId || "");
+  const validTarget = uuidRe.test(targetId);
+
+  // v262: independent reads parallel — caller auth, target user aur
+  // memberships aik saath. Writes sirf auth confirm honay ke baad.
+  const callerPromise = (async () => {
+    try {
+      const r = await fetch(SUPABASE_URL + "/auth/v1/user", {
+        headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + token },
+      });
+      if (!r.ok) return { error: "bad_token", status: 401 };
+      return { user: await r.json() };
+    } catch (e) { return { error: "auth_check_failed", status: 502 }; }
+  })();
+  const targetPromise = (validTarget && (action === "delete" || action === "mark"))
+    ? authAdminFetch("/auth/v1/admin/users/" + targetId).catch(() => null) : Promise.resolve(null);
+  const memPromise = (validTarget && action === "delete")
+    ? authAdminFetch("/rest/v1/khata_workspace_members?select=workspace_id,role,status&user_id=eq." + targetId).catch(() => null)
+    : Promise.resolve(null);
+
+  const callerRes = await callerPromise;
+  if (callerRes.error) return json(res, callerRes.status, { error: callerRes.error });
+  const caller = callerRes.user;
+  if (!caller || String(caller.email || "").toLowerCase() !== ADMIN_EMAIL) {
+    return json(res, 403, { error: "not_admin" });
+  }
 
   if (action === "list") {
     const deletedIds = [];
@@ -89,109 +101,92 @@ export default async function handler(req, res) {
   }
 
   if (action === "delete") {
-    // v259: full server-side delete in ONE call — marker + ban + membership
-    // suspend via service role. The client no longer depends on the
-    // admin_delete_user RPC alone (Boss phone: delete silently did nothing
-    // visible). Ledger/profile rows are never touched.
-    const targetId = String(body.targetId || "");
-    if (!uuidRe.test(targetId) || targetId === caller.id) {
+    // v259/v261/v262: full server-side delete — ownership transfer (sole
+    // owner), marker + ban + membership suspend. Reads parallel, owner
+    // checks/transfers parallel, marker+ban aur suspend parallel.
+    // Ledger/profile rows kabhi nahi chhute.
+    if (!validTarget || targetId === caller.id) {
       return json(res, 400, { error: "bad_target" });
     }
     try {
-      const got = await authAdminFetch("/auth/v1/admin/users/" + targetId);
-      if (!got.ok || !got.body) {
-        return json(res, 502, { error: "user_lookup_failed", detail: (got.body && (got.body.msg || got.body.message)) || got.status });
+      const [got, mem] = await Promise.all([targetPromise, memPromise]);
+      if (!got || !got.ok || !got.body) {
+        return json(res, 502, { error: "user_lookup_failed", detail: (got && got.body && (got.body.msg || got.body.message)) || (got && got.status) });
       }
-      // v261: sole-owner workspaces no longer block deletion (Boss phone
-      // 1 Jan: Iftikhar Abid is sole owner of his personal workspace, so
-      // both this guard and the RPC refused). Ownership of each such
-      // workspace transfers to the calling admin first — personal or
-      // business, the workspace and its ledger are preserved, never
-      // deleted. Idempotent: if admin is already an active owner (retry
-      // after partial failure), transfer is a no-op and delete proceeds.
-      const mem = await authAdminFetch(
-        "/rest/v1/khata_workspace_members?select=workspace_id,role,status&user_id=eq." + targetId
-      );
-      if (!mem.ok || !Array.isArray(mem.body)) {
-        return json(res, 502, { error: "ownership_check_failed", detail: (mem.body && (mem.body.message || mem.body.msg)) || mem.status });
+      if (!mem || !mem.ok || !Array.isArray(mem.body)) {
+        return json(res, 502, { error: "ownership_check_failed", detail: (mem && mem.body && (mem.body.message || mem.body.msg)) || (mem && mem.status) });
       }
-      const transferredWorkspaces = [];
-      for (const m of mem.body) {
-        if (m.role !== "owner" || m.status !== "active") continue;
+      const owned = mem.body.filter((m) => m.role === "owner" && m.status === "active");
+      // Owner checks parallel.
+      const ownerChecks = await Promise.all(owned.map(async (m) => {
         const owners = await authAdminFetch(
           "/rest/v1/khata_workspace_members?select=user_id&workspace_id=eq." + m.workspace_id + "&role=eq.owner&status=eq.active"
         );
+        return { m, owners };
+      }));
+      const soleOwned = [];
+      for (const { m, owners } of ownerChecks) {
         if (!owners.ok || !Array.isArray(owners.body)) {
           return json(res, 502, { error: "ownership_check_failed", detail: (owners.body && (owners.body.message || owners.body.msg)) || owners.status });
         }
-        const otherOwners = owners.body.filter((o) => o.user_id !== targetId);
-        if (otherOwners.length > 0) continue; // co-owner exists, no transfer needed
-        // Sole owner: make calling admin an active owner of this workspace.
+        if (!owners.body.some((o) => o.user_id !== targetId)) soleOwned.push(m);
+      }
+      // Transfers parallel (har workspace alag, idempotent).
+      const transfers = await Promise.all(soleOwned.map(async (m) => {
         const patch = await authAdminFetch(
           "/rest/v1/khata_workspace_members?workspace_id=eq." + m.workspace_id + "&user_id=eq." + caller.id,
           { method: "PATCH", headers: { Prefer: "return=representation" },
             body: JSON.stringify({ role: "owner", status: "active", blocked_suspension: false }) }
         );
-        if (!patch.ok) {
-          return json(res, 502, { error: "ownership_transfer_failed", detail: (patch.body && (patch.body.message || patch.body.msg)) || patch.status });
-        }
+        if (!patch.ok) return { ok: false, detail: (patch.body && (patch.body.message || patch.body.msg)) || patch.status };
         if (!Array.isArray(patch.body) || patch.body.length === 0) {
           const insert = await authAdminFetch("/rest/v1/khata_workspace_members", {
             method: "POST", headers: { Prefer: "return=representation" },
             body: JSON.stringify({ workspace_id: m.workspace_id, user_id: caller.id, role: "owner", status: "active", blocked_suspension: false }),
           });
-          if (!insert.ok) {
-            return json(res, 502, { error: "ownership_transfer_failed", detail: (insert.body && (insert.body.message || insert.body.msg)) || insert.status });
-          }
+          if (!insert.ok) return { ok: false, detail: (insert.body && (insert.body.message || insert.body.msg)) || insert.status };
         }
-        transferredWorkspaces.push({ id: m.workspace_id });
-      }
-      if (transferredWorkspaces.length > 0) {
-        const ids = transferredWorkspaces.map((w) => w.id).join(",");
-        const ws = await authAdminFetch(
-          "/rest/v1/khata_workspaces?select=id,name,type&id=in.(" + ids + ")"
-        ).catch(() => null);
-        if (ws && ws.ok && Array.isArray(ws.body)) {
-          const byId = {};
-          ws.body.forEach((w) => { byId[w.id] = w; });
-          transferredWorkspaces.forEach((w) => {
-            if (byId[w.id]) { w.name = byId[w.id].name; w.type = byId[w.id].type; }
-          });
-        }
+        return { ok: true, id: m.workspace_id };
+      }));
+      const failedTransfer = transfers.find((t) => !t.ok);
+      if (failedTransfer) {
+        return json(res, 502, { error: "ownership_transfer_failed", detail: failedTransfer.detail });
       }
       const appMetadata = {
         ...(got.body.app_metadata || {}),
         easy_khata_deleted: true,
         easy_khata_deleted_at: new Date().toISOString(),
       };
-      const put = await authAdminFetch("/auth/v1/admin/users/" + targetId, {
-        method: "PUT",
-        body: JSON.stringify({ app_metadata: appMetadata, ban_duration: "876000h" }),
-      });
+      // Marker+ban aur membership suspend parallel (dono independent).
+      const [put] = await Promise.all([
+        authAdminFetch("/auth/v1/admin/users/" + targetId, {
+          method: "PUT",
+          body: JSON.stringify({ app_metadata: appMetadata, ban_duration: "876000h" }),
+        }),
+        authAdminFetch(
+          "/rest/v1/khata_workspace_members?user_id=eq." + targetId + "&status=eq.active",
+          { method: "PATCH", headers: { Prefer: "return=minimal" },
+            body: JSON.stringify({ status: "suspended", blocked_suspension: true }) }
+        ).catch(() => null),
+      ]);
       if (!put.ok) {
         return json(res, 502, { error: "delete_failed", detail: (put.body && (put.body.msg || put.body.message)) || put.status });
       }
-      // Suspend group memberships (best-effort; ban+marker already applied).
-      await authAdminFetch(
-        "/rest/v1/khata_workspace_members?user_id=eq." + targetId + "&status=eq.active",
-        { method: "PATCH", headers: { Prefer: "return=minimal" },
-          body: JSON.stringify({ status: "suspended", blocked_suspension: true }) }
-      ).catch(() => null);
-      return json(res, 200, { ok: true, transferredCount: transferredWorkspaces.length, transferredWorkspaces });
+      return json(res, 200, { ok: true, transferredCount: soleOwned.length,
+        transferredWorkspaces: soleOwned.map((m) => ({ id: m.workspace_id })) });
     } catch (e) {
       return json(res, 502, { error: "delete_failed", detail: String(e && e.message || e) });
     }
   }
 
   if (action === "mark") {
-    const targetId = String(body.targetId || "");
-    if (!uuidRe.test(targetId) || targetId === caller.id) {
+    if (!validTarget || targetId === caller.id) {
       return json(res, 400, { error: "bad_target" });
     }
     try {
-      const got = await authAdminFetch("/auth/v1/admin/users/" + targetId);
-      if (!got.ok || !got.body) {
-        return json(res, 502, { error: "user_lookup_failed", detail: (got.body && (got.body.msg || got.body.message)) || got.status });
+      const got = await targetPromise;
+      if (!got || !got.ok || !got.body) {
+        return json(res, 502, { error: "user_lookup_failed", detail: (got && got.body && (got.body.msg || got.body.message)) || (got && got.status) });
       }
       const appMetadata = {
         ...(got.body.app_metadata || {}),
