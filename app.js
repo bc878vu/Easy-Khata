@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v260";
+  var APP_VERSION = "v261";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -5759,9 +5759,10 @@
     // asal server wajah — kabhi silent nahi.
     var apiErr = "", rpcErr = "";
     var done = false;
+    var transferredCount = 0; // v261: sole-owner workspaces Boss ko transfer
     try {
       var delRes = await adminDeletedApi({ action: "delete", targetId: id });
-      if (delRes && delRes.ok) done = true;
+      if (delRes && delRes.ok) { done = true; transferredCount = Number(delRes.body && delRes.body.transferredCount) || 0; }
       else apiErr = (delRes && delRes.body && (delRes.body.detail || delRes.body.error)) || ("HTTP " + (delRes && delRes.status));
     } catch (e) { apiErr = String(e && e.message || e); }
     if (!done) {
@@ -5795,7 +5796,7 @@
     }
     renderAdminDashboard(); updateAdminTabCounts();
     setAdminMsg(tr("User delete ho gaya. Un ka ledger data mehfooz hai."), true);
-    confirmRecordSaved(tr("User delete ho gaya!"), (p.name || p.email || "") + tr(" · purana hisaab mehfooz hai"));
+    confirmRecordSaved(tr("User delete ho gaya!"), (p.name || p.email || "") + tr(" · purana hisaab mehfooz hai") + (transferredCount > 0 ? tr(" · workspace ownership aap ko transfer ho gayi") : ""));
     scrollAdminMsgIntoView();
     loadAll();
     renderAdmin();

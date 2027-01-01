@@ -102,20 +102,61 @@ export default async function handler(req, res) {
       if (!got.ok || !got.body) {
         return json(res, 502, { error: "user_lookup_failed", detail: (got.body && (got.body.msg || got.body.message)) || got.status });
       }
-      // Owner guard: refuse deleting the last active owner of a workspace.
+      // v261: sole-owner workspaces no longer block deletion (Boss phone
+      // 1 Jan: Iftikhar Abid is sole owner of his personal workspace, so
+      // both this guard and the RPC refused). Ownership of each such
+      // workspace transfers to the calling admin first — personal or
+      // business, the workspace and its ledger are preserved, never
+      // deleted. Idempotent: if admin is already an active owner (retry
+      // after partial failure), transfer is a no-op and delete proceeds.
       const mem = await authAdminFetch(
         "/rest/v1/khata_workspace_members?select=workspace_id,role,status&user_id=eq." + targetId
       );
-      if (mem.ok && Array.isArray(mem.body)) {
-        for (const m of mem.body) {
-          if (m.role === "owner" && m.status === "active") {
-            const owners = await authAdminFetch(
-              "/rest/v1/khata_workspace_members?select=user_id&workspace_id=eq." + m.workspace_id + "&role=eq.owner&status=eq.active"
-            );
-            if (owners.ok && Array.isArray(owners.body) && owners.body.length <= 1) {
-              return json(res, 409, { error: "last_owner", detail: "Transfer workspace ownership before deleting this owner" });
-            }
+      if (!mem.ok || !Array.isArray(mem.body)) {
+        return json(res, 502, { error: "ownership_check_failed", detail: (mem.body && (mem.body.message || mem.body.msg)) || mem.status });
+      }
+      const transferredWorkspaces = [];
+      for (const m of mem.body) {
+        if (m.role !== "owner" || m.status !== "active") continue;
+        const owners = await authAdminFetch(
+          "/rest/v1/khata_workspace_members?select=user_id&workspace_id=eq." + m.workspace_id + "&role=eq.owner&status=eq.active"
+        );
+        if (!owners.ok || !Array.isArray(owners.body)) {
+          return json(res, 502, { error: "ownership_check_failed", detail: (owners.body && (owners.body.message || owners.body.msg)) || owners.status });
+        }
+        const otherOwners = owners.body.filter((o) => o.user_id !== targetId);
+        if (otherOwners.length > 0) continue; // co-owner exists, no transfer needed
+        // Sole owner: make calling admin an active owner of this workspace.
+        const patch = await authAdminFetch(
+          "/rest/v1/khata_workspace_members?workspace_id=eq." + m.workspace_id + "&user_id=eq." + caller.id,
+          { method: "PATCH", headers: { Prefer: "return=representation" },
+            body: JSON.stringify({ role: "owner", status: "active", blocked_suspension: false }) }
+        );
+        if (!patch.ok) {
+          return json(res, 502, { error: "ownership_transfer_failed", detail: (patch.body && (patch.body.message || patch.body.msg)) || patch.status });
+        }
+        if (!Array.isArray(patch.body) || patch.body.length === 0) {
+          const insert = await authAdminFetch("/rest/v1/khata_workspace_members", {
+            method: "POST", headers: { Prefer: "return=representation" },
+            body: JSON.stringify({ workspace_id: m.workspace_id, user_id: caller.id, role: "owner", status: "active", blocked_suspension: false }),
+          });
+          if (!insert.ok) {
+            return json(res, 502, { error: "ownership_transfer_failed", detail: (insert.body && (insert.body.message || insert.body.msg)) || insert.status });
           }
+        }
+        transferredWorkspaces.push({ id: m.workspace_id });
+      }
+      if (transferredWorkspaces.length > 0) {
+        const ids = transferredWorkspaces.map((w) => w.id).join(",");
+        const ws = await authAdminFetch(
+          "/rest/v1/khata_workspaces?select=id,name,type&id=in.(" + ids + ")"
+        ).catch(() => null);
+        if (ws && ws.ok && Array.isArray(ws.body)) {
+          const byId = {};
+          ws.body.forEach((w) => { byId[w.id] = w; });
+          transferredWorkspaces.forEach((w) => {
+            if (byId[w.id]) { w.name = byId[w.id].name; w.type = byId[w.id].type; }
+          });
         }
       }
       const appMetadata = {
@@ -136,10 +177,10 @@ export default async function handler(req, res) {
         { method: "PATCH", headers: { Prefer: "return=minimal" },
           body: JSON.stringify({ status: "suspended", blocked_suspension: true }) }
       ).catch(() => null);
+      return json(res, 200, { ok: true, transferredCount: transferredWorkspaces.length, transferredWorkspaces });
     } catch (e) {
       return json(res, 502, { error: "delete_failed", detail: String(e && e.message || e) });
     }
-    return json(res, 200, { ok: true });
   }
 
   if (action === "mark") {
