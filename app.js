@@ -202,7 +202,7 @@
   var AUTH_TIMEOUT_MS = 60000;
   // v139: login screen par version stamp — yahi aik source of truth hai;
   // index.html mein "v139" sirf fallback hai, showAuth() isay set karta hai.
-  var APP_VERSION = "v262";
+  var APP_VERSION = "v263";
   function authCall(path, body) {
     return fetchWithTimeout(API + "/auth/v1" + path, {
       method: "POST",
@@ -214,9 +214,34 @@
       body: JSON.stringify(body || {})
     }, AUTH_TIMEOUT_MS).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); });
   }
+  // v263: local-only fields (_splitNorm, _crossWorkspace, split_detail)
+  // kabhi Supabase table ko na jayein. Optimistic row render hote hi
+  // normalizeSplitTxn us par _splitNorm laga deta tha aur wahi object
+  // POST body ban kar "Could not find the '_splitNorm' column" error
+  // deta tha (Boss screenshot 2 Jan 2027). Har table write (sb),
+  // queueOp aur outbox load/save par body saaf hoti hai — purane
+  // queued ops bhi flush par khud saaf ho kar save ho jate hain.
+  function cleanDbBody(body) {
+    if (Array.isArray(body)) return body.map(cleanDbBody);
+    if (!body || typeof body !== "object") return body;
+    var out = {};
+    Object.keys(body).forEach(function (k) {
+      if (k.charAt(0) === "_" || k === "split_detail") return;
+      out[k] = body[k];
+    });
+    return out;
+  }
+  function cleanQueuedOps(ops) {
+    (ops || []).forEach(function (o) { if (o && o.body) o.body = cleanDbBody(o.body); });
+    return ops;
+  }
   function sb(path, opts) {
     opts = opts || {};
     var method = String(opts.method || "GET").toUpperCase();
+    // RPC params (p_*) waise ke waise; sirf table insert/update saaf.
+    if (method !== "GET" && opts.body && String(path).indexOf("rpc/") !== 0) {
+      opts = Object.assign({}, opts, { body: cleanDbBody(opts.body) });
+    }
     var headers = {
       "apikey": ANON,
       "Authorization": "Bearer " + authToken(),
@@ -479,12 +504,14 @@
     try {
       var raw = window.localStorage.getItem(OUTBOX_KEY);
       var arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
+      // v263: purane queued ops ki body bhi yahin saaf — stuck record
+      // flush par _splitNorm ke baghair save ho jayega.
+      return Array.isArray(arr) ? cleanQueuedOps(arr) : [];
     } catch (e) { return []; }
   }
   function saveOutbox(ops) {
     try {
-      window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(ops || []));
+      window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(cleanQueuedOps(ops || [])));
       renderOffline();
       return true;
     } catch (e) {
@@ -495,6 +522,7 @@
     }
   }
   function queueOp(op) {
+    if (op && op.body) op = Object.assign({}, op, { body: cleanDbBody(op.body) }); // v263
     var ops = loadOutbox();
     // Do not silently cap/drop old ledger operations. Browser storage quota
     // errors are surfaced by saveOutbox and existing queue contents stay intact.
